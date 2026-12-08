@@ -477,7 +477,7 @@ fn inf_to_one(x: f32) -> f32 {
 }
 
 /// `cmul` — `(ac − bd) + (ad + bc)i` over the real atoms, plus the Annex G infinity recovery
-/// with the spec's verbatim trigger (§6.18-0005): recovery applies if and only if BOTH result
+/// on the trigger condition the spec states (§6.18-0005): recovery applies if and only if BOTH result
 /// components are NaN AND at least one operand has an infinite lane. With only one NaN
 /// component, or no infinite operand lane, the computed value stands.
 pub fn cmul(z: C32, w: C32) -> C32 {

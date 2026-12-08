@@ -3,6 +3,10 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.24.7 — spec: §6.18 states the `cmul` recovery trigger as KISS's own condition; no behaviour change
+
+KISS-OPS-6.18-0005, the §4 Annex G reference entry and the `cmul` doc comment in `semantics.rs` no longer call the recovery trigger "verbatim": no source for that claim is on record. The condition is unchanged and the Annex G citation stays. No bytes, test or corpus change.
+
 ## 0.24.6 — ci: cargo-deny-action 2.1.4
 
 CI only: `EmbarkStudios/cargo-deny-action` 2.1.3 -> 2.1.4 in `.github/workflows/conformance.yml` (dependabot, KISS#854). No spec, corpus or crate change; verified by the PR's cargo-deny check passing on the new pin.

@@ -492,7 +492,7 @@ reader holding only KISS-Ops plus the umbrella.
   `c64` / `c128` dtypes: the principal branch cuts of `clog` / `csqrt` / `carg` / `cpow`,
   the signed zero of the real and imaginary components, and the infinity/NaN recovery
   rules restated in §6.18 (the `cmul` / `cdiv` Annex-G recovery of §6.18-0005 / §6.18-0006,
-  applied with the Annex-G trigger verbatim). Every §6.18 op is non-primitive over the
+  applied on the trigger condition KISS states in §6.18-0005). Every §6.18 op is non-primitive over the
   real primitive floor; Annex G governs only the complex edge cases the real
   decomposition alone does not fix.
 - **Two's-complement integer representation** — the integer model for wrapping
@@ -2141,7 +2141,7 @@ lanes and `cmake(x, y)` constructs a complex value with real lane `x` and imagin
 - **KISS-OPS-6.18-0005** — `cmul` MUST equal `(ac − bd) + (ad + bc)i` computed by the real
   decomposition of the §6.18 table for finite operands (each real atom rounding
   independently, exact-byte, §6.0-0006), and MUST additionally apply the ISO C99/C11
-  **Annex G** infinity-recovery rule with the **Annex-G trigger, verbatim**: recovery
+  **Annex G** infinity-recovery rule on the following **KISS trigger condition**: recovery
   applies if and only if **both** result components are NaN **and** at least one operand
   has an infinite lane (a lane is ±∞); in that case, and only that case, the result MUST be
   a complex infinity with the Annex-G-determined component signs (an infinity times a
