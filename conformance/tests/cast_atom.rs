@@ -217,6 +217,7 @@ fn test_shape_rule_cast_concat_no_view_ops() {
 
 /// Every §6.1 token is exactly one of float, integer, or neither (`bool`, `b1` and the complex types), so a new
 /// dtype row cannot be left out of the lists `check_cast` reads.
+// harness-internal: completeness guard on the dtype lists `check_cast` reads, not a clause test
 #[test]
 fn every_dtype_is_classified_for_cast() {
     for d in kiss_conformance::structure_key::DTYPES {
