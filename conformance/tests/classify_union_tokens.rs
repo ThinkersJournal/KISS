@@ -7,7 +7,7 @@
 //! decoder under test, so the codec and the anchors can disagree.
 
 use kiss_conformance::dtype::{
-    f128_class, f8e3m4_decode, ue4m3_decode, wide_int_bounds, F128Class, F8Value, Ue4m3,
+    f128_class, f8e3m4_decode, f8e4m3b15_decode, ue4m3_decode, wide_int_bounds, F128Class, F8Value, Ue4m3,
 };
 use kiss_conformance::grammar::dtype_storage_bits;
 use kiss_conformance::structure_key::{from_token, DTYPES, RESERVED_DTYPES, UNION_BATCH1_DTYPES};
@@ -22,11 +22,13 @@ const FIRST_27: [&str; 27] = [
 // ordinal order (so no §6.19-0025 accumulator ordinal moves) followed by the seven union-batch-1 tokens.
 #[test]
 fn test_classify_union_tokens_closed_set() {
-    assert_eq!(DTYPES.len(), 34);
+    assert_eq!(DTYPES.len(), 35);
     assert_eq!(&DTYPES[..27], &FIRST_27[..], "no earlier token moves");
-    assert_eq!(&DTYPES[27..], &["f128", "i128", "u128", "i256", "u256", "f8e3m4", "f8ue4m3"]);
+    assert_eq!(&DTYPES[27..34], &["f128", "i128", "u128", "i256", "u256", "f8e3m4", "f8ue4m3"]);
     assert_eq!(UNION_BATCH1_DTYPES, ["f128", "i128", "u128", "i256", "u256", "f8e3m4", "f8ue4m3"]);
-    assert_eq!(RESERVED_DTYPES.len(), 3, "none of the seven is reserved");
+    assert!(UNION_BATCH1_DTYPES.iter().all(|t| !RESERVED_DTYPES.contains(t)), "none of the seven is reserved");
+    assert_eq!(&DTYPES[34..], &["f8e4m3b15"]);
+    assert_eq!(RESERVED_DTYPES.len(), 4);
 }
 
 // Backs[enforced]: KISS-CLASSIFY-6.1-0002 — exact storage widths.
@@ -199,4 +201,21 @@ fn test_classify_k_role_set_declines_malformed() {
     use kiss_conformance::derive::DeriveDecline::ContractionAxisInvalid;
     assert_eq!(derived("ctr_extra_k_axis_repeats_k_declines").unwrap_err(), ContractionAxisInvalid);
     assert_eq!(derived("ctr_extra_k_axis_is_m_declines").unwrap_err(), ContractionAxisInvalid);
+}
+
+// Backs[enforced]: KISS-CLASSIFY-6.1-0021 — `f8e4m3b15` is sign 1, exponent 4, mantissa 3, bias 15, every
+// byte finite, and reserved. Literals are worked from triton@3c2e327b `upcast_emulated`: the byte's fields
+// placed in an f32 and multiplied by 2^(127-15).
+#[test]
+fn test_classify_f8e4m3b15_format() {
+    assert_eq!(f8e4m3b15_decode(0x00), 0.0);
+    assert!(f8e4m3b15_decode(0x80) == 0.0 && f8e4m3b15_decode(0x80).is_sign_negative());
+    assert_eq!(f8e4m3b15_decode(0x01), 1.0 / 131072.0, "min subnormal 2^-17");
+    assert_eq!(f8e4m3b15_decode(0x08), 1.0 / 16384.0, "min normal 2^-14");
+    assert_eq!(f8e4m3b15_decode(0x78), 1.0, "exponent field 15 = bias");
+    assert_eq!(f8e4m3b15_decode(0x7F), 1.875, "max finite, not a NaN");
+    assert_eq!(f8e4m3b15_decode(0xFF), -1.875);
+    assert!((0..=255u8).all(|b| f8e4m3b15_decode(b).is_finite()));
+    assert_eq!(dtype_storage_bits("f8e4m3b15"), Some(8));
+    assert!(RESERVED_DTYPES.contains(&"f8e4m3b15"));
 }

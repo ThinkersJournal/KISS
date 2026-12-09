@@ -151,7 +151,7 @@ pub fn dtype_storage_bytes(dtype: &str) -> Option<Option<u32>> {
         "f64" | "i64" | "u64" | "c64" => Some(8),
         "c128" | "f128" | "i128" | "u128" => Some(16),
         "i256" | "u256" => Some(32),
-        "i8" | "u8" | "bool" | "f8e4m3fn" | "f8e4m3fnuz" | "f8e5m2" | "f8e5m2fnuz" | "f8e8m0" | "f8e6m2" | "f8e3m4" | "f8ue4m3" => Some(1),
+        "i8" | "u8" | "bool" | "f8e4m3fn" | "f8e4m3fnuz" | "f8e5m2" | "f8e5m2fnuz" | "f8e8m0" | "f8e6m2" | "f8e3m4" | "f8ue4m3" | "f8e4m3b15" => Some(1),
         "i4" | "u4" | "b1" | "f4e2m1" | "f6e2m3" | "f6e3m2" => None,
         _ => return Option::None,
     })

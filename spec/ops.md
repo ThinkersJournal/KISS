@@ -348,7 +348,7 @@ golden vectors are in Appendix E.
 ### 2.8 Terms are joined, not restated
 
 KISS-Ops references the **dtype** tokens (`f16 bf16 f32 f64 i8 i16 u8 u16 i32 i64
-u32 u64 bool f8e4m3fn f8e4m3fnuz f8e5m2 f8e5m2fnuz f8e8m0 f8e6m2 i4 u4 b1 c64 c128 f4e2m1 f6e2m3 f6e3m2 f128 i128 u128 i256 u256 f8e3m4 f8ue4m3`), the **operand descriptor** field names (`rank`,
+u32 u64 bool f8e4m3fn f8e4m3fnuz f8e5m2 f8e5m2fnuz f8e8m0 f8e6m2 i4 u4 b1 c64 c128 f4e2m1 f6e2m3 f6e3m2 f128 i128 u128 i256 u256 f8e3m4 f8ue4m3 f8e4m3b15`), the **operand descriptor** field names (`rank`,
 `extents`, `strides`, `dtype`, `alignment`, `layout_tag`, `quant`,
 `symbolic_extent`), `structure_key`, the
 `target_capability` descriptor, and the pinned constants `MAX_RANK` / `MAX_OPERANDS`
@@ -492,7 +492,7 @@ reader holding only KISS-Ops plus the umbrella.
   `c64` / `c128` dtypes: the principal branch cuts of `clog` / `csqrt` / `carg` / `cpow`,
   the signed zero of the real and imaginary components, and the infinity/NaN recovery
   rules restated in §6.18 (the `cmul` / `cdiv` Annex-G recovery of §6.18-0005 / §6.18-0006,
-  applied with the Annex-G trigger verbatim). Every §6.18 op is non-primitive over the
+  applied on the trigger condition KISS states in §6.18-0005). Every §6.18 op is non-primitive over the
   real primitive floor; Annex G governs only the complex edge cases the real
   decomposition alone does not fix.
 - **Two's-complement integer representation** — the integer model for wrapping
@@ -1752,6 +1752,7 @@ shared naming convention spelled identically in both foundational vocabularies.
 | `u256` | 256 | uint | unsigned 256-bit (**owned normatively by KISS-Classify §6.1-0017**) |
 | `f8e3m4` | 8 | float | IEEE-style FP8 E3M4 (1 sign, 3 exp, 4 mantissa), bias 3, with infinity and NaN, max finite ±15.5 (**owned normatively by KISS-Classify §6.1-0019**) |
 | `f8ue4m3` | 8 | float | **unsigned** FP8 E4M3 scale (no sign bit, 4 exp, 3 mantissa), bias 7, no infinity, single NaN `0x7F`, finite range [0, 448] (**owned normatively by KISS-Classify §6.1-0020**); a scale type like `f8e8m0` |
+| `f8e4m3b15` | 8 | float | FP8 E4M3 bias 15 (1 sign, 4 exp, 3 mantissa), no infinity, no NaN, max finite ±1.875 (**owned normatively by KISS-Classify §6.1-0021**); reserved |
 
 - **KISS-OPS-6.16-0001** — The dtype set to which KISS-Ops assigns numeric or structural
   meaning MUST be exactly the tokens in the table above, each with the bit width and
@@ -2141,7 +2142,7 @@ lanes and `cmake(x, y)` constructs a complex value with real lane `x` and imagin
 - **KISS-OPS-6.18-0005** — `cmul` MUST equal `(ac − bd) + (ad + bc)i` computed by the real
   decomposition of the §6.18 table for finite operands (each real atom rounding
   independently, exact-byte, §6.0-0006), and MUST additionally apply the ISO C99/C11
-  **Annex G** infinity-recovery rule with the **Annex-G trigger, verbatim**: recovery
+  **Annex G** infinity-recovery rule on the following **KISS trigger condition**: recovery
   applies if and only if **both** result components are NaN **and** at least one operand
   has an infinite lane (a lane is ±∞); in that case, and only that case, the result MUST be
   a complex infinity with the Annex-G-determined component signs (an infinity times a

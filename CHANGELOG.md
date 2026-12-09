@@ -3,6 +3,17 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.25.0 — union batch 2: reserved dtype `f8e4m3b15` (board 585)
+
+### Breaking
+
+- The closed dtype set grows from 34 to 35 tokens (KISS-CLASSIFY-6.1-0021). A reader of this version MUST recognize `f8e4m3b15` and typed-decline it as reserved, not as unknown. Code that matches `DTYPES` or `RESERVED_DTYPES` by array length no longer compiles; the `target_dtype` ordinal range of `cast` grows to 35.
+- No existing token's bytes move and `structure_key` stays `sk8` (6.7-0007, 8-0003). The batch notice on board 585 said `sk8` -> `sk9`; that was wrong.
+
+## 0.24.7 — spec: §6.18 states the `cmul` recovery trigger as KISS's own condition; no behaviour change
+
+KISS-OPS-6.18-0005, the §4 Annex G reference entry and the `cmul` doc comment in `semantics.rs` no longer call the recovery trigger "verbatim": no source for that claim is on record. The condition is unchanged and the Annex G citation stays. No bytes, test or corpus change.
+
 ## 0.24.6 — ci: cargo-deny-action 2.1.4
 
 CI only: `EmbarkStudios/cargo-deny-action` 2.1.3 -> 2.1.4 in `.github/workflows/conformance.yml` (dependabot, KISS#854). No spec, corpus or crate change; verified by the PR's cargo-deny check passing on the new pin.
