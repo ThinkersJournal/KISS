@@ -412,6 +412,15 @@ pub fn f8e3m4_decode(byte: u8) -> F8Value {
     F8Value::Finite(if negative { -mag } else { mag })
 }
 
+/// Decode one `f8e4m3b15` byte from scratch (§6.1-0021): sign 1, exponent 4, mantissa 3, bias 15. Every
+/// byte is finite: the format has no infinity and no NaN.
+pub fn f8e4m3b15_decode(byte: u8) -> f64 {
+    let exp = i32::from((byte >> 3) & 15);
+    let man = f64::from(byte & 7);
+    let mag = if exp == 0 { 2f64.powi(1 - 15) * (man / 8.0) } else { 2f64.powi(exp - 15) * (1.0 + man / 8.0) };
+    if byte >> 7 == 1 { -mag } else { mag }
+}
+
 /// The decoded value of an `f8ue4m3` byte (§6.1-0020).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Ue4m3 {

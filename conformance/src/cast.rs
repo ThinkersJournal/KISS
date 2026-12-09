@@ -30,7 +30,7 @@ pub const NAN_INTO_NO_NAN_DESTINATION: f32 = 0.0;
 pub fn is_float_dtype(d: &str) -> bool {
     matches!(
         d,
-        "f16" | "bf16" | "f32" | "f64" | "f8e4m3fn" | "f8e4m3fnuz" | "f8e5m2" | "f8e5m2fnuz" | "f8e8m0" | "f8e6m2" | "f4e2m1" | "f6e2m3" | "f6e3m2"
+        "f16" | "bf16" | "f32" | "f64" | "f8e4m3fn" | "f8e4m3fnuz" | "f8e5m2" | "f8e5m2fnuz" | "f8e8m0" | "f8e6m2" | "f4e2m1" | "f6e2m3" | "f6e3m2" | "f8e4m3b15"
     )
 }
 
