@@ -112,3 +112,13 @@ KISS-OPS-6.18-0006	zero-denominator	A nonzero finite numerator over a complex ze
 KISS-OPS-6.11-0016	retain-dest	A position never written, or whose write is skipped as out of bounds, keeps the dest value.
 KISS-OPS-6.11-0016	accumulate-base	An accumulating combine starts from the dest value at each written position.
 KISS-OPS-6.11-0016	output-shape	The output shape equals dest's shape (SameAs(dest)).
+KISS-OPS-6.13-0005	zero-exponent	pow(a, +-0) is +1 for every a, NaN included.
+KISS-OPS-6.13-0005	one-base	pow(+1, b) is +1 for every b, NaN and infinity included.
+KISS-OPS-6.13-0005	nan-operand	Otherwise a NaN operand yields NaN.
+KISS-OPS-6.13-0005	minus-one-inf-exponent	pow(-1, +-inf) is +1.
+KISS-OPS-6.13-0005	inf-exponent	An infinite exponent yields +0 or +inf by whether |a| is below or above 1.
+KISS-OPS-6.13-0005	zero-base	A signed-zero base yields a zero or infinity whose sign follows the odd-integer rule.
+KISS-OPS-6.13-0005	inf-base	An infinite base with a finite exponent yields the signed zero or infinity of IEEE 754 pow.
+KISS-OPS-6.13-0005	negative-base	A finite negative base yields NaN unless b is an integer, then |a|^b signed by parity.
+KISS-OPS-6.13-0005	positive-base-reference	A finite positive base other than 1 with finite nonzero b equals the exp-log reference.
+KISS-OPS-6.13-0005	specials-not-derived	No special value is derived from the exp-log reference.

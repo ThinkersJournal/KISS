@@ -475,8 +475,13 @@ fn test_ops_cdiv_annexg() {
 /// NaN. Catches a `pow` that is only the `a>0` reference `exp(b*log(a))`
 /// ([`pow_via_exp_log`]): `log(a)` is NaN for `a<0` (so `pow(-2,3)` is NaN, not
 /// -8) and `0*log(0)=NaN` (so `pow(0,0)` is NaN, not 1).
+// Backs[enforced]: KISS-OPS-6.13-0005 [zero-exponent, one-base, nan-operand, minus-one-inf-exponent]
+// Backs[enforced]: KISS-OPS-6.13-0005 [inf-exponent, zero-base, inf-base, negative-base]
+// Backs[enforced]: KISS-OPS-6.13-0005 [positive-base-reference, specials-not-derived]
 #[test]
 fn test_ops_pow_full_domain() {
+    assert_pow_exact_signs();
+    assert_pow_positive_base_reference();
     let inf = f32::INFINITY;
     // pow(0,0) = 1 (and the reference exp(0*log(0)) = NaN -- the forbidden form).
     assert_eq!(pow(0.0, 0.0), 1.0);
@@ -532,6 +537,42 @@ fn test_ops_pow_full_domain() {
     assert!(pow(-2.0, 0.5).is_nan() && pow(-0.5, -1.5).is_nan());
     assert!(pow_via_exp_log(1.0, nan).is_nan());             // reference NaN where IEEE says 1
     assert!(pow_via_exp_log(1.0, inf).is_nan());
+}
+
+/// §6.13-0005 rules 5, 7 and 8, bit-exact: `== 0.0` also accepts `-0.0`, where
+/// the clause pins `+0`.
+fn assert_pow_exact_signs() {
+    let inf = f32::INFINITY;
+    let zero_results = [
+        (0.5, inf),
+        (-0.5, inf),
+        (2.0, -inf),
+        (inf, -inf),
+        (-inf, -inf),
+        (-inf, -2.0), // rule 7: negative even integer
+    ];
+    for (a, b) in zero_results {
+        assert!(bits_eq(pow(a, b), 0.0), "pow({a}, {b}) must be +0, got {}", pow(a, b));
+    }
+    let inf_results = [(-0.5, -inf), (inf, inf), (-inf, 2.0)];
+    for (a, b) in inf_results {
+        assert!(bits_eq(pow(a, b), inf), "pow({a}, {b}) must be +inf, got {}", pow(a, b));
+    }
+    // rule 8 with a negative integer exponent: even -> |a|^b, odd -> -(|a|^b).
+    assert!(bits_eq(pow(-2.0, -2.0), 0.25));
+    assert!(bits_eq(pow(-2.0, -3.0), -0.125));
+}
+
+/// §6.13-0005 rule 9: for finite `a>0`, `a != 1`, and finite nonzero `b`, `pow`
+/// agrees with the `exp(b*log a)` reference within a refinement bound.
+fn assert_pow_positive_base_reference() {
+    for (a, b) in [(2.0f32, 0.5f32), (0.5, 3.0), (3.0, -1.5), (10.0, 2.5)] {
+        let (got, reference) = (pow(a, b), pow_via_exp_log(a, b));
+        assert!(
+            compare_f32(DeterminismClass::UlpTolerance, got, reference, 8).is_ok(),
+            "pow({a}, {b}) = {got} vs reference {reference}"
+        );
+    }
 }
 
 /// Enforces[enforced]: KISS-OPS-6.13-0003 — a Refine-marked exp-of-large-argument op MUST
