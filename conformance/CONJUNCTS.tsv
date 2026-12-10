@@ -109,3 +109,6 @@ KISS-OPS-6.18-0006	finite-decomposition	cdiv of finite operands with a nonzero d
 KISS-OPS-6.18-0006	infinite-numerator	A complex-infinity numerator over a finite nonzero denominator is a complex infinity.
 KISS-OPS-6.18-0006	infinite-denominator	A finite numerator over a complex-infinity denominator is a complex zero.
 KISS-OPS-6.18-0006	zero-denominator	A nonzero finite numerator over a complex zero is the signed complex infinity, never a trap.
+KISS-OPS-6.11-0016	retain-dest	A position never written, or whose write is skipped as out of bounds, keeps the dest value.
+KISS-OPS-6.11-0016	accumulate-base	An accumulating combine starts from the dest value at each written position.
+KISS-OPS-6.11-0016	output-shape	The output shape equals dest's shape (SameAs(dest)).

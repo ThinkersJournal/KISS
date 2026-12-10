@@ -294,6 +294,25 @@ fn scatter_int_atomic_add_is_deterministic() {
     assert!(saturated.iter().any(|&v| v != saturated[0]), "control: these addends are order-sensitive under saturation");
 }
 
+// Backs[enforced]: KISS-OPS-6.11-0016 — a position never written, or whose write is out of bounds, keeps `dest`; an add accumulates onto `dest`
+// Backs[enforced]: KISS-OPS-6.11-0016 [retain-dest, accumulate-base]
+#[test]
+fn test_ops_scatter_dest_operand() {
+    // Position 1 is written; 0 and 2 never are; indices -1 and 3 are out of bounds.
+    let indices = [1i64, -1, 3, 1];
+    let src = [5i32, 100, 200, 9];
+    let cases = [(Combine::Assign, 9), (Combine::AtomicAdd, 34), (Combine::AtomicMax, 20), (Combine::AtomicMin, 5)];
+    for (combine, written) in cases {
+        let mut dest = [10i32, 20, 30];
+        scatter_i32(&mut dest, &indices, &src, combine);
+        assert_eq!(dest, [10, written, 30], "{combine:?}");
+    }
+    // The f32 evaluator: the accumulation base is `dest[j]`, not zero.
+    let mut dest = [10.0f32, 20.0, 30.0];
+    scatter_f32(&mut dest, &indices, &[5.0, 100.0, 200.0, 9.0], Combine::AtomicAdd);
+    assert_eq!(dest, [10.0, 34.0, 30.0]);
+}
+
 // ---- the ONE nondeterministic op: fp scatter atomic-add (§6.11-0006) ---------
 
 // Backs[enforced]: KISS-OPS-6.0-0004, KISS-OPS-6.11-0006
