@@ -12,6 +12,7 @@
 //!   * fields appear in the canonical per-op order (§6.19.3), names never on the
 //!     wire — the embedding layer's `op_name` selects the schema.
 
+use crate::eval_decline::EvalDecline;
 use std::collections::BTreeSet;
 
 // ---- §6.19.2 sub-vocabularies: frozen u8 ordinals, 0 reserved ----------------
@@ -370,6 +371,18 @@ pub enum Decline {
     /// An encoder was asked for a blob it cannot write (§6.19-0050). `field` names the refused input.
     /// Raised by the encoding side only; the names are this crate's, not a KISS decline-code set.
     Unencodable { field: &'static str },
+}
+
+impl Decline {
+    /// The §6.22 code for a window/permutation vector longer than `MAX_RANK` (§6.19-0037). `None` for
+    /// every other decline: this crate does not yet map them.
+    pub fn window_vector_code(&self) -> Option<EvalDecline> {
+        match self {
+            Decline::Unencodable { field: "window_vector_len" }
+            | Decline::FieldOutOfRange { field: "window_vector_len", .. } => Some(EvalDecline::RankExceeded),
+            _ => None,
+        }
+    }
 }
 
 /// Read a window/permutation parameter vector (§6.19-0023): `u8` count then count x `u32` LE. A count

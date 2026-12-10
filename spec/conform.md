@@ -961,6 +961,12 @@ enum (§6.0). See umbrella §3 for the full statement.
   environment, unchanged, to the implementation under test; it MUST NOT substitute, complete or
   default any part of it. *Test:* `test_conform_bind_vector_environment`.
 
+- **KISS-CONFORM-6.7-0007** — A negative vector for an op evaluation or an OpAttrs encoding MUST pin a decline
+  code of KISS-OPS §6.22-0001 other than `not-implemented`, and its input MUST meet the condition of exactly
+  one code, so that no order of checks changes the answer. An implementation that answers such a vector
+  `not-implemented` has not passed it. *Draft change (**Breaking**; KISS#420, ROADMAP R1.20).* *Test:*
+  `test_conform_eval_decline_vector_pin`.
+
 ### 6.8 Determinism-class-aware comparators
 
 - **KISS-CONFORM-6.8-0001** — The **exact-byte** comparator MUST be a bit/byte-identical
@@ -1744,6 +1750,7 @@ the traceability lint.
 | KISS-CONFORM-6.7-0004 | `test_conform_process_survives` |
 | KISS-CONFORM-6.7-0005 | `test_conform_decline_vs_residue_taxonomy` |
 | KISS-CONFORM-6.7-0006 | `test_conform_bind_vector_environment` |
+| KISS-CONFORM-6.7-0007 | `test_conform_eval_decline_vector_pin` |
 | KISS-CONFORM-6.8-0001 | `test_conform_exact_byte_comparator` |
 | KISS-CONFORM-6.8-0002 | `test_conform_ulp_comparator` |
 | KISS-CONFORM-6.8-0002a | `test_conform_ulp_referent_is_wide_reference` |
