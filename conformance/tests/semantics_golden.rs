@@ -409,14 +409,38 @@ fn test_ops_complex_add_sub_neg_conj() {
     assert!(c_bits_eq(csub([-0.0, 0.0], [0.0, -0.0]), [-0.0, 0.0]));
 }
 
+/// KISS-OPS-6.18-0006: a complex-infinity numerator over a finite nonzero denominator is a
+/// complex infinity (a value with an infinite lane). The first three cases are NaN in BOTH lanes
+/// through the bare real decomposition: `inf * 0` in each lane, or `inf / inf` when `c² + d²`
+/// overflows.
+fn assert_cdiv_infinite_numerator() {
+    let inf = f32::INFINITY;
+    let cases = [
+        ([inf, inf], [1.0, 0.0]),
+        ([-inf, inf], [0.0, 1.0]),
+        ([inf, 0.0], [1e30, 0.0]),
+        ([inf, 0.0], [1.0, 0.0]),
+        ([2.0, -inf], [3.0, 4.0]),
+    ];
+    for (z, w) in cases {
+        let q = cdiv(z, w);
+        assert!(q[0].is_infinite() || q[1].is_infinite(), "cdiv({z:?}, {w:?}) = {q:?}");
+    }
+    let naive = cdiv_via_real_div([inf, inf], [1.0, 0.0]);
+    assert!(naive[0].is_nan() && naive[1].is_nan(), "control: the bare chain is NaN/NaN");
+}
+
 /// Enforces[enforced]: KISS-OPS-6.18-0006 — `cdiv` applies the Annex G recovery with pinned
 /// component signs (the clause pins the results, not how they are reached). A nonzero finite `(a,b)` over a complex
 /// ZERO denominator yields `copysign(∞,a) + i·copysign(∞,b)`, NOT `0/0 = NaN`;
 /// a complex-infinity denominator yields a complex zero, NOT `inf/inf = NaN`.
 /// Catches exactly the forbidden real-`div` route: [`cdiv_via_real_div`] yields
 /// NaN components where Annex G pins signed infinities / a zero.
+// Backs[enforced]: KISS-OPS-6.18-0006 [finite-decomposition, infinite-numerator]
+// Backs[enforced]: KISS-OPS-6.18-0006 [infinite-denominator, zero-denominator]
 #[test]
 fn test_ops_cdiv_annexg() {
+    assert_cdiv_infinite_numerator();
     fn c_bits_eq(a: C32, b: C32) -> bool {
         a[0].to_bits() == b[0].to_bits() && a[1].to_bits() == b[1].to_bits()
     }

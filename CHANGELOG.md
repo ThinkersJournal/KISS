@@ -17,6 +17,8 @@ second number.
 - New `tests/contract_section_behaviour.rs`: KISS-CONTRACT-6.3-0001, -6.4-0001, -6.6-0001, -6.8-0006 and -6.8-0007 are tested against the reference reader and writer; harness coverage 543 -> 548. No spec or byte change.
 - The reference reader `parse_guarantees_block` now declines a `cost_provenance` other than `declared` or `measured` (`BadFieldValue`), as KISS-CONTRACT-6.8-0006 already required; it accepted any value before.
 - `CONJUNCTS.tsv` lists KISS-OPS-6.2-0005, -6.2-0006 and -6.18-0012 (#400).
+- `CONJUNCTS.tsv` lists KISS-OPS-6.18-0005 and -6.18-0006 (#400).
+- The reference `semantics::cdiv` now returns a complex infinity for a complex-infinity numerator over a finite nonzero denominator, as KISS-OPS-6.18-0006 already required; it returned NaN in both lanes for, e.g., `(inf + i·inf) / 1`.
 - `CONJUNCTS.tsv` lists KISS-OPS-6.15-0002, -6.18-0003, -6.18-0004 and -6.20-0004 (#400); `cadd` and `csub` are now checked for signed zero per lane.
 - `CONJUNCTS.tsv` lists KISS-OPS-6.6-0004, -6.13-0007, -6.20-0003 and -6.20-0006 (#400); new assertions cover `last` on a rank-0 operand and a NaN in either `hypot` operand.
 - `CONJUNCTS.tsv` lists KISS-OPS-6.7-0001, -6.10-0005 and -6.11-0005 (#400), with tests for each rounding direction on both signs, the bit-count atoms having no decomposition, every scatter combine at a runtime index and on an out-of-bounds write, and `scatter_add` decomposing to `scatter`.

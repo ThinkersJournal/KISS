@@ -101,3 +101,11 @@ KISS-OPS-6.18-0012	zero-exponent	cpow(z, 0) is 1 + 0i for every z.
 KISS-OPS-6.18-0012	zero-base-positive	cpow(0, w) with Re w > 0 is 0 + 0i.
 KISS-OPS-6.18-0012	zero-base-negative	cpow(0, w) with Re w < 0 is a complex infinity.
 KISS-OPS-6.18-0012	zero-base-imaginary	cpow(0, w) with Re w = 0 and w not 0 has NaN components.
+KISS-OPS-6.18-0005	finite-decomposition	cmul of finite operands is (ac - bd) + (ad + bc)i.
+KISS-OPS-6.18-0005	recovery-both-nan	Both components NaN with an infinite operand lane recovers a complex infinity.
+KISS-OPS-6.18-0005	no-recovery-one-nan	With only one NaN component recovery is not applied.
+KISS-OPS-6.18-0005	no-recovery-without-infinity	With no infinite operand lane recovery is not applied.
+KISS-OPS-6.18-0006	finite-decomposition	cdiv of finite operands with a nonzero denominator is the real decomposition.
+KISS-OPS-6.18-0006	infinite-numerator	A complex-infinity numerator over a finite nonzero denominator is a complex infinity.
+KISS-OPS-6.18-0006	infinite-denominator	A finite numerator over a complex-infinity denominator is a complex zero.
+KISS-OPS-6.18-0006	zero-denominator	A nonzero finite numerator over a complex zero is the signed complex infinity, never a trap.

@@ -116,6 +116,8 @@ fn test_ops_complex_component_bridge() {
 /// the naive chain returns NaN in both lanes; a single-NaN result is left as computed (a recovery
 /// that fired on "any NaN" fails it); both-NaN with no infinite operand lane stays NaN (a recovery
 /// that fired without the infinity condition fails it).
+// Backs[enforced]: KISS-OPS-6.18-0005 [finite-decomposition, recovery-both-nan]
+// Backs[enforced]: KISS-OPS-6.18-0005 [no-recovery-one-nan, no-recovery-without-infinity]
 #[test]
 fn test_ops_cmul_annexg() {
     assert_c(cmul([1.0, 2.0], [3.0, 4.0]), [-5.0, 10.0], "finite (1+2i)(3+4i)");
