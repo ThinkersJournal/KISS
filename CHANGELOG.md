@@ -16,6 +16,7 @@ second number.
 - `test_contract_capabilities_determinism_from_ops` now tests KISS-CONTRACT-6.7-0004 against the reader; harness coverage 548 -> 549. `test_contract_math_fidelity_imported` does the same for KISS-CONTRACT-6.8-0004: 549 -> 550.
 - New `tests/contract_section_behaviour.rs`: KISS-CONTRACT-6.3-0001, -6.4-0001, -6.6-0001, -6.8-0006 and -6.8-0007 are tested against the reference reader and writer; harness coverage 543 -> 548. No spec or byte change.
 - The reference reader `parse_guarantees_block` now declines a `cost_provenance` other than `declared` or `measured` (`BadFieldValue`), as KISS-CONTRACT-6.8-0006 already required; it accepted any value before.
+- New reference encoder `dtype::mx_element_encode` for the three MX element types; `test_ops_cast_odd_cases_pinned` now checks the `nan-no-nan-dst` conjunct of KISS-OPS-6.21-0004 against it (#400).
 - `CONJUNCTS.tsv` lists KISS-OPS-6.20-0002 (#400); new tests cover every binary operator, positional operand references and the closed tag set. The four producer-side conjuncts stay uncited.
 - New `test_ops_structural_empty_axis` backs the four empty-axis results of KISS-OPS-6.11-0018 per conjunct (#400); harness coverage 551 -> 552.
 - `CONJUNCTS.tsv` lists KISS-OPS-6.11-0004, -0007, -0008 and -0025 (#400); `test_ops_reduce_keepdim_broadcast` now checks that `prefix_scan` keeps the length. The conjuncts with no runtime subject stay uncited.

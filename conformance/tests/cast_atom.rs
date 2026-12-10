@@ -5,6 +5,7 @@
 
 use kiss_conformance::assert_golden;
 use kiss_conformance::cast::{self, CastDecline};
+use kiss_conformance::dtype;
 use kiss_conformance::fp;
 use kiss_conformance::opattrs::{self, CastRounding as R, CastSaturation as S, Decline};
 use kiss_conformance::structural::concat_f32;
@@ -53,6 +54,32 @@ fn cast_rounds_the_exact_source_once() {
     assert_eq!(direct, 0x3F81);
     assert_eq!(staged, 0x3F80, "the control: staging through f32 DOES change the answer");
     assert_ne!(direct, staged);
+}
+
+/// (exponent bits, mantissa bits, bias) of `f4e2m1`, `f6e2m3`, `f6e3m2` (§6.1-0014, §6.1-0015).
+const MX_FORMATS: [(u32, u32, i32); 3] = [(2, 1, 1), (2, 3, 1), (3, 2, 3)];
+
+// harness-internal: positive control for the reference MX encoder; backs no clause by itself.
+// The control for the MX encoder the NaN case below relies on: it is not a constant, it inverts the
+// decoder on every code, ties go to the even code, and it saturates.
+#[test]
+fn cast_mx_encoder_round_trips_ties_to_even_and_saturates() {
+    for (ebits, mbits, bias) in MX_FORMATS {
+        let sign = 1u8 << (ebits + mbits);
+        let enc = |x: f64| dtype::mx_element_encode(x as f32, ebits, mbits, bias);
+        let dec = |c: u8| dtype::mx_element_decode(c, ebits, mbits, bias);
+        for c in 0..sign * 2 {
+            assert_eq!(enc(dec(c)), c, "e{ebits}m{mbits} code {c}");
+        }
+        for c in 0..sign - 1 {
+            let even = if c % 2 == 0 { c } else { c + 1 };
+            let mid = (dec(c) + dec(c + 1)) / 2.0;
+            assert_eq!(enc(mid), even, "e{ebits}m{mbits} tie above {c}");
+            assert_eq!(enc(-mid), even | sign, "e{ebits}m{mbits} negative tie above {c}");
+        }
+        assert_eq!(enc(1.0e10), sign - 1);
+        assert_eq!(enc(f64::NEG_INFINITY), sign * 2 - 1);
+    }
 }
 
 // Backs[enforced]: KISS-OPS-6.21-0002 — fp8 and MX destinations accept nearest-even only
@@ -129,11 +156,19 @@ fn test_ops_cast_atom_shape_and_dtype() {
 }
 
 // Backs[enforced]: KISS-OPS-6.21-0004 — the odd cases are pinned as Unpopped does them: a NaN into a destination with no NaN is +0, a NaN into an integer is 0, a float into an integer always saturates (saturation = none is a typed decline), overflow into an IEEE float follows the direction unless clamped, a directed mode into bf16 is allowed; bitcast has no op
-// Backs[enforced]: KISS-OPS-6.21-0004 [nan-int-zero, float-int-saturates, ieee-overflow, directed-ieee-allowed]
+// Backs[enforced]: KISS-OPS-6.21-0004 [nan-no-nan-dst, nan-int-zero, float-int-saturates, ieee-overflow, directed-ieee-allowed]
 #[test]
 fn test_ops_cast_odd_cases_pinned() {
     // (a) NaN into a destination with no NaN: +0 (the sign of the zero is positive).
     assert_eq!(cast::NAN_INTO_NO_NAN_DESTINATION.to_bits(), 0.0f32.to_bits());
+    for (ebits, mbits, bias) in MX_FORMATS {
+        // a quiet NaN of either sign and a signalling one with a payload: all become the code of +0.
+        for nan in [0x7FC0_0000u32, 0xFFC0_0000, 0x7F80_0001, 0xFFFF_FFFF] {
+            let code = dtype::mx_element_encode(f32::from_bits(nan), ebits, mbits, bias);
+            assert_eq!(code, 0, "e{ebits}m{mbits} {nan:#010x}");
+            assert_eq!(dtype::mx_element_decode(code, ebits, mbits, bias).to_bits(), 0.0f64.to_bits());
+        }
+    }
     // (b) NaN into an integer: 0, whatever the width, signedness or rounding mode.
     for (bits, signed) in [(8, true), (8, false), (16, true), (32, true), (32, false)] {
         for r in [R::NearestEven, R::TowardZero, R::TowardNegInf, R::TowardPosInf] {
