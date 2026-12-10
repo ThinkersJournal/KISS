@@ -219,6 +219,7 @@ fn test_shape_expr_dims_extension() {
 
 // ---- §6.20-0002 the closed vocabulary, evaluated -----------------------------
 
+// Backs[enforced]: KISS-OPS-6.20-0002 [leaf-constructors]
 #[test]
 fn test_shape_expr_vocabulary_eval() {
     // KISS-OPS-6.20-0002: SameAs -> the operand's whole shape; Extent/Const/
@@ -246,8 +247,54 @@ fn test_shape_expr_vocabulary_eval() {
     assert_eq!(eval_dim(&e, &ops, &params).unwrap(), DimValue::Concrete(13));
 }
 
+// Backs[enforced]: KISS-OPS-6.20-0002 [binary-operators, positional-operand]
+#[test]
+fn test_shape_expr_operators_and_operand_positions() {
+    // Two operands with different extents, so a swapped or ignored index shows.
+    let ops = vec![vec![17i64], vec![5i64]];
+    let at = |operand| Box::new(Dim::Extent { operand, axis: 0 });
+    let eval = |d: Dim| eval_dim(&d, &ops, &[]);
+    for (d, want) in [
+        (Dim::Add(at(0), at(1)), 22),
+        (Dim::Sub(at(0), at(1)), 12),
+        (Dim::Mul(at(0), at(1)), 85),
+        (Dim::Div(at(0), at(1)), 3),
+        (Dim::Max(at(1), at(0)), 17),
+    ] {
+        assert_eq!(eval(d.clone()), Ok(DimValue::Concrete(want)), "{d:?}");
+    }
+    assert_eq!(
+        eval_shape(&ShapeExpr::SameAs { operand: 1 }, &ops, &[]),
+        Ok(ShapeValue::Concrete(vec![5]))
+    );
+    assert_eq!(
+        eval(Dim::Extent { operand: 2, axis: 0 }),
+        Err(ShapeExprError::OperandOutOfRange { operand: 2, operands: 2 })
+    );
+}
+
+// Backs[enforced]: KISS-OPS-6.20-0002 [closed-tag-set]
+#[test]
+fn test_shape_expr_no_tag_outside_vocabulary() {
+    // A reader refuses a first byte it has no constructor for; a listed tag gets
+    // past the tag check (here it then runs out of bytes).
+    const DIM_TAGS: [u8; 8] = [0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x0C];
+    const SHAPE_TAGS: [u8; 3] = [0x01, 0x0A, 0x0B];
+    let refused = |e: Option<ShapeExprError>, tag: u8| match e {
+        Some(ShapeExprError::ZeroTag) => tag == 0,
+        Some(ShapeExprError::ReservedTag { tag: t }) => t == tag,
+        _ => false,
+    };
+    for tag in 0..=u8::MAX {
+        assert_eq!(refused(decode_dim(&[tag]).err(), tag), !DIM_TAGS.contains(&tag), "dim {tag:#04x}");
+        assert_eq!(refused(decode_shape(&[tag]).err(), tag), !SHAPE_TAGS.contains(&tag), "shape {tag:#04x}");
+    }
+}
+
 // ---- §6.20-0003 evaluator contract: axis resolution, floor div, declines -----
 
+// Backs[enforced]: KISS-OPS-6.20-0003 [last-resolves, axis-declined]
+// Backs[enforced]: KISS-OPS-6.20-0003 [floor-division, zero-divisor-declined]
 #[test]
 fn test_shape_expr_axis_and_floordiv() {
     // KISS-OPS-6.20-0003: `last`-sentinel resolution, concrete axis, out-of-range
@@ -267,6 +314,9 @@ fn test_shape_expr_axis_and_floordiv() {
     // A concrete axis >= rank is a typed decline (not a resolved value).
     assert_eq!(eval_dim(&Dim::Extent { operand: 0, axis: 3 }, &ops, &[]),
                Err(ShapeExprError::AxisOutOfRange { axis: 3, rank: 3 }));
+    // `last` on a rank-0 operand has no trailing axis to name.
+    assert_eq!(eval_dim(&Dim::Extent { operand: 0, axis: LAST }, &[vec![]], &[]),
+               Err(ShapeExprError::AxisOutOfRange { axis: LAST, rank: 0 }));
 
     // ÷ is floor division (rounds toward −∞), including for negatives.
     let fd = |a: i64, b: i64| {
@@ -279,6 +329,7 @@ fn test_shape_expr_axis_and_floordiv() {
 
 // ---- §6.20-0004 symbolic extent -> surfaced gap, never a decline/panic -------
 
+// Backs[enforced]: KISS-OPS-6.20-0004 [gap-not-decline, gap-through-arithmetic, gap-through-same-as]
 #[test]
 fn test_shape_expr_symbolic_gap() {
     // A data-dependent/symbolic extent is the SYMBOLIC sentinel. An expression
@@ -300,6 +351,8 @@ fn test_shape_expr_symbolic_gap() {
 
 // ---- §6.20-0006 reader declines a malformed blob, never a panic --------------
 
+// Backs[enforced]: KISS-OPS-6.20-0006 [zero-tag, reserved-tag, short-blob]
+// Backs[enforced]: KISS-OPS-6.20-0006 [trailing-bytes, round-trip]
 #[test]
 fn test_shape_expr_decode_declines() {
     // Round-trip: a well-formed blob decodes back to its AST (KISS-OPS-6.20-0005).

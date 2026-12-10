@@ -12,6 +12,7 @@ const NAN: f32 = f32::NAN;
 /// `keepdim = 0` removes it (the output rank drops by the number of reduced axes) and an all-axes
 /// reduction gives rank 0, never a rank-1 extent-1 tensor. TEETH: an implementation that squeezes to
 /// `[1]` for an all-axes drop, or removes the wrong axis when two extents are equal.
+// Backs[enforced]: KISS-OPS-6.11-0008 [keepdim-retains, keepdim-zero-removes, all-axes-rank-zero, scan-keeps-axes]
 #[test]
 fn test_ops_reduce_keepdim_broadcast() {
     let r = |s: &[i64], axes: &[usize], keep: bool| reduce_shape(s, axes, keep);
@@ -29,6 +30,10 @@ fn test_ops_reduce_keepdim_broadcast() {
     let kept = r(&s, &[0, 2], true);
     let squeezed: Vec<i64> = kept.iter().enumerate().filter(|(d, _)| ![0usize, 2].contains(d)).map(|(_, e)| *e).collect();
     assert_eq!(r(&s, &[0, 2], false), squeezed);
+    // prefix_scan is length-preserving: it has no keepdim and removes nothing
+    for kind in [ScanKind::Inclusive, ScanKind::Exclusive] {
+        assert_eq!(prefix_scan_f32(&[3.0, 1.0, 4.0], Monoid::Max, kind).len(), 3);
+    }
 }
 
 /// Enforces[enforced]: KISS-OPS-6.11-0007 — with `stability = 1` the output is the one stable
@@ -36,6 +41,7 @@ fn test_ops_reduce_keepdim_broadcast() {
 /// and `-0` and any two NaNs tied) and whose two outputs agree bit for bit is conformant, and any
 /// other is not. TEETH: a checker that accepts the stable order only, one that ignores the
 /// value/index agreement, and one that treats NaN as unordered.
+// Backs[enforced]: KISS-OPS-6.11-0007 [unstable-any-tie-order, outputs-agree]
 #[test]
 fn test_ops_sort_network_unstable_any_tie_order() {
     // keys 1, 3, 1, 3 ascending: indices 0,2 tie at 1 and 1,3 tie at 3

@@ -324,6 +324,24 @@ pub fn mx_element_decode(code: u8, ebits: u32, mbits: u32, bias: i32) -> f64 {
     if s == 1 { -mag } else { mag }
 }
 
+/// Encode `x` into an MX element format (the inverse of [`mx_element_decode`]): round half to even,
+/// saturate to the largest finite magnitude (§6.16), and map a NaN to `+0` (§6.21-0004 (a)). A value
+/// that rounds to zero keeps its sign; no clause pins that case.
+pub fn mx_element_encode(x: f32, ebits: u32, mbits: u32, bias: i32) -> u8 {
+    if x.is_nan() {
+        return 0;
+    }
+    let top = (1u8 << (ebits + mbits)) - 1;
+    let value = |c: u8| mx_element_decode(c, ebits, mbits, bias);
+    let a = f64::from(x.abs()).min(value(top));
+    // magnitude codes ascend in value (no code is inf or NaN): `hi` is the first one not below `a`.
+    let hi = (0..=top).find(|&c| value(c) >= a).unwrap_or(top);
+    let lo = hi.saturating_sub(1);
+    let mid = (value(lo) + value(hi)) / 2.0;
+    let mag = if a > mid || (a == mid && hi % 2 == 0) { hi } else { lo };
+    mag | (u8::from(x.is_sign_negative()) << (ebits + mbits))
+}
+
 /// `f4e2m1` code (`0..=15`) to value (§6.1-0014).
 pub fn f4e2m1_decode(code: u8) -> f64 {
     mx_element_decode(code, 2, 1, 1)

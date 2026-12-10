@@ -66,6 +66,7 @@ fn test_ops_neg_integer() {
 // neg(INT_MIN)=INT_MIN and abs(INT_MIN)=INT_MIN for EVERY signed width; MUST
 // NOT saturate or trap.
 // Backs[enforced]: KISS-OPS-6.4-0004 [int-abs] — two's-complement absolute value.
+// Backs[enforced]: KISS-OPS-6.4-0005 [neg-min-wraps, abs-min-wraps]
 #[test]
 fn test_ops_int_neg_abs_wrap() {
     assert_eq!(neg(i8::MIN), i8::MIN);
@@ -134,6 +135,7 @@ fn test_ops_bitwise_logic() {
 // KISS-OPS-6.10-0003 — `test_ops_shift_arithmetic_vs_logical`: the load-bearing
 // signed/unsigned split. shl is logical for both; shr is ARITHMETIC (sign
 // replicated) on signed and LOGICAL (zero filled) on unsigned.
+// Backs[enforced]: KISS-OPS-6.10-0003 [shl-logical, shr-signed-arithmetic, shr-unsigned-logical]
 #[test]
 fn test_ops_shift_arithmetic_vs_logical() {
     // shift-by-0 — the identity at the LOW boundary of the domain [0, BITS). A
@@ -194,6 +196,7 @@ fn test_ops_shift_out_of_range_target_defined() {
 // trailing-zero counts over the bit pattern, INCLUDING the pinned 0 / -1 / MAX
 // edges. clz(0)=BITS and ctz(0)=BITS are the pinned width answers (hardware may
 // leave 0 undefined, but "over the bit pattern" forces the width).
+// Backs[enforced]: KISS-OPS-6.10-0005 [popcount-set-bits, clz-leading, ctz-trailing]
 #[test]
 fn test_ops_popcount_clz_ctz() {
     // popcount
@@ -225,6 +228,17 @@ fn test_ops_popcount_clz_ctz() {
     assert_eq!(ctz(i8::MIN), 7); // 0x80 -> 7 trailing zeros (BITS-1)
     assert_eq!(ctz(i32::MIN), 31); // high-bit-only -> BITS-1
     assert_eq!(ctz(0x8000_0000u32), 31);
+}
+
+// Backs[enforced]: KISS-OPS-6.10-0005 [atoms-no-decomposition]
+#[test]
+fn bit_count_ops_have_no_decomposition() {
+    use kiss_conformance::op_resolve::walk;
+    for op in ["popcount", "clz", "ctz"] {
+        let (level, floor) = walk(op).expect("op is in the table");
+        assert_eq!(level, 0, "{op} must be an atom");
+        assert_eq!(floor.into_iter().collect::<Vec<_>>(), [op]);
+    }
 }
 
 // KISS-OPS-6.10-0006 — `test_ops_narrow_int_promote_truncate_composition`: for a

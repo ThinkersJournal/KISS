@@ -35,7 +35,7 @@ fn max_propagates_nan_but_fmax_suppresses_it() {
     assert_eq!(fmax_ieee(3.0, 5.0), 5.0);
 }
 
-// Backs[enforced]: KISS-OPS-6.15-0001 — min_prop keeps a NaN operand while fmin_ieee returns the non-NaN operand (distinct ops)
+// Backs[enforced]: KISS-OPS-6.15-0001 [nan-propagating, nan-suppressing, four-distinct] — min_prop keeps a NaN operand while fmin_ieee returns the non-NaN operand (distinct ops)
 #[test]
 fn min_propagates_nan_but_fmin_suppresses_it() {
     let nan = f32::NAN;
@@ -112,7 +112,7 @@ fn signed_zero_follows_cmp_ge_operand_order() {
 /// minmax ops. Catches a `>`-spelled tie (`a > b ? a : b` — b on ties), the
 /// exact cross-implementation divergence that motivated the set, and any
 /// tie-normalizing lowering (e.g. `+0.0` on every tie).
-// Backs[enforced]: KISS-OPS-6.15-0001 — on a +-0 tie all four minmax ops return operand a bit-for-bit (f32)
+// Backs[enforced]: KISS-OPS-6.15-0001 [zero-tie-a] — on a +-0 tie all four minmax ops return operand a bit-for-bit (f32)
 #[test]
 fn minmax_signed_zero_ties_keep_operand_a_f32() {
     let ops: [(&str, fn(f32, f32) -> f32); 4] = [
@@ -187,6 +187,7 @@ fn minmax_signed_zero_ties_keep_operand_a_bf16_roundtrip() {
 // ---- relu is NOT max(x, 0) ---------------------------------------------------
 
 // Backs[enforced]: KISS-OPS-6.15-0002 — relu is NaN-propagating and -0.0-preserving
+// Backs[enforced]: KISS-OPS-6.15-0002 [nan-propagating, negzero-kept]
 #[test]
 fn relu_propagates_nan_and_preserves_negative_zero() {
     assert!(relu(f32::NAN).is_nan(), "relu propagates NaN");
@@ -199,6 +200,7 @@ fn relu_propagates_nan_and_preserves_negative_zero() {
 /// Enforces[enforced]: KISS-OPS-6.15-0002 — `relu` is NaN-propagating and -0.0-preserving,
 /// and MUST NOT be implemented as `max(x, 0)`. Catches exactly that wrong
 /// lowering: `naive_max_x_zero` scrubs a NaN input to 0 where `relu` keeps it.
+// Backs[enforced]: KISS-OPS-6.15-0002 [not-max]
 #[test]
 fn relu_diverges_from_max_x_zero_at_nan() {
     // The deterministic divergence §2.3 warns about: relu keeps NaN, max(x,0)
@@ -265,6 +267,7 @@ fn sign_and_step_at_nan_and_zero() {
 /// to nearest ties-to-even. Catches `round_even` lowered to C `roundf` / Rust
 /// `f32::round` (ties away from zero): those give round_even(2.5)==3.0 where the
 /// clause pins 2.0.
+// Backs[enforced]: KISS-OPS-6.7-0001 [floor-down, ceil-up, trunc-zero, even-ties]
 #[test]
 fn round_even_is_bankers_rounding() {
     // round-half-to-even, NOT round-half-away-from-zero
@@ -276,6 +279,10 @@ fn round_even_is_bankers_rounding() {
     assert_eq!(floor(1.7), 1.0);
     assert_eq!(ceil(1.2), 2.0);
     assert_eq!(trunc(-1.7), -1.0);
+    // the other sign tells each direction apart from the other two
+    assert_eq!(floor(-1.2), -2.0);
+    assert_eq!(ceil(-1.7), -1.0);
+    assert_eq!(trunc(1.7), 1.0);
 }
 
 /// Enforces[enforced]: KISS-OPS-6.6-0002 — cmp_eq/lt/le/gt/ge each yield 0 (false) when
@@ -312,6 +319,7 @@ fn test_ops_rem_floor_vs_trunc() {
 /// Enforces[enforced]: KISS-OPS-6.13-0007 — `hypot` yields +∞ whenever either operand is
 /// infinite, even if the other is NaN, overriding the naive `sqrt(a²+b²)`.
 /// Catches exactly that naive lowering: it returns NaN for `(±∞, NaN)`.
+// Backs[enforced]: KISS-OPS-6.13-0007 [inf-wins, finite-nan-propagates]
 #[test]
 fn test_ops_hypot_inf_nan() {
     let inf = f32::INFINITY;
@@ -324,6 +332,7 @@ fn test_ops_hypot_inf_nan() {
     assert!((inf * inf + nan * nan).sqrt().is_nan());
     // for finite inputs a NaN operand propagates, and ordinary values are exact.
     assert!(hypot(3.0, nan).is_nan());
+    assert!(hypot(nan, 3.0).is_nan());
     assert_eq!(hypot(3.0, 4.0), 5.0);
 }
 
@@ -352,6 +361,7 @@ fn transcendental_agrees_within_declared_ulp() {
 /// lowered as an integer bit-nonzero check (`cond.to_bits() != 0`), which treats
 /// `-0.0` (bits 0x8000_0000) as true, and a `cond > 0` test, which treats NaN as
 /// false.
+// Backs[enforced]: KISS-OPS-6.5-0003 [negzero-false, nan-true]
 #[test]
 fn test_ops_select_cond_zero_nan() {
     // -0.0 compares EQUAL to zero => FALSE => choose b.
@@ -374,6 +384,7 @@ fn test_ops_select_cond_zero_nan() {
 /// Catches `cconj`/`cneg` built from `sub(0.0, b)`: `0.0 - (+0.0)` and
 /// `0.0 - (-0.0)` both yield `+0.0`, so a `+0.0` imaginary lane never becomes
 /// `-0.0` as the clause pins.
+// Backs[enforced]: KISS-OPS-6.18-0004 [add-sub-per-lane, neg-both-lanes, conj-imag-only, zero-sign-per-lane]
 #[test]
 fn test_ops_complex_add_sub_neg_conj() {
     fn c_bits_eq(a: C32, b: C32) -> bool {
@@ -393,6 +404,30 @@ fn test_ops_complex_add_sub_neg_conj() {
     assert!(c_bits_eq(cconj([-0.0, 7.0]), [-0.0, -7.0]));
     // cneg flips both lanes' sign bits: (+0.0,+0.0) -> (-0.0,-0.0).
     assert!(c_bits_eq(cneg([0.0, 0.0]), [-0.0, -0.0]));
+    // cadd and csub keep -0.0 where IEEE gives it, in each lane.
+    assert!(c_bits_eq(cadd([-0.0, 0.0], [-0.0, 0.0]), [-0.0, 0.0]));
+    assert!(c_bits_eq(csub([-0.0, 0.0], [0.0, -0.0]), [-0.0, 0.0]));
+}
+
+/// KISS-OPS-6.18-0006: a complex-infinity numerator over a finite nonzero denominator is a
+/// complex infinity (a value with an infinite lane). The first three cases are NaN in BOTH lanes
+/// through the bare real decomposition: `inf * 0` in each lane, or `inf / inf` when `c² + d²`
+/// overflows.
+fn assert_cdiv_infinite_numerator() {
+    let inf = f32::INFINITY;
+    let cases = [
+        ([inf, inf], [1.0, 0.0]),
+        ([-inf, inf], [0.0, 1.0]),
+        ([inf, 0.0], [1e30, 0.0]),
+        ([inf, 0.0], [1.0, 0.0]),
+        ([2.0, -inf], [3.0, 4.0]),
+    ];
+    for (z, w) in cases {
+        let q = cdiv(z, w);
+        assert!(q[0].is_infinite() || q[1].is_infinite(), "cdiv({z:?}, {w:?}) = {q:?}");
+    }
+    let naive = cdiv_via_real_div([inf, inf], [1.0, 0.0]);
+    assert!(naive[0].is_nan() && naive[1].is_nan(), "control: the bare chain is NaN/NaN");
 }
 
 /// Enforces[enforced]: KISS-OPS-6.18-0006 — `cdiv` applies the Annex G recovery with pinned
@@ -401,8 +436,11 @@ fn test_ops_complex_add_sub_neg_conj() {
 /// a complex-infinity denominator yields a complex zero, NOT `inf/inf = NaN`.
 /// Catches exactly the forbidden real-`div` route: [`cdiv_via_real_div`] yields
 /// NaN components where Annex G pins signed infinities / a zero.
+// Backs[enforced]: KISS-OPS-6.18-0006 [finite-decomposition, infinite-numerator]
+// Backs[enforced]: KISS-OPS-6.18-0006 [infinite-denominator, zero-denominator]
 #[test]
 fn test_ops_cdiv_annexg() {
+    assert_cdiv_infinite_numerator();
     fn c_bits_eq(a: C32, b: C32) -> bool {
         a[0].to_bits() == b[0].to_bits() && a[1].to_bits() == b[1].to_bits()
     }
@@ -437,8 +475,13 @@ fn test_ops_cdiv_annexg() {
 /// NaN. Catches a `pow` that is only the `a>0` reference `exp(b*log(a))`
 /// ([`pow_via_exp_log`]): `log(a)` is NaN for `a<0` (so `pow(-2,3)` is NaN, not
 /// -8) and `0*log(0)=NaN` (so `pow(0,0)` is NaN, not 1).
+// Backs[enforced]: KISS-OPS-6.13-0005 [zero-exponent, one-base, nan-operand, minus-one-inf-exponent]
+// Backs[enforced]: KISS-OPS-6.13-0005 [inf-exponent, zero-base, inf-base, negative-base]
+// Backs[enforced]: KISS-OPS-6.13-0005 [positive-base-reference, specials-not-derived]
 #[test]
 fn test_ops_pow_full_domain() {
+    assert_pow_exact_signs();
+    assert_pow_positive_base_reference();
     let inf = f32::INFINITY;
     // pow(0,0) = 1 (and the reference exp(0*log(0)) = NaN -- the forbidden form).
     assert_eq!(pow(0.0, 0.0), 1.0);
@@ -496,6 +539,42 @@ fn test_ops_pow_full_domain() {
     assert!(pow_via_exp_log(1.0, inf).is_nan());
 }
 
+/// §6.13-0005 rules 5, 7 and 8, bit-exact: `== 0.0` also accepts `-0.0`, where
+/// the clause pins `+0`.
+fn assert_pow_exact_signs() {
+    let inf = f32::INFINITY;
+    let zero_results = [
+        (0.5, inf),
+        (-0.5, inf),
+        (2.0, -inf),
+        (inf, -inf),
+        (-inf, -inf),
+        (-inf, -2.0), // rule 7: negative even integer
+    ];
+    for (a, b) in zero_results {
+        assert!(bits_eq(pow(a, b), 0.0), "pow({a}, {b}) must be +0, got {}", pow(a, b));
+    }
+    let inf_results = [(-0.5, -inf), (inf, inf), (-inf, 2.0)];
+    for (a, b) in inf_results {
+        assert!(bits_eq(pow(a, b), inf), "pow({a}, {b}) must be +inf, got {}", pow(a, b));
+    }
+    // rule 8 with a negative integer exponent: even -> |a|^b, odd -> -(|a|^b).
+    assert!(bits_eq(pow(-2.0, -2.0), 0.25));
+    assert!(bits_eq(pow(-2.0, -3.0), -0.125));
+}
+
+/// §6.13-0005 rule 9: for finite `a>0`, `a != 1`, and finite nonzero `b`, `pow`
+/// agrees with the `exp(b*log a)` reference within a refinement bound.
+fn assert_pow_positive_base_reference() {
+    for (a, b) in [(2.0f32, 0.5f32), (0.5, 3.0), (3.0, -1.5), (10.0, 2.5)] {
+        let (got, reference) = (pow(a, b), pow_via_exp_log(a, b));
+        assert!(
+            compare_f32(DeterminismClass::UlpTolerance, got, reference, 8).is_ok(),
+            "pow({a}, {b}) = {got} vs reference {reference}"
+        );
+    }
+}
+
 /// Enforces[enforced]: KISS-OPS-6.13-0003 — a Refine-marked exp-of-large-argument op MUST
 /// deviate from the literal reference decomposition where that reference would
 /// overflow while the true function is finite, yet agree with the reference's
@@ -528,8 +607,8 @@ fn test_ops_decomposition_accuracy_refinement() {
 /// A plain ULP comparator cannot see a wrong sign of zero (ulp_distance(-0,+0)==1),
 /// so it PASSES a +0.0 result where -0.0 is pinned; the split comparator CATCHES
 /// it exact-bit. Teeth: this is the divergence between the two comparators.
-/// It exercises the IMAGINARY zero only (the real-zero sign is `test_conform_split_comparator`'s).
-/// Backs[enforced]: KISS-OPS-6.18-0017 [zero-sign-im, pi-endpoint, magnitude-ulp]
+/// Both zero lanes are exercised, each with the other lane ordinary.
+/// Backs[enforced]: KISS-OPS-6.18-0017 [zero-sign-re, zero-sign-im, pi-endpoint, magnitude-ulp]
 /// Backs[enforced]: KISS-CONFORM-6.8-0005 [zero-sign-im]
 #[test]
 fn test_ops_complex_branch_sign_exact() {
@@ -544,6 +623,12 @@ fn test_ops_complex_branch_sign_exact() {
     // the §6.18-0017 split comparator CATCHES it exact-bit ...
     assert!(compare_c32_transcendental(candidate, expected, 2).is_err(),
         "split comparator must reject a wrong sign of zero");
+    // The REAL lane likewise, in both directions, whatever the ULP bound.
+    for (got, want) in [(0.0f32, -0.0f32), (-0.0, 0.0)] {
+        assert!(compare_c32_transcendental([got, 1.0], [want, 1.0], u64::MAX).is_err(),
+            "split comparator must reject a wrong sign of a zero real component");
+        assert!(compare_c32_transcendental([want, 1.0], [want, 1.0], 0).is_ok());
+    }
     // ... while accepting a correct result within ULP tolerance on the real lane.
     let near = [1.0f32 + f32::from_bits(1.0f32.to_bits() + 1) - 1.0, -0.0];
     assert!(compare_c32_transcendental(near, expected, 2).is_ok());
@@ -689,6 +774,7 @@ fn test_ops_copysign_raw_bit() {
 /// `cmp_eq(-0.0,+0.0)`, `cmp_le(-0.0,+0.0)`, and `cmp_ge(-0.0,+0.0)` are all true.
 /// Catches a raw-bit comparator (`a.to_bits() == b.to_bits()`): -0.0 (0x8000_0000)
 /// and +0.0 (0x0000_0000) differ in bits, so it reports NOT-equal where IEEE pins equal.
+// Backs[enforced]: KISS-OPS-6.6-0004 [le-zeros, ge-zeros, eq-zeros]
 #[test]
 fn test_ops_compare_signed_zero() {
     // KISS-OPS-6.6-0004
@@ -707,6 +793,7 @@ fn test_ops_compare_signed_zero() {
 /// `cmp_ne(x, x)` serves as the `isnan` predicate. Catches `cmp_ne := a.to_bits()
 /// != b.to_bits()`: two same-payload NaNs share bits, so that form reports
 /// `cmp_ne(NaN, NaN) == false` where the clause pins true (breaking the isnan floor).
+// Backs[enforced]: KISS-OPS-6.6-0003 [ne-nan-true, ne-self-isnan]
 #[test]
 fn test_ops_cmp_ne_nan_true() {
     // KISS-OPS-6.6-0003
@@ -732,6 +819,7 @@ fn test_ops_cmp_ne_nan_true() {
 /// preserves the sign of a zero (`trunc(-0.0)=-0.0`, likewise floor/ceil/round_even).
 /// Catches an integer-cast rounder `(x as i64) as f32`: it maps `-0.0` to `+0.0`
 /// and NaN to `0`, dropping both the sign of zero and the NaN.
+// Backs[enforced]: KISS-OPS-6.7-0002 [nan-propagates, zero-sign-kept]
 #[test]
 fn test_ops_rounding_nan_signed_zero() {
     // KISS-OPS-6.7-0002

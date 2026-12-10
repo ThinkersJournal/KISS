@@ -40,3 +40,123 @@ KISS-OPS-6.21-0004	nan-int-zero	A NaN into an integer is 0.
 KISS-OPS-6.21-0004	float-int-saturates	A float into an integer saturates; none is a typed decline.
 KISS-OPS-6.21-0004	ieee-overflow	Overflow into an IEEE float follows the direction or clamps.
 KISS-OPS-6.21-0004	directed-ieee-allowed	A non-nearest rounding into bf16 or f16 is allowed.
+KISS-OPS-6.4-0005	neg-min-wraps	neg(INT_MIN) is INT_MIN for each signed width.
+KISS-OPS-6.4-0005	abs-min-wraps	abs(INT_MIN) is INT_MIN for each signed width.
+KISS-OPS-6.5-0003	negzero-false	A -0.0 cond is false.
+KISS-OPS-6.5-0003	nan-true	Any NaN cond is true.
+KISS-OPS-6.6-0003	ne-nan-true	cmp_ne is true when either operand is NaN.
+KISS-OPS-6.6-0003	ne-self-isnan	cmp_ne(x, x) is the isnan predicate.
+KISS-OPS-6.7-0002	nan-propagates	Each rounding atom returns NaN for a NaN operand.
+KISS-OPS-6.7-0002	zero-sign-kept	Each rounding atom keeps the sign of a zero operand.
+KISS-OPS-6.10-0003	shl-logical	shl is a logical left shift.
+KISS-OPS-6.10-0003	shr-signed-arithmetic	shr replicates the sign bit on signed dtypes.
+KISS-OPS-6.10-0003	shr-unsigned-logical	shr zero-fills on unsigned dtypes.
+KISS-OPS-6.11-0010	max-nan	Float atomic-max yields NaN for a scattered or held NaN.
+KISS-OPS-6.11-0010	min-nan	Float atomic-min yields NaN for a scattered or held NaN.
+KISS-OPS-6.7-0001	floor-down	floor rounds toward negative infinity.
+KISS-OPS-6.7-0001	ceil-up	ceil rounds toward positive infinity.
+KISS-OPS-6.7-0001	trunc-zero	trunc rounds toward zero.
+KISS-OPS-6.7-0001	even-ties	round_even rounds to nearest, ties to even.
+KISS-OPS-6.10-0005	popcount-set-bits	popcount is the set-bit count.
+KISS-OPS-6.10-0005	clz-leading	clz is the leading-zero count.
+KISS-OPS-6.10-0005	ctz-trailing	ctz is the trailing-zero count.
+KISS-OPS-6.10-0005	atoms-no-decomposition	popcount, clz and ctz are atoms with no decomposition.
+KISS-OPS-6.11-0005	runtime-index	scatter writes at a runtime integer index.
+KISS-OPS-6.11-0005	combine-set	The combine is assign, atomic-add, atomic-max or atomic-min.
+KISS-OPS-6.11-0005	oob-skip	An out-of-bounds write is skipped.
+KISS-OPS-6.11-0005	derived-writes-inherit	A write op that decomposes to scatter inherits the skip.
+KISS-OPS-6.20-0003	last-resolves	`last` resolves to rank-1 of the referenced operand.
+KISS-OPS-6.20-0003	axis-declined	An axis at or past the rank, or `last` on rank 0, is a typed decline.
+KISS-OPS-6.20-0003	floor-division	Division rounds the quotient toward negative infinity.
+KISS-OPS-6.20-0003	zero-divisor-declined	A division by zero is a typed decline.
+KISS-OPS-6.20-0006	zero-tag	The reserved 0 tag is a typed decline.
+KISS-OPS-6.20-0006	reserved-tag	A reserved but unregistered tag is a typed decline.
+KISS-OPS-6.20-0006	short-blob	A blob shorter than its tag's schema is a typed decline.
+KISS-OPS-6.20-0006	trailing-bytes	Bytes after a complete expression are a typed decline.
+KISS-OPS-6.20-0006	round-trip	A well-formed blob round-trips.
+KISS-OPS-6.13-0007	inf-wins	An infinite operand gives +inf, even beside a NaN.
+KISS-OPS-6.13-0007	finite-nan-propagates	With no infinite operand, a NaN operand gives NaN.
+KISS-OPS-6.6-0004	le-zeros	cmp_le(-0.0, +0.0) is true.
+KISS-OPS-6.6-0004	ge-zeros	cmp_ge(-0.0, +0.0) is true.
+KISS-OPS-6.6-0004	eq-zeros	cmp_eq(-0.0, +0.0) is true.
+KISS-OPS-6.15-0002	nan-propagating	relu of a NaN is NaN.
+KISS-OPS-6.15-0002	negzero-kept	relu of -0.0 is -0.0.
+KISS-OPS-6.15-0002	not-max	relu is not max(x, 0).
+KISS-OPS-6.18-0003	cmake-lanes	cmake puts x in the real lane and y in the imaginary lane.
+KISS-OPS-6.18-0003	component-reads	cre reads lane 0 and cim reads lane 1.
+KISS-OPS-6.18-0003	raw-move	The bridge ops keep each lane's signed zero and NaN payload.
+KISS-OPS-6.18-0004	add-sub-per-lane	cadd and csub are real add and sub per lane.
+KISS-OPS-6.18-0004	neg-both-lanes	cneg negates both lanes.
+KISS-OPS-6.18-0004	conj-imag-only	cconj flips the sign bit of the imaginary lane only.
+KISS-OPS-6.18-0004	zero-sign-per-lane	Signed zero is preserved per lane.
+KISS-OPS-6.20-0004	gap-not-decline	A symbolic extent resolves to a surfaced gap, not a decline.
+KISS-OPS-6.20-0004	gap-through-arithmetic	The gap propagates through arithmetic.
+KISS-OPS-6.20-0004	gap-through-same-as	The gap propagates through SameAs over a partly symbolic operand.
+KISS-OPS-6.2-0005	one-byte-mask	A comparison yields a one-byte mask whatever the compute dtype.
+KISS-OPS-6.2-0005	zero-or-one	The mask byte is 0 or 1 and no other value.
+KISS-OPS-6.2-0006	nonzero-is-true	A bool consumer reads any non-zero byte as true.
+KISS-OPS-6.2-0006	result-normalized	A bool result is strictly 0 or 1.
+KISS-OPS-6.18-0012	principal-value	cpow is the principal value exp(w log z).
+KISS-OPS-6.18-0012	zero-exponent	cpow(z, 0) is 1 + 0i for every z.
+KISS-OPS-6.18-0012	zero-base-positive	cpow(0, w) with Re w > 0 is 0 + 0i.
+KISS-OPS-6.18-0012	zero-base-negative	cpow(0, w) with Re w < 0 is a complex infinity.
+KISS-OPS-6.18-0012	zero-base-imaginary	cpow(0, w) with Re w = 0 and w not 0 has NaN components.
+KISS-OPS-6.18-0005	finite-decomposition	cmul of finite operands is (ac - bd) + (ad + bc)i.
+KISS-OPS-6.18-0005	recovery-both-nan	Both components NaN with an infinite operand lane recovers a complex infinity.
+KISS-OPS-6.18-0005	no-recovery-one-nan	With only one NaN component recovery is not applied.
+KISS-OPS-6.18-0005	no-recovery-without-infinity	With no infinite operand lane recovery is not applied.
+KISS-OPS-6.18-0006	finite-decomposition	cdiv of finite operands with a nonzero denominator is the real decomposition.
+KISS-OPS-6.18-0006	infinite-numerator	A complex-infinity numerator over a finite nonzero denominator is a complex infinity.
+KISS-OPS-6.18-0006	infinite-denominator	A finite numerator over a complex-infinity denominator is a complex zero.
+KISS-OPS-6.18-0006	zero-denominator	A nonzero finite numerator over a complex zero is the signed complex infinity, never a trap.
+KISS-OPS-6.11-0016	retain-dest	A position never written, or whose write is skipped as out of bounds, keeps the dest value.
+KISS-OPS-6.11-0016	accumulate-base	An accumulating combine starts from the dest value at each written position.
+KISS-OPS-6.11-0016	output-shape	The output shape equals dest's shape (SameAs(dest)).
+KISS-OPS-6.13-0005	zero-exponent	pow(a, +-0) is +1 for every a, NaN included.
+KISS-OPS-6.13-0005	one-base	pow(+1, b) is +1 for every b, NaN and infinity included.
+KISS-OPS-6.13-0005	nan-operand	Otherwise a NaN operand yields NaN.
+KISS-OPS-6.13-0005	minus-one-inf-exponent	pow(-1, +-inf) is +1.
+KISS-OPS-6.13-0005	inf-exponent	An infinite exponent yields +0 or +inf by whether |a| is below or above 1.
+KISS-OPS-6.13-0005	zero-base	A signed-zero base yields a zero or infinity whose sign follows the odd-integer rule.
+KISS-OPS-6.13-0005	inf-base	An infinite base with a finite exponent yields the signed zero or infinity of IEEE 754 pow.
+KISS-OPS-6.13-0005	negative-base	A finite negative base yields NaN unless b is an integer, then |a|^b signed by parity.
+KISS-OPS-6.13-0005	positive-base-reference	A finite positive base other than 1 with finite nonzero b equals the exp-log reference.
+KISS-OPS-6.13-0005	specials-not-derived	No special value is derived from the exp-log reference.
+KISS-OPS-6.11-0018	scan-empty	prefix_scan over an empty axis produces zero output positions.
+KISS-OPS-6.11-0018	gather-empty	gather with an empty index operand produces an empty gathered axis.
+KISS-OPS-6.11-0018	scatter-empty	scatter with an empty index performs no writes and returns dest unchanged.
+KISS-OPS-6.11-0018	sort-empty	sort_network over an empty row produces an empty permutation and index vector.
+KISS-OPS-6.15-0001	nan-propagating	max_prop and min_prop propagate a NaN operand.
+KISS-OPS-6.15-0001	nan-suppressing	fmax_ieee and fmin_ieee return the non-NaN operand when exactly one operand is NaN.
+KISS-OPS-6.15-0001	four-distinct	The four are distinct ops, never merged, aliased or substituted.
+KISS-OPS-6.15-0001	zero-tie-a	On a signed-zero tie all four return operand a bit-for-bit.
+KISS-OPS-6.11-0004	skip-clamp-zero-fill	gather's skip leaves a position unwritten, clamp reads the nearest in-range datum, zero-fill reads 0.
+KISS-OPS-6.11-0004	negative-is-oob	A negative gather index is out of bounds, never a from-end wrap.
+KISS-OPS-6.11-0004	reject-names-first	Under reject, an out-of-bounds index is a typed decline naming the first bad position.
+KISS-OPS-6.11-0004	reject-no-partial	Under reject, a declined gather yields no partial output as its result.
+KISS-OPS-6.11-0004	no-exemption-value	Under reject, an in-band marker that is out of range is declined like any other index.
+KISS-OPS-6.11-0004	decline-no-fault	The decline is delivered before the result can be consumed and the evaluation does not fault.
+KISS-OPS-6.11-0007	defaults	direction defaults to ascending and stability to 1.
+KISS-OPS-6.11-0007	stable-total-order	With stability 1 the permutation is stable under a total order with NaN greatest.
+KISS-OPS-6.11-0007	unstable-any-tie-order	With stability 0 every ordered permutation is accepted and any other rejected.
+KISS-OPS-6.11-0007	two-outputs	sort_network exposes the permuted values and the original-index vector.
+KISS-OPS-6.11-0007	outputs-agree	The two outputs agree bit for bit and the index vector is a permutation.
+KISS-OPS-6.11-0007	no-monoid	sort_network is a structural atom with no monoid.
+KISS-OPS-6.11-0008	keepdim-default	keepdim defaults to 1.
+KISS-OPS-6.11-0008	keepdim-retains	keepdim 1 retains each reduced axis as extent 1.
+KISS-OPS-6.11-0008	stride-zero-broadcast	A retained axis has stride 0, so the reduced value broadcasts over the original axis.
+KISS-OPS-6.11-0008	keepdim-zero-removes	keepdim 0 removes every reduced axis and keeps the others in order.
+KISS-OPS-6.11-0008	all-axes-rank-zero	With every axis reduced and keepdim 0 the output has rank 0.
+KISS-OPS-6.11-0008	scan-keeps-axes	prefix_scan retains all axes.
+KISS-OPS-6.11-0025	counts-along-axis	iota's value is the coordinate along axis, constant along every other, exact in target_dtype.
+KISS-OPS-6.11-0025	dtype-declined	A target_dtype outside the integers, f16, bf16, f32 and f64 is a typed decline.
+KISS-OPS-6.11-0025	axis-declined	An axis at or above the rank is a typed decline.
+KISS-OPS-6.11-0025	unrepresentable-declined	A last count that target_dtype cannot hold exactly is a typed decline.
+KISS-OPS-6.20-0002	leaf-constructors	SameAs yields the operand's whole shape; Extent, Const and Param yield one dimension.
+KISS-OPS-6.20-0002	binary-operators	The binary operators are add, subtract, multiply, divide and max.
+KISS-OPS-6.20-0002	positional-operand	An operand reference is a positional operand index.
+KISS-OPS-6.20-0002	closed-tag-set	No constructor outside the vocabulary is read; the reserved Reduce tag is refused.
+KISS-OPS-6.20-0002	axis-non-negative	An axis is a non-negative index or the last sentinel; no signed axis appears.
+KISS-OPS-6.20-0002	reduce-not-emitted	A producer does not emit Reduce.
+KISS-OPS-6.20-0002	extensions-not-core	A producer does not emit WithDim or Dims as core.
+KISS-OPS-6.20-0002	extensions-need-registry	A producer does not emit WithDim or Dims before their registry entry is in force.

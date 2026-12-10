@@ -84,6 +84,7 @@ fn naive_cpow(z: C32, w: C32) -> C32 {
 /// TEETH: lanes of -0.0, a payload NaN (0x7FC12345), a signaling-pattern NaN (0x7F800001) and an
 /// infinity come back bit-identical, and the lanes are not swapped. A bridge built from
 /// arithmetic (`x + 0.0`, `0.0 - x`) would turn -0.0 into +0.0 or quiet the NaN.
+// Backs[enforced]: KISS-OPS-6.18-0003 [cmake-lanes, component-reads, raw-move]
 #[test]
 fn test_ops_complex_component_bridge() {
     let lanes = [
@@ -115,6 +116,8 @@ fn test_ops_complex_component_bridge() {
 /// the naive chain returns NaN in both lanes; a single-NaN result is left as computed (a recovery
 /// that fired on "any NaN" fails it); both-NaN with no infinite operand lane stays NaN (a recovery
 /// that fired without the infinity condition fails it).
+// Backs[enforced]: KISS-OPS-6.18-0005 [finite-decomposition, recovery-both-nan]
+// Backs[enforced]: KISS-OPS-6.18-0005 [no-recovery-one-nan, no-recovery-without-infinity]
 #[test]
 fn test_ops_cmul_annexg() {
     assert_c(cmul([1.0, 2.0], [3.0, 4.0]), [-5.0, 10.0], "finite (1+2i)(3+4i)");
@@ -311,6 +314,8 @@ fn test_ops_csqrt_principal_branch() {
 /// TEETH: the exponent-zero rule holds for NaN, infinite and zero bases; the three zero-base rows;
 /// a finite principal value (8 and the cube root of −8); and the naive chain is shown to produce
 /// NaN on `cpow(0, 2)` where the clause pins `0 + i0`.
+// Backs[enforced]: KISS-OPS-6.18-0012 [principal-value, zero-exponent]
+// Backs[enforced]: KISS-OPS-6.18-0012 [zero-base-positive, zero-base-negative, zero-base-imaginary]
 #[test]
 fn test_ops_cpow_principal() {
     for z in [[NAN, NAN], [INF, 3.0], [0.0, 0.0], [2.0, 2.0], [-0.0, -0.0]] {

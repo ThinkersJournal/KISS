@@ -142,6 +142,7 @@ fn gather_in_bounds_reads_datum() {
 }
 
 // Backs[enforced]: KISS-OPS-6.11-0004
+// Backs[enforced]: KISS-OPS-6.11-0004 [skip-clamp-zero-fill]
 #[test]
 fn gather_oob_policies() {
     // KISS-OPS-6.11-0004: {skip -> unwritten, clamp -> nearest in-range, zero-fill -> 0}.
@@ -153,6 +154,7 @@ fn gather_oob_policies() {
 }
 
 // Backs[enforced]: KISS-OPS-6.11-0004
+// Backs[enforced]: KISS-OPS-6.11-0004 [reject-names-first, reject-no-partial, no-exemption-value]
 #[test]
 fn gather_reject_declines_first_out_of_bounds_index() {
     // KISS-OPS-6.11-0004 under `reject`: an out-of-bounds index (too large, or negative) is a
@@ -168,6 +170,7 @@ fn gather_reject_declines_first_out_of_bounds_index() {
 }
 
 // Backs[enforced]: KISS-OPS-6.11-0004 — a negative gather index is always out-of-bounds, never a from-end wrap
+// Backs[enforced]: KISS-OPS-6.11-0004 [negative-is-oob]
 #[test]
 fn gather_negative_index_never_wraps() {
     // KISS-OPS-6.11-0004: a negative index (signed dtype) is ALWAYS OOB, no from-end wrap.
@@ -201,15 +204,50 @@ fn scatter_assign_last_writer_in_iteration_order_wins() {
 }
 
 // Proven: KISS-OPS-6.11-0005 (subject: impl; ref: PROVEN_BATCH1.md)
+// Backs[enforced]: KISS-OPS-6.11-0005 [oob-skip]
 #[test]
 fn scatter_oob_writes_are_skipped() {
     // Backs[enforced]: KISS-OPS-6.11-0005 — OOB write skipped; a negative index is OOB (cf. KISS-OPS-6.11-0004, the OOB-policy clause — referenced, not backed here).
     let mut dest = [1.0, 2.0, 3.0];
     scatter_f32(&mut dest, &[-1, 5, 1], &[10.0, 20.0, 30.0], Combine::Assign);
     assert_eq!(dest, [1.0, 30.0, 3.0]); // only the in-bounds idx 1 wrote
+    for combine in [Combine::AtomicAdd, Combine::AtomicMax, Combine::AtomicMin] {
+        let mut kept = [1.0, 2.0, 3.0];
+        scatter_f32(&mut kept, &[-1, 3], &[10.0, -10.0], combine);
+        assert_eq!(kept, [1.0, 2.0, 3.0], "{combine:?}");
+    }
+}
+
+// Backs[enforced]: KISS-OPS-6.11-0005 [runtime-index, combine-set]
+#[test]
+fn scatter_writes_at_the_runtime_index_under_each_combine() {
+    use Combine::{Assign, AtomicAdd, AtomicMax, AtomicMin};
+    for (combine, want) in [(Assign, 3.0), (AtomicAdd, 8.0), (AtomicMax, 5.0), (AtomicMin, 3.0)] {
+        // no wildcard arm: a fifth combine operator stops this compiling
+        match combine {
+            Assign | AtomicAdd | AtomicMax | AtomicMin => {}
+        }
+        for at in 0..3 {
+            let mut dest = [5.0; 3];
+            scatter_f32(&mut dest, &[at as i64], &[3.0], combine);
+            let mut expected = [5.0; 3];
+            expected[at] = want;
+            assert_eq!(dest, expected, "{combine:?} at {at}");
+        }
+    }
+}
+
+// Backs[enforced]: KISS-OPS-6.11-0005 [derived-writes-inherit]
+#[test]
+fn scatter_add_decomposes_to_scatter() {
+    use kiss_conformance::op_resolve::walk;
+    let (level, floor) = walk("scatter_add").expect("op is in the table");
+    assert_eq!(level, 1);
+    assert_eq!(floor.into_iter().collect::<Vec<_>>(), ["scatter"]);
 }
 
 // Proven: KISS-OPS-6.11-0010 (subject: impl; ref: PROVEN_BATCH1.md)
+// Backs[enforced]: KISS-OPS-6.11-0010 [max-nan, min-nan]
 #[test]
 fn scatter_atomic_max_min_nan_propagating() {
     // Backs[enforced]: KISS-OPS-6.11-0010 — fp atomic-max/min NaN-propagating — NaN scattered OR already
@@ -220,6 +258,12 @@ fn scatter_atomic_max_min_nan_propagating() {
     let mut b = [f32::NAN];
     scatter_f32(&mut b, &[0], &[5.0], Combine::AtomicMin);
     assert!(b[0].is_nan());
+    let mut held_max = [f32::NAN];
+    scatter_f32(&mut held_max, &[0], &[5.0], Combine::AtomicMax);
+    assert!(held_max[0].is_nan());
+    let mut sent_min = [1.0];
+    scatter_f32(&mut sent_min, &[0], &[f32::NAN], Combine::AtomicMin);
+    assert!(sent_min[0].is_nan());
     // ordinary values behave as max_prop/min_prop.
     let mut c = [2.0];
     scatter_f32(&mut c, &[0, 0], &[5.0, 3.0], Combine::AtomicMax);
@@ -251,6 +295,25 @@ fn scatter_int_atomic_add_is_deterministic() {
     }
     let saturated = orders.map(|s| s.iter().fold(0i32, |a, &x| a.saturating_add(x)));
     assert!(saturated.iter().any(|&v| v != saturated[0]), "control: these addends are order-sensitive under saturation");
+}
+
+// Backs[enforced]: KISS-OPS-6.11-0016 — a position never written, or whose write is out of bounds, keeps `dest`; an add accumulates onto `dest`
+// Backs[enforced]: KISS-OPS-6.11-0016 [retain-dest, accumulate-base]
+#[test]
+fn test_ops_scatter_dest_operand() {
+    // Position 1 is written; 0 and 2 never are; indices -1 and 3 are out of bounds.
+    let indices = [1i64, -1, 3, 1];
+    let src = [5i32, 100, 200, 9];
+    let cases = [(Combine::Assign, 9), (Combine::AtomicAdd, 34), (Combine::AtomicMax, 20), (Combine::AtomicMin, 5)];
+    for (combine, written) in cases {
+        let mut dest = [10i32, 20, 30];
+        scatter_i32(&mut dest, &indices, &src, combine);
+        assert_eq!(dest, [10, written, 30], "{combine:?}");
+    }
+    // The f32 evaluator: the accumulation base is `dest[j]`, not zero.
+    let mut dest = [10.0f32, 20.0, 30.0];
+    scatter_f32(&mut dest, &indices, &[5.0, 100.0, 200.0, 9.0], Combine::AtomicAdd);
+    assert_eq!(dest, [10.0, 34.0, 30.0]);
 }
 
 // ---- the ONE nondeterministic op: fp scatter atomic-add (§6.11-0006) ---------
@@ -562,6 +625,7 @@ fn wrong_sort_less_than(row: &[f32]) -> Vec<usize> {
 /// the raw-bit value permutation and the original-index vector.
 /// Teeth: an `a < b` comparator is non-transitive on NaN, so it leaves NaN unsorted
 /// and scrambles the order — caught by asserting the exact index vector.
+// Backs[enforced]: KISS-OPS-6.11-0007 [stable-total-order, two-outputs]
 #[test]
 fn test_ops_sort_network_total_order() {
     let nan = f32::NAN;
@@ -644,4 +708,38 @@ fn test_ops_concat_semantics() {
     assert!(concat_f32(&[(&a, &[2, 3]), (&b, &[2, 2])], 0).is_err());
     assert!(concat_f32(&[(&a, &[2, 3]), (&a, &[6])], 0).is_err());
     assert!(concat_f32(&[(&a, &[2, 3]), (&a, &[2, 3])], 2).is_err());
+}
+
+// ---- empty axis: the four non-reduce atoms (§6.11-0018) -----------------------
+
+// Backs[enforced]: KISS-OPS-6.11-0018 [scan-empty, gather-empty, scatter-empty, sort-empty]
+#[test]
+fn test_ops_structural_empty_axis() {
+    // (a) zero output positions: an exclusive scan must not emit its identity.
+    for monoid in [Monoid::Sum, Monoid::Prod, Monoid::Max, Monoid::Min] {
+        for kind in [ScanKind::Inclusive, ScanKind::Exclusive] {
+            assert!(prefix_scan_f32(&[], monoid, kind).is_empty(), "{monoid:?} {kind:?}");
+        }
+    }
+    // (b) an empty index operand gathers an empty axis, whatever the policy.
+    let data = [1.0f32, 2.0];
+    for policy in [OobRead::Skip, OobRead::Clamp, OobRead::ZeroFill] {
+        assert!(gather_f32(&data, &[], policy).is_empty(), "{policy:?}");
+    }
+    assert_eq!(gather_f32_reject(&data, &[]), Ok(Vec::new()));
+    // (c) no writes: `dest` keeps its bytes, a -0.0 and a NaN payload included.
+    let before = [-0.0f32, f32::from_bits(0x7FC0_1234), 3.0];
+    for combine in [Combine::Assign, Combine::AtomicAdd, Combine::AtomicMax, Combine::AtomicMin] {
+        let mut dest = before;
+        scatter_f32(&mut dest, &[], &[], combine);
+        assert_eq!(dest.map(f32::to_bits), before.map(f32::to_bits), "{combine:?}");
+        let mut ints = [-7i32, 0, 9];
+        scatter_i32(&mut ints, &[], &[], combine);
+        assert_eq!(ints, [-7, 0, 9], "{combine:?}");
+    }
+    // (d) an empty row sorts to an empty permutation and an empty index vector.
+    for direction in [SortDirection::Ascending, SortDirection::Descending] {
+        let (values, index) = sort_network(&[], direction);
+        assert!(values.is_empty() && index.is_empty(), "{direction:?}");
+    }
 }

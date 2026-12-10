@@ -3,6 +3,35 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.32.0 — seven withdrawn credits repaid with behavioural tests (#458)
+
+### Breaking
+
+- New public variant `RecordDecline::DeterminismClassMismatch`: `check_record_consistency` now declines a record whose Capabilities and Guarantees `determinism_class` differ, as KISS-CONTRACT-6.7-0004 already required.
+- `parse_capabilities_block` now declines a `determinism_class` outside the three canonical tokens (`BadFieldValue`).
+- `parse_guarantees_block` now declines a `math_fidelity` that `parse_math_fidelity` rejects (`BadFieldValue`), as KISS-CONTRACT-6.8-0004 and -0004a already required.
+
+### Other
+
+- `test_contract_capabilities_determinism_from_ops` now tests KISS-CONTRACT-6.7-0004 against the reader; harness coverage 548 -> 549. `test_contract_math_fidelity_imported` does the same for KISS-CONTRACT-6.8-0004: 549 -> 550.
+- New `tests/contract_section_behaviour.rs`: KISS-CONTRACT-6.3-0001, -6.4-0001, -6.6-0001, -6.8-0006 and -6.8-0007 are tested against the reference reader and writer; harness coverage 543 -> 548. No spec or byte change.
+- The reference reader `parse_guarantees_block` now declines a `cost_provenance` other than `declared` or `measured` (`BadFieldValue`), as KISS-CONTRACT-6.8-0006 already required; it accepted any value before.
+- New reference encoder `dtype::mx_element_encode` for the three MX element types; `test_ops_cast_odd_cases_pinned` now checks the `nan-no-nan-dst` conjunct of KISS-OPS-6.21-0004 against it (#400).
+- `CONJUNCTS.tsv` lists KISS-OPS-6.20-0002 (#400); new tests cover every binary operator, positional operand references and the closed tag set. The four producer-side conjuncts stay uncited.
+- New `test_ops_structural_empty_axis` backs the four empty-axis results of KISS-OPS-6.11-0018 per conjunct (#400); harness coverage 551 -> 552.
+- `CONJUNCTS.tsv` lists KISS-OPS-6.11-0004, -0007, -0008 and -0025 (#400); `test_ops_reduce_keepdim_broadcast` now checks that `prefix_scan` keeps the length. The conjuncts with no runtime subject stay uncited.
+- `CONJUNCTS.tsv` lists KISS-OPS-6.15-0001 (#400).
+- `CONJUNCTS.tsv` lists KISS-OPS-6.13-0005 (#400); `test_ops_pow_full_domain` now checks the signed `+0` results bit-exactly, negative integer exponents, and agreement with the exp-log reference on a positive base.
+- `test_ops_complex_branch_sign_exact` now checks the sign of a zero REAL component in both directions, backing the `zero-sign-re` conjunct of KISS-OPS-6.18-0017 (#400).
+- New `test_ops_scatter_dest_operand` backs the dest-retention and accumulation-base conjuncts of KISS-OPS-6.11-0016 (#400); its output-shape conjunct stays uncited. Harness coverage 550 -> 551.
+- `CONJUNCTS.tsv` lists KISS-OPS-6.2-0005, -6.2-0006 and -6.18-0012 (#400).
+- `CONJUNCTS.tsv` lists KISS-OPS-6.18-0005 and -6.18-0006 (#400).
+- The reference `semantics::cdiv` now returns a complex infinity for a complex-infinity numerator over a finite nonzero denominator, as KISS-OPS-6.18-0006 already required; it returned NaN in both lanes for, e.g., `(inf + i·inf) / 1`.
+- `CONJUNCTS.tsv` lists KISS-OPS-6.15-0002, -6.18-0003, -6.18-0004 and -6.20-0004 (#400); `cadd` and `csub` are now checked for signed zero per lane.
+- `CONJUNCTS.tsv` lists KISS-OPS-6.6-0004, -6.13-0007, -6.20-0003 and -6.20-0006 (#400); new assertions cover `last` on a rank-0 operand and a NaN in either `hypot` operand.
+- `CONJUNCTS.tsv` lists KISS-OPS-6.7-0001, -6.10-0005 and -6.11-0005 (#400), with tests for each rounding direction on both signs, the bit-count atoms having no decomposition, every scatter combine at a runtime index and on an out-of-bounds write, and `scatter_add` decomposing to `scatter`.
+- `CONJUNCTS.tsv` lists KISS-OPS-6.4-0005, -6.5-0003, -6.6-0003, -6.7-0002, -6.10-0003 and -6.11-0010 (#400); the float scatter max/min NaN test now covers both the scattered and the already-held NaN for both combines.
+
 ## 0.31.1 — document-only test credits withdrawn (#458); more per-conjunct rows (#400)
 
 - New informative `docs/audit-458-document-bound-credits.md`: 58 of 578 test-backed clauses were `document:`, 35 of them binding an implementation.

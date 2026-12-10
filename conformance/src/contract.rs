@@ -665,6 +665,11 @@ pub const CAPABILITIES_FIELDS: [&str; 8] = [
 pub const CAPABILITIES_OPTIONAL_FIELDS: [&str; 1] = ["requires_co_resident_launch"];
 /// The Guarantees section's optional trailing field (§6.8-0014), pinned after `cost_provenance`.
 pub const GUARANTEES_OPTIONAL_FIELDS: [&str; 1] = ["entry_exit_visibility"];
+/// The canonical KISS-Ops determinism enum, as Capabilities spells it (§6.7-0004).
+pub const DETERMINISM_CLASS_TOKENS: [&str; 3] =
+    ["exact-byte", "ULP/tolerance", "order-invariant/nondeterministic"];
+/// The two values of the Guarantees `cost_provenance` (§6.8-0006).
+pub const COST_PROVENANCE_TOKENS: [&str; 2] = ["declared", "measured"];
 /// The two values of `entry_exit_visibility` (§6.8-0014); an absent field means the first.
 pub const ENTRY_EXIT_VISIBILITY_TOKENS: [&str; 2] = ["caller-ordered", "visible-at-exit"];
 /// The Provenance section's field schema (§6.9-0001), in the pinned §6.11-0005 order.
@@ -697,6 +702,12 @@ pub fn parse_capabilities_block(block: &[u8]) -> Result<Vec<(String, String)>, S
         &CAPABILITIES_OPTIONAL_FIELDS,
         &["count_unit", "in_place", "alignment_bytes"],
     )?;
+    // §6.7-0004: `determinism_class` is one of the canonical tokens, spelled verbatim.
+    if let Some((_, v)) = fields.iter().find(|(k, _)| k == "determinism_class") {
+        if !DETERMINISM_CLASS_TOKENS.contains(&v.as_str()) {
+            return Err(SectionDecline::BadFieldValue { field: "determinism_class", got: v.clone() });
+        }
+    }
     // §6.7-0007: the optional `requires_co_resident_launch` is exactly `true` or `false`.
     if let Some((_, v)) = fields.iter().find(|(k, _)| k == "requires_co_resident_launch") {
         if v != "true" && v != "false" {
@@ -753,9 +764,25 @@ pub fn parse_identity_block(block: &[u8]) -> Result<Vec<(String, String)>, Secti
     parse_section_block(block, 1, "identity", &IDENTITY_FIELDS, &[], &[])
 }
 
+/// §6.8-0004/-0004a: `math_fidelity` is a KISS-Ops MathFidelity declaration, never a dtype.
+fn check_math_fidelity(fields: &[(String, String)]) -> Result<(), SectionDecline> {
+    let value = field(fields, "math_fidelity");
+    match crate::fidelity::parse_math_fidelity(value) {
+        Ok(_) => Ok(()),
+        Err(_) => Err(SectionDecline::BadFieldValue { field: "math_fidelity", got: value.to_string() }),
+    }
+}
+
 /// Read + validate a Guarantees section block (§6.8-0001).
 pub fn parse_guarantees_block(block: &[u8]) -> Result<Vec<(String, String)>, SectionDecline> {
     let fields = parse_section_block(block, 6, "guarantees", &GUARANTEES_FIELDS, &GUARANTEES_OPTIONAL_FIELDS, &[])?;
+    check_math_fidelity(&fields)?;
+    // §6.8-0006: `cost_provenance` is one of the two pinned tokens.
+    if let Some((_, v)) = fields.iter().find(|(k, _)| k == "cost_provenance") {
+        if !COST_PROVENANCE_TOKENS.contains(&v.as_str()) {
+            return Err(SectionDecline::BadFieldValue { field: "cost_provenance", got: v.clone() });
+        }
+    }
     // §6.8-0014: the optional `entry_exit_visibility` is one of the two pinned tokens.
     if let Some((_, v)) = fields.iter().find(|(k, _)| k == "entry_exit_visibility") {
         if !ENTRY_EXIT_VISIBILITY_TOKENS.contains(&v.as_str()) {
@@ -778,6 +805,8 @@ pub enum RecordDecline {
     IdentityHeaderMismatch { field: &'static str, identity: String, header: String },
     /// The Capabilities `accept_predicate` differs from the Identity one (§6.7-0002).
     AcceptPredicateMismatch { identity: String, capabilities: String },
+    /// The Capabilities `determinism_class` differs from the Guarantees one (§6.7-0004).
+    DeterminismClassMismatch { guarantees: String, capabilities: String },
     /// The Provenance `revision_hash` differs from the Identity one (§6.9-0003).
     RevisionHashMismatch { identity: String, provenance: String },
     /// The Provenance `cost_provenance` differs from the Guarantees one (§6.9-0006).
@@ -807,9 +836,22 @@ pub(crate) fn section_block<'a>(body: &'a [u8], id: u8, name: &str) -> Option<&'
     start.map(|s| &body[s..])
 }
 
+/// §6.7-0004: the Capabilities `determinism_class` equals the Guarantees one.
+fn check_determinism_class(
+    guarantees: &[(String, String)],
+    capabilities: &[(String, String)],
+) -> Result<(), RecordDecline> {
+    let (a, b) = (field(guarantees, "determinism_class"), field(capabilities, "determinism_class"));
+    if a != b {
+        return Err(RecordDecline::DeterminismClassMismatch { guarantees: a.into(), capabilities: b.into() });
+    }
+    Ok(())
+}
+
 /// Check the cross-section equalities a live contract record must satisfy, after the §6.1
 /// transport framing has read cleanly: the Identity `contract_kind`/`contract_version` equal the
 /// header's (§6.3-0009); the Capabilities `accept_predicate` equals the Identity one (§6.7-0002);
+/// the Capabilities `determinism_class` equals the Guarantees one (§6.7-0004);
 /// the Provenance `revision_hash` equals the Identity one (§6.9-0003); the Provenance
 /// `cost_provenance` equals the Guarantees one (§6.9-0006). Values are compared as their
 /// serialized text, byte for byte. A typed decline on the first disagreement; never a panic.
@@ -843,6 +885,7 @@ pub fn check_record_consistency(doc: &[u8]) -> Result<(), RecordDecline> {
     if a != b {
         return Err(RecordDecline::AcceptPredicateMismatch { identity: a.into(), capabilities: b.into() });
     }
+    check_determinism_class(&guarantees, &capabilities)?;
     let (a, b) = (field(&identity, "revision_hash"), field(&provenance, "revision_hash"));
     if a != b {
         return Err(RecordDecline::RevisionHashMismatch { identity: a.into(), provenance: b.into() });

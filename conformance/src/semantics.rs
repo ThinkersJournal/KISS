@@ -233,7 +233,8 @@ fn has_inf_lane(z: C32) -> bool { z[0].is_infinite() || z[1].is_infinite() }
 /// produced here by the Annex-G recovery with pinned component signs:
 ///   * nonzero finite `(a,b)` over `(±0,±0)` -> `copysign(∞,a) + i·copysign(∞,b)`
 ///     (Annex G G.5.1), NOT `0/0 = NaN`;
-///   * complex-infinity denominator, finite numerator -> a complex **zero**.
+///   * complex-infinity denominator, finite numerator -> a complex **zero**;
+///   * complex-infinity numerator, finite nonzero denominator -> a complex **infinity**.
 pub fn cdiv(z: C32, w: C32) -> C32 {
     let (a, b) = (z[0], z[1]);
     let (c, d) = (w[0], w[1]);
@@ -248,10 +249,23 @@ pub fn cdiv(z: C32, w: C32) -> C32 {
     // Finite nonzero denominator (also inf-numerator / finite-denominator, which
     // has no div-by-zero): the real decomposition of the §6.18 table.
     let t = add(mul(c, c), mul(d, d));
-    [
+    let q = [
         div(add(mul(a, c), mul(b, d)), t),
         div(sub(mul(b, c), mul(a, d)), t),
-    ]
+    ];
+    if q[0].is_nan() && q[1].is_nan() && has_inf_lane(z) && is_finite_c(w) && !is_zero_c(w) {
+        return recover_infinite_quotient(z, w);
+    }
+    q
+}
+
+/// Annex G G.5.1: an infinite numerator over a finite nonzero denominator whose real
+/// decomposition came out NaN in both lanes.
+fn recover_infinite_quotient(z: C32, w: C32) -> C32 {
+    let (a, b) = (inf_to_one(z[0]), inf_to_one(z[1]));
+    let (c, d) = (w[0], w[1]);
+    let inf = f32::INFINITY;
+    [mul(inf, add(mul(a, c), mul(b, d))), mul(inf, sub(mul(b, c), mul(a, d)))]
 }
 
 /// The WRONG `cdiv` the clause forbids: it always routes through the real `div`
