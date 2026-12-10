@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
 //! KISS-OPS-6.19-0050: an OpAttrs encoder declines; it never panics (KISS#433).
 
 use kiss_conformance::opattrs::*;
