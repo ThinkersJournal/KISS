@@ -576,6 +576,7 @@ fn test_ops_complex_branch_sign_exact() {
 /// Catches the branch mutation `abs := if x < 0.0 { -x } else { x }`: `-0.0 < 0.0`
 /// is false (IEEE `-0.0 == 0.0`), so that form returns `-0.0` (bits 0x8000_0000)
 /// where the clause pins `+0.0`, and it leaves a negative NaN's sign uncleared.
+// Backs[enforced]: KISS-OPS-6.4-0004 [float-sign-clear, nan-payload]
 #[test]
 fn test_ops_abs_raw_bit() {
     // KISS-OPS-6.4-0004
@@ -608,6 +609,7 @@ fn test_ops_abs_raw_bit() {
 /// NaN — is not repeated here: it is covered for `bf16` by
 /// `test_ops_bf16_move_ops_preserve_snan_bits` in `corpus_differential.rs` (#393), and the
 /// two blocks would otherwise carry the same fixtures.
+// Backs[enforced]: KISS-OPS-6.4-0003 [float-sign-flip, nan-payload]
 #[test]
 fn test_ops_neg_raw_bit() {
     // KISS-OPS-6.4-0003
