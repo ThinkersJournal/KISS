@@ -576,6 +576,7 @@ fn test_ops_complex_branch_sign_exact() {
 /// Catches the branch mutation `abs := if x < 0.0 { -x } else { x }`: `-0.0 < 0.0`
 /// is false (IEEE `-0.0 == 0.0`), so that form returns `-0.0` (bits 0x8000_0000)
 /// where the clause pins `+0.0`, and it leaves a negative NaN's sign uncleared.
+// Backs[enforced]: KISS-OPS-6.4-0004 [float-sign-clear, nan-payload]
 #[test]
 fn test_ops_abs_raw_bit() {
     // KISS-OPS-6.4-0004
@@ -608,6 +609,7 @@ fn test_ops_abs_raw_bit() {
 /// NaN — is not repeated here: it is covered for `bf16` by
 /// `test_ops_bf16_move_ops_preserve_snan_bits` in `corpus_differential.rs` (#393), and the
 /// two blocks would otherwise carry the same fixtures.
+// Backs[enforced]: KISS-OPS-6.4-0003 [float-sign-flip, nan-payload]
 #[test]
 fn test_ops_neg_raw_bit() {
     // KISS-OPS-6.4-0003
@@ -840,4 +842,19 @@ fn test_ops_default_nan_propagation() {
         add(nan, 5.0).is_nan() && finite_math_add(nan, 5.0) == 5.0,
         "the default atom propagates where the fast-math form scrubs"
     );
+}
+
+// Backs[enforced]: KISS-OPS-6.4-0001 [float-ieee] — float add/sub/mul round to nearest
+// ties-to-even, overflow to infinity and give NaN for the invalid operations; none wraps or saturates.
+#[test]
+fn test_ops_add_sub_mul_float_ieee() {
+    let half_ulp = f32::from_bits(0x3380_0000); // 2^-24, half an ulp of 1.0
+    let one_up = f32::from_bits(0x3F80_0001);
+    assert!(bits_eq(add(1.0, half_ulp), 1.0), "a tie rounds to the even neighbour, down");
+    assert!(bits_eq(add(one_up, half_ulp), f32::from_bits(0x3F80_0002)), "and up");
+    assert!(bits_eq(add(f32::MAX, f32::MAX), f32::INFINITY));
+    assert!(bits_eq(sub(-f32::MAX, f32::MAX), f32::NEG_INFINITY));
+    assert!(bits_eq(mul(f32::MAX, -2.0), f32::NEG_INFINITY));
+    assert!(sub(f32::INFINITY, f32::INFINITY).is_nan());
+    assert!(mul(0.0, f32::INFINITY).is_nan());
 }

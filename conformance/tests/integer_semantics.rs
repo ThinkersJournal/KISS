@@ -15,6 +15,7 @@ use kiss_conformance::integer::*;
 // Backs[enforced]: KISS-OPS-6.4-0001 (§6.2-0002 wrapping) — `test_ops_add_sub_mul` (integer path):
 // wrapping two's-complement add/sub/mul, per width, never saturating, never UB.
 // Proven: KISS-OPS-6.4-0001 (subject: impl; ref: PROVEN_BATCH1.md)
+// Backs[enforced]: KISS-OPS-6.4-0001 [int-wrap]
 #[test]
 fn test_ops_add_sub_mul_wrapping() {
     // signed MAX+1 wraps to MIN (§6.2-0002); unsigned MAX+1 wraps to 0.
@@ -49,6 +50,7 @@ fn test_ops_add_sub_mul_wrapping() {
 // Backs[enforced]: KISS-OPS-6.4-0003 — `test_ops_neg` (integer path): two's-complement wrapping
 // negate. The distinct integer neg, NOT the float sign-bit flip.
 // Proven: KISS-OPS-6.4-0003 (subject: impl; ref: PROVEN_BATCH1.md)
+// Backs[enforced]: KISS-OPS-6.4-0003 [int-negate]
 #[test]
 fn test_ops_neg_integer() {
     assert_eq!(neg(3i32), -3i32);
@@ -63,6 +65,7 @@ fn test_ops_neg_integer() {
 // KISS-OPS-6.4-0005 — `test_ops_int_neg_abs_wrap`: the pinned boundary wrap.
 // neg(INT_MIN)=INT_MIN and abs(INT_MIN)=INT_MIN for EVERY signed width; MUST
 // NOT saturate or trap.
+// Backs[enforced]: KISS-OPS-6.4-0004 [int-abs] — two's-complement absolute value.
 #[test]
 fn test_ops_int_neg_abs_wrap() {
     assert_eq!(neg(i8::MIN), i8::MIN);
