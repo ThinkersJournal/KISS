@@ -3,6 +3,20 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.26.0 — `dtype_token()` returns the §6.1 spellings (R3.19); three Ops wording defects closed (R1.18); comment hygiene (R3.12)
+
+### Breaking
+
+- `IntDtype::dtype_token()` returns `"i8"` for `i8` and `"i16"` for `i16`; it returned the retired names `"s8"` and `"s16"`. Code that compares or stores the old strings must change. The other six tokens are unchanged.
+
+### Other
+
+- KISS#402: `f8e4m3fn` has a single NaN *class* with no quiet/signaling distinction, and both `0x7F` and `0xFF` are NaN (KISS-OPS-6.16-0004, KISS-CLASSIFY-6.1-0010 and their restatements). KISS-OPS-6.16-0010's vacuity is as to quietness only.
+- KISS#399: the §6.4 preamble says "float dtypes" there includes `bf16`, `f8e4m3fn` and `f8e5m2`, as KISS-OPS-6.16-0009 already assumes for `neg` and `abs`.
+- KISS#436: an informative note says the §6.12 value leaves and the §6.20 `DimExpr` shape grammar are separate grammars. The leaf set is unchanged.
+- KISS#147: 26 comment lines in `conformance/src` respelled from retired dtype names.
+- No bytes, wire or corpus change.
+
 ## 0.25.1 — conformance: the `cast` reference classifies the union batch 1 dtypes
 
 `cast::is_float_dtype` now includes `f128`, `f8e3m4` and `f8ue4m3`, and `cast::is_integer_dtype` includes `i128`, `u128`, `i256` and `u256`, so `check_cast` refuses a wrapping float-to-integer cast for them as KISS-OPS-6.21-0004 already requires. A test classifies every `DTYPES` token. No spec, corpus or stored byte change.

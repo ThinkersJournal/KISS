@@ -1070,7 +1070,7 @@ enum (§6.0). See umbrella §3 for the full statement.
   **not** architectural — KISS-Ops §6.16-0010 makes delivering a **quiet** NaN on a signaling
   operand a MUST for a decomposition containing arithmetic — so exempting the whole payload
   would leave that clause undetectable by any conformant harness. For a dtype whose encoding
-  admits **no** signaling NaN (`f8e4m3fn`, single NaN encoding) the quietness comparison is
+  admits **no** signaling NaN (`f8e4m3fn`, single NaN class) the quietness comparison is
   **vacuous**, and a comparator MUST NOT synthesize a distinction the format cannot represent.
   ⚠️ A dtype that **admits** a signaling NaN but which no corpus vector or test ever supplies one to
   is **affected-but-unexercised**: the obligation binds, nothing currently detects a violation, and

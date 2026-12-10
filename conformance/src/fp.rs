@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! From-scratch f32 <-> reduced-float converters for the three non-IEEE storage
-//! dtypes KISS-Ops pins directly in §6.16: `bf16` (§6.16-0003), `e4m3`
+//! dtypes KISS-Ops pins directly in §6.16: `bf16` (§6.16-0003), `f8e4m3fn`
 //! (§6.16-0004, OCP OFP8), and `f8e5m2` (§6.16-0005, OCP OFP8).
 //!
 //! This is a validating reference oracle: every encoder reproduces the exact
@@ -13,7 +13,7 @@
 //!     — an f32 that overflows the 7-bit mantissa at the top binade rounds up to
 //!     **infinity**, exactly like binary32. The pinned rule is RNE, so the naive
 //!     truncation `(bits >> 16)` is wrong (§6.16-0003).
-//!   * **e4m3** (OCP OFP8) has **no infinity encoding** and a **single NaN**
+//!   * **f8e4m3fn** (OCP OFP8) has **no infinity encoding** and a **single NaN**
 //!     (`S.1111.111`); its max finite is ±448 (`S.1111.110`), *not* ±480, because
 //!     the all-ones-mantissa slot at the top exponent is the NaN. Conversion
 //!     **saturates** overflow to ±448 (§6.16-0004).
@@ -57,7 +57,7 @@ pub fn bf16_to_f32(b: u16) -> f32 {
 }
 
 // ---------------------------------------------------------------------------
-// Shared FP8 magnitude rounder (RNE, saturating). Used by both e4m3 and e5m2.
+// Shared FP8 magnitude rounder (RNE, saturating). Used by both f8e4m3fn and f8e5m2.
 // ---------------------------------------------------------------------------
 
 /// Right-shift `value` by `drop` bits, rounding to nearest with ties to even.
@@ -118,17 +118,17 @@ fn fp8_magnitude(mag: f32, mbits: u32, bias: i32, max_finite: u32) -> u8 {
 }
 
 // ---------------------------------------------------------------------------
-// e4m3 : 1 sign / 4 exp / 3 mantissa, bias 7. Max finite ±448 (S.1111.110).
+// f8e4m3fn : 1 sign / 4 exp / 3 mantissa, bias 7. Max finite ±448 (S.1111.110).
 // NO infinity encoding; single NaN (S.1111.111). Saturating. §6.16-0004.
 // ---------------------------------------------------------------------------
 
-/// Encoded 7-bit magnitude of the largest finite `e4m3` value, ±448 = `S.1111.110`.
+/// Encoded 7-bit magnitude of the largest finite `f8e4m3fn` value, ±448 = `S.1111.110`.
 pub const E4M3_MAX_FINITE_MAG: u8 = 0x7E;
-/// The single `e4m3` NaN magnitude, `S.1111.111`.
+/// The single `f8e4m3fn` NaN magnitude, `S.1111.111`.
 pub const E4M3_NAN_MAG: u8 = 0x7F;
 
-/// Encode an `f32` as an `e4m3` (OCP OFP8) byte, round-half-to-even, **saturating**
-/// overflow to ±448 — never emitting an infinity, because e4m3 has none
+/// Encode an `f32` as an `f8e4m3fn` (OCP OFP8) byte, round-half-to-even, **saturating**
+/// overflow to ±448 — never emitting an infinity, because f8e4m3fn has none
 /// (§6.16-0004). NaN maps to the single NaN encoding.
 pub fn f32_to_e4m3(x: f32) -> u8 {
     let sign = if x.is_sign_negative() { 0x80 } else { 0 };
@@ -136,7 +136,7 @@ pub fn f32_to_e4m3(x: f32) -> u8 {
         return sign | E4M3_NAN_MAG;
     }
     if x.is_infinite() {
-        // e4m3 has no infinity encoding; saturate. (An infinite *input* is not a
+        // f8e4m3fn has no infinity encoding; saturate. (An infinite *input* is not a
         // case §6.16-0004 pins — it pins finite overflow — so this is a
         // totality choice, not a tested normative fact.)
         return sign | E4M3_MAX_FINITE_MAG;
@@ -144,7 +144,7 @@ pub fn f32_to_e4m3(x: f32) -> u8 {
     sign | fp8_magnitude(x.abs(), 3, 7, E4M3_MAX_FINITE_MAG as u32)
 }
 
-/// Decode an `e4m3` byte to `f32`. `S.1111.111` is the single NaN; there is no
+/// Decode an `f8e4m3fn` byte to `f32`. `S.1111.111` is the single NaN; there is no
 /// infinity, so `S.1111.110` (±448) is the largest magnitude and every other
 /// top-exponent code is an ordinary finite value.
 pub fn e4m3_to_f32(b: u8) -> f32 {
@@ -164,8 +164,8 @@ pub fn e4m3_to_f32(b: u8) -> f32 {
 }
 
 // ---------------------------------------------------------------------------
-// e5m2 : 1 sign / 5 exp / 2 mantissa, bias 15. Max finite ±57344 (S.11110.11).
-// HAS IEEE-style inf/NaN at exp field 31. f32->e5m2 still SATURATES finite
+// f8e5m2 : 1 sign / 5 exp / 2 mantissa, bias 15. Max finite ±57344 (S.11110.11).
+// HAS IEEE-style inf/NaN at exp field 31. f32->f8e5m2 still SATURATES finite
 // overflow to ±57344 rather than emitting inf. §6.16-0005.
 // ---------------------------------------------------------------------------
 

@@ -13,7 +13,7 @@
 //! executable, so an implementation under test can be differenced against them.
 //!
 //! Dtype coverage is the §6.16-0006 / §6.2-0002 **ordinary** integer set:
-//! `s8`→[`i8`], `s16`→[`i16`], `u8`→[`u8`], `u16`→[`u16`], `i32`→[`i32`],
+//! `i8`→[`i8`], `i16`→[`i16`], `u8`→[`u8`], `u16`→[`u16`], `i32`→[`i32`],
 //! `u32`→[`u32`], `u64`→[`u64`], `i64`→[`i64`]; `i32` is the signed-32 token.
 //! Sub-byte `i4`/`u4` (packing owned by the data-vocabulary sub-standard,
 //! §6.16-0006) and `b1` binary-GEMM (a §6.16-0006 reduction, not an atom) are
@@ -45,12 +45,12 @@ use crate::differential::SplitMix64;
 /// unsigned, and `wrapping_abs` exists only on signed types — so the semantics is
 /// transcribed from the language, never re-derived.
 pub trait IntDtype: Copy + Eq + core::fmt::Debug {
-    /// The dtype bit width (`s8`→8 … `i64`→64). The pinned shift domain is
+    /// The dtype bit width (`i8`→8 … `i64`→64). The pinned shift domain is
     /// `[0, BITS)` (§6.10-0004) and the zero edge of `clz`/`ctz` is `BITS`.
     const BITS: u32;
 
     /// The KISS-Ops §6.16-0006 dtype token for this Rust type (for stable
-    /// diagnostics): `"s8"`, `"s16"`, `"u8"`, `"u16"`, `"i32"`, `"u32"`, `"u64"`, `"i64"`.
+    /// diagnostics): `"i8"`, `"i16"`, `"u8"`, `"u16"`, `"i32"`, `"u32"`, `"u64"`, `"i64"`.
     fn dtype_token() -> &'static str;
 
     /// Whether this dtype is signed (selects arithmetic vs logical `shr`, and the
@@ -146,9 +146,9 @@ macro_rules! impl_unsigned_int {
     };
 }
 
-impl_signed_int!(i8, u8, "s8");
+impl_signed_int!(i8, u8, "i8");
 impl_unsigned_int!(u8, "u8");
-impl_signed_int!(i16, u16, "s16");
+impl_signed_int!(i16, u16, "i16");
 impl_unsigned_int!(u16, "u16");
 impl_signed_int!(i32, u32, "i32");
 impl_unsigned_int!(u32, "u32");
