@@ -196,7 +196,7 @@ The complete pinned scalar dtype set (normative table in §6.1):
 | `u32` | uint | 32 | ordinary unsigned 32-bit storage; container width matches `i32`; the index/address *role* is carried by KISS-Ops on the gather/scatter operand, not a dtype class |
 | `u64` | uint | 64 | unsigned 64-bit |
 | `bool` | bool | 8 | 1-byte truth value; `0` = false, any non-zero byte = true; ops normalize to 0/1; storage width equals `u8` |
-| `f8e4m3fn` | float | 8 | FP8 E4M3 OCP (1s+4e+3m, bias 7); max finite ±448, no infinities, single NaN (sk3 `e4m3fn`) |
+| `f8e4m3fn` | float | 8 | FP8 E4M3 OCP (1s+4e+3m, bias 7); max finite ±448, no infinities, single NaN class, either sign (sk3 `e4m3fn`) |
 | `f8e4m3fnuz` | float | 8 | FP8 E4M3 AMD `fnuz` variant (bias 8, no −0, no infinities); byte-incompatible with `f8e4m3fn`; reserved (recognized on parse; use typed-declines at this schema version) |
 | `f8e5m2` | float | 8 | FP8 E5M2 (1s+5e+2m, bias 15); max finite ±57344, IEEE-style inf/NaN (sk3 `e5m2`) |
 | `f8e5m2fnuz` | float | 8 | FP8 E5M2 AMD `fnuz` variant (bias 16, no −0, no infinities); byte-incompatible with `f8e5m2`; reserved (recognized on parse; use typed-declines at this schema version) |
@@ -474,7 +474,7 @@ where it fixes storage bytes.
 | `u32` | uint | 32 | ordinary unsigned 32-bit storage; container width 4 bytes (matches `i32`); index/address is an operand role owned by KISS-Ops, not a dtype class |
 | `u64` | uint | 64 | unsigned 64-bit |
 | `bool` | bool | 8 | 1-byte truth value; storage width equals `u8` |
-| `f8e4m3fn` | float | 8 | FP8 E4M3 OCP finite (sign 1, exp 4, mantissa 3, bias 7); max finite ±448; no infinities; single NaN encoding (OCP OFP8, §6.1-0010). sk3 `e4m3fn` + the `f8` width prefix (umbrella §3.1.2) |
+| `f8e4m3fn` | float | 8 | FP8 E4M3 OCP finite (sign 1, exp 4, mantissa 3, bias 7); max finite ±448; no infinities; single NaN class, either sign (OCP OFP8, §6.1-0010). sk3 `e4m3fn` + the `f8` width prefix (umbrella §3.1.2) |
 | `f8e4m3fnuz` | float | 8 | FP8 E4M3 AMD `fnuz` variant (bias 8, no −0, no infinities); byte-incompatible with `f8e4m3fn`; **reserved** (recognized on parse; use typed-declines at this schema version). sk3 `e4m3fnuz` + `f8` prefix |
 | `f8e5m2` | float | 8 | FP8 E5M2 IEEE-style (sign 1, exp 5, mantissa 2, bias 15); max finite ±57344; IEEE-style inf/NaN (OCP OFP8, §6.1-0011). sk3 `e5m2` + `f8` prefix; carries no variant suffix (only `fnuz` deviates from IEEE E5M2, umbrella §3.1.5) |
 | `f8e5m2fnuz` | float | 8 | FP8 E5M2 AMD `fnuz` variant (bias 16, no −0, no infinities); byte-incompatible with `f8e5m2`; **reserved** (recognized on parse; use typed-declines at this schema version). sk3 `e5m2fnuz` + `f8` prefix |
@@ -585,7 +585,8 @@ where it fixes storage bytes.
   `test_classify_b1_bit_packing`.
 - **KISS-CLASSIFY-6.1-0010** — `f8e4m3fn` (sk3 `e4m3fn`) MUST use the FP8 E4M3 OCP encoding (sign 1,
   exp 4, mantissa 3, bias 7) with maximum finite magnitude 448, no infinity encodings,
-  and a single NaN encoding; the reserved `f8e4m3fnuz` variant uses bias 8, defines no
+  and a single NaN class with no quiet/signaling distinction, encoded `S.1111.111` with either
+  sign bit (`0x7F` and `0xFF`); the reserved `f8e4m3fnuz` variant uses bias 8, defines no
   `−0`, and defines no infinities (byte-incompatible with `f8e4m3fn`) and MUST NOT be
   conflated with it. These are pinned format constants; the saturating
   round-half-to-even conversion *into* `f8e4m3fn` is owned by KISS-Ops / KISS-Emit and

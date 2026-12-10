@@ -3,6 +3,14 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.25.2 — spec: three Ops wording defects closed (R1.18); comment hygiene (R3.12); no behaviour change
+
+- KISS#402: `f8e4m3fn` has a single NaN *class* with no quiet/signaling distinction, and both `0x7F` and `0xFF` are NaN (KISS-OPS-6.16-0004, KISS-CLASSIFY-6.1-0010 and their restatements). KISS-OPS-6.16-0010's vacuity is as to quietness only.
+- KISS#399: the §6.4 preamble says "float dtypes" there includes `bf16`, `f8e4m3fn` and `f8e5m2`, as KISS-OPS-6.16-0009 already assumes for `neg` and `abs`.
+- KISS#436: an informative note says the §6.12 value leaves and the §6.20 `DimExpr` shape grammar are separate grammars. The leaf set is unchanged.
+- KISS#147: 26 comment lines in `conformance/src` respelled from retired dtype names. `IntDtype::dtype_token()` still returns `s8`/`s16`; that is code and is not changed here.
+- No bytes, wire or corpus change.
+
 ## 0.25.0 — union batch 2: reserved dtype `f8e4m3b15` (board 585)
 
 ### Breaking

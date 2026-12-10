@@ -782,7 +782,10 @@ verbatim, everywhere).
 ### 6.4 Arithmetic atoms
 
 The arithmetic atoms compute as follows (float dtypes per §6.2-0001, integer dtypes
-wrapping two's-complement per §6.2-0002):
+wrapping two's-complement per §6.2-0002). "Float dtypes" in this section includes the
+non-IEEE-754 float dtypes `bf16`, `f8e4m3fn`, and `f8e5m2`: each atom's definition here
+applies to them, with their encodings, rounding, saturation, and NaN/infinity conventions
+taken from §6.16 in place of IEEE 754-2019:
 
 | Op | Result | Float NaN/zero pin | Integer pin |
 |---|---|---|---|
@@ -1395,6 +1398,12 @@ section-intro paragraph is an informative pointer to it):
   not themselves ops. In an `op_dag` (Contract 6.4-0009) `input(i)` is a `Bind` node and each of the other six is a
   `Source` node (KISS-GRAMMAR-6.4-0013, tags `const`, `param`, `coord`, `reduced`, `extent`, `reduced_count`); none is
   an `Op` node, so no op name is reserved for a leaf. *Test:* `test_ops_scalar_source_leaves`.
+
+  > *Informative.* These value leaves and the shape grammar `DimExpr` of §6.20 are separate
+  > grammars, and a shared name does not denote a shared construct: `extent(axis)` takes one
+  > argument and `Extent(operand, axis)` two; `const(bits)` is a dtype-typed bit pattern and
+  > `Const(i64)` an integer; `param(i)` is positional and `Param(field)` is keyed by field.
+
 - **KISS-OPS-6.12-0002** — A `const(bits)` leaf MUST carry its value as the exact dtype bit
   pattern (round-tripping ±∞, quiet/signaling NaN, ±0, and subnormals per §6.2-0008); the
   spelling of a constant in any source or target language is emitter-supplied and MUST NOT
@@ -1731,7 +1740,7 @@ shared naming convention spelled identically in both foundational vocabularies.
 | `u32` | 32 | uint | unsigned 32-bit two's-complement; **ordinary** storage/compute dtype (§6.2-0007); MAY serve the index-operand role (§6.11-0012) |
 | `u64` | 64 | uint | unsigned 64-bit |
 | `bool` | 8 | bool | 1 byte; `0`=false, any non-zero byte=true; ops normalize to strictly `0`/`1` |
-| `f8e4m3fn` | 8 | float | FP8 E4M3 (1 sign, 4 exp, 3 mantissa), bias 7; max finite ±448; **no infinities**; a single NaN encoding; conversion saturates to max-finite, round-half-to-even (OCP OFP8) |
+| `f8e4m3fn` | 8 | float | FP8 E4M3 (1 sign, 4 exp, 3 mantissa), bias 7; max finite ±448; **no infinities**; a single NaN class, either sign; conversion saturates to max-finite, round-half-to-even (OCP OFP8) |
 | `f8e4m3fnuz` | 8 | float | FP8 E4M3 AMD `fnuz` variant (1 sign, 4 exp, 3 mantissa), bias 8; no −0; **no infinities**; byte-incompatible with `f8e4m3fn`; **reserved** (recognized on parse; no op assigns it computation semantics at this schema version) |
 | `f8e5m2` | 8 | float | FP8 E5M2 (1 sign, 5 exp, 2 mantissa), bias 15; max finite ±57344; IEEE-style inf/NaN; conversion saturates to max-finite, round-half-to-even (OCP OFP8) |
 | `f8e5m2fnuz` | 8 | float | FP8 E5M2 AMD `fnuz` variant (1 sign, 5 exp, 2 mantissa), bias 16; no −0; **no infinities**; byte-incompatible with `f8e5m2`; **reserved** (recognized on parse; no op assigns it computation semantics at this schema version) |
@@ -1769,7 +1778,8 @@ shared naming convention spelled identically in both foundational vocabularies.
   to even, except a `cast` whose `rounding` attribute names another mode (§6.21-0002). *Test:* `test_ops_bf16_layout`.
 - **KISS-OPS-6.16-0004** — `f8e4m3fn` MUST be encoded per OCP OFP8 as 1-sign / 4-exp /
   3-mantissa (bias 7) with maximum finite magnitude ±448, **no** infinity encoding, and a
-  single NaN encoding; conversion into `f8e4m3fn` MUST saturate to the maximum finite
+  single NaN class with no quiet/signaling distinction, encoded `S.1111.111` with either sign
+  bit (both `0x7F` and `0xFF` are NaN); conversion into `f8e4m3fn` MUST saturate to the maximum finite
   magnitude under round-half-to-even. *Test:* `test_ops_e4m3_layout`.
 - **KISS-OPS-6.16-0005** — `f8e5m2` MUST be encoded per OCP OFP8 as 1-sign / 5-exp /
   2-mantissa (bias 15) with maximum finite magnitude ±57344 and IEEE-style infinity and
@@ -1854,8 +1864,9 @@ shared naming convention spelled identically in both foundational vocabularies.
   For a compute dtype whose encoding admits a signaling NaN (`bf16`, `f8e5m2`), an op whose
   §6.13 reference decomposition **contains arithmetic** MUST deliver a **quiet** NaN whenever
   an operand contributing to the scalar result is a signaling NaN, and MUST NOT return that
-  operand's bits unchanged. `f8e4m3fn` has a **single NaN encoding** (§6.16-0004) and so
-  admits no signaling NaN at all: for it this obligation is **vacuous**, and an implementation
+  operand's bits unchanged. `f8e4m3fn` has a **single NaN class** (§6.16-0004) and so
+  admits no signaling NaN at all: for it this obligation is **vacuous** as to quietness (not as
+  to the sign bit, which the format represents), and an implementation
   MUST NOT synthesize a quiet/signaling distinction the format cannot represent.
   The obligation is on the **produced value only**. KISS models no IEEE exception flags
   anywhere in the suite, so this clause does **not** require an invalid-operation signal —
