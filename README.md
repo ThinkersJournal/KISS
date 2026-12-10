@@ -166,10 +166,9 @@ Read the informative half for understanding; implement against the normative hal
   adversarial-outsider review or the three signatures (umbrella §5.3, tracked in #462): those remain human
   process.
 - **Licence headers:** `tools/kiss_spdx.py --check` (*Every code file carries its SPDX header*, blocking).
-- **Not checked by CI:** that any third party's conformance claim is true (see below), and the corpus files'
-  sha256 pins recorded in [`conformance/corpus/PROVENANCE.md`](conformance/corpus/PROVENANCE.md); some
-  corpus artifacts are checked for staleness by regeneration tests (for example
-  `test_derivation_vectors_artifact_is_fresh`), which is a different check.
+- **Corpus pins:** `tools/kiss_corpus_pins.py` (*Corpus sha256 pins*, blocking) recomputes every corpus
+  file's hash against `conformance/corpus/PINS.sha256`.
+- **Not checked by CI:** that any third party's conformance claim is true (see below).
 
 ## Conformance
 
@@ -215,8 +214,8 @@ KISS is split **by file kind**, because a standard and the code that tests it wa
   (umbrella §9.4).
 - **The code is dual-licensed** under the usual Rust terms, at your option.
 - **Text is not stamped in-file.** An added first line would shift every specification line number,
-  and those numbers are cited in issues and in other repositories; the corpus JSON's generators and
-  sha256 pins are recorded in `conformance/corpus/PROVENANCE.md`. `REUSE.toml` records the licence by path instead, touching no byte of those files.
+  and those numbers are cited in issues and in other repositories; the corpus JSON's generators are
+  recorded in `conformance/corpus/PROVENANCE.md` and its sha256 pins in `conformance/corpus/PINS.sha256`. `REUSE.toml` records the licence by path instead, touching no byte of those files.
 - **Third-party files keep their origin's terms.** `conformance/cuda/generated/` holds a kernel
   emitted verbatim by Baracuda's generator; it is annotated in `REUSE.toml` with its origin's
   licence and holder and is not edited.

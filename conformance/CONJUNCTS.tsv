@@ -13,3 +13,15 @@ KISS-OPS-6.18-0017	zero-sign-re	Exact-bit sign of a zero-valued REAL component o
 KISS-OPS-6.18-0017	zero-sign-im	Exact-bit sign of a zero-valued IMAGINARY component of carg/clog/csqrt/cexp.
 KISS-OPS-6.18-0017	pi-endpoint	Exact-bit selection of the +pi / -pi branch endpoint.
 KISS-OPS-6.18-0017	magnitude-ulp	ULP/tolerance comparison of the component magnitudes.
+KISS-OPS-6.4-0003	float-sign-flip	Float neg flips the sign bit, so neg(-0.0) is +0.0.
+KISS-OPS-6.4-0003	nan-payload	A NaN operand keeps its payload, sign flipped.
+KISS-OPS-6.4-0003	int-negate	Integer neg is two's-complement negation.
+KISS-OPS-6.4-0004	float-sign-clear	Float abs clears the sign bit, so abs(-0.0) is +0.0.
+KISS-OPS-6.4-0004	nan-payload	A NaN operand keeps its payload, sign cleared.
+KISS-OPS-6.4-0004	int-abs	Integer abs is two's-complement absolute value.
+KISS-OPS-6.4-0001	float-ieee	Float add, sub and mul follow IEEE-754.
+KISS-OPS-6.4-0001	int-wrap	Integer add, sub and mul wrap in two's complement.
+KISS-OPS-6.11-0006	fp-add-nondeterministic	Float scatter atomic-add is declared nondeterministic.
+KISS-OPS-6.11-0006	assign-minmax-deterministic	The assign, atomic-max and atomic-min combines are deterministic.
+KISS-OPS-6.11-0006	int-add-deterministic	Integer atomic-add is deterministic.
+KISS-OPS-6.11-0006	assign-highest-index	assign: the highest source index wins a same-destination tie.

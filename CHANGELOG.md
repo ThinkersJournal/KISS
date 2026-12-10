@@ -3,6 +3,12 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.30.1 — per-conjunct trace rows for four Ops clauses (#400)
+
+- `CONJUNCTS.tsv` lists KISS-OPS-6.4-0001, -0003, -0004 and 6.11-0006, so a test of one half no longer reads as covering the whole clause at freeze time. 6.11-0006's integer `atomic-add` conjunct has no test yet and `--freeze-ready` reports it.
+- New test `test_ops_add_sub_mul_float_ieee`: the float half of 6.4-0001 had no test citing it.
+- README and ROADMAP: the corpus SHA-256 pins are checked in CI (#846).
+
 ## 0.30.0 — a bind-time decline vector carries its bound environment (R1.22)
 
 ### Breaking
