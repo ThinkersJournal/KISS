@@ -415,6 +415,7 @@ fn test_contract_self_delimiting_document() {
 // (B) Document / section-schema consistency — honest doc-lints.
 // ===========================================================================
 
+// harness-internal: document lint of KISS-CONTRACT-6.3-0001; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-CONTRACT-6.3-0001 — the Identity section carries exactly the seven fields
 /// `{contract_kind, contract_version, kernel_name, revision_hash,
 /// accept_predicate, op_identity, target_capability}`, serialized in that order.
@@ -424,7 +425,7 @@ fn test_contract_self_delimiting_document() {
 /// TEETH: any rename, drop, reorder, or addition of an Identity field on either
 /// surface (spec prose vs golden bytes) makes the two ordered lists disagree.
 #[test]
-fn test_contract_identity_field_schema() {
+fn doc_lint_contract_identity_field_schema() {
     let contract = read_spec("contract.md");
     let spec_fields = field_list_ordered(clause_block(&contract, "KISS-CONTRACT-6.3-0001"));
     let golden_keys = field_keys(APPENDIX_C_IDENTITY_GOLDEN);

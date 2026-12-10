@@ -150,14 +150,15 @@ fn dtype_tokens(ops: &str) -> BTreeSet<String> {
 // §6.0 — determinism/fidelity class and imported enums
 // ---------------------------------------------------------------------------
 
-/// Enforces: KISS-EMIT-6.0-0001 — every structural obligation in §6–§9 is determinism-class
+// harness-internal: document lint of KISS-EMIT-6.0-0001; observes spec text only, so its credit is withdrawn (decredited, #458)
+/// KISS-EMIT-6.0-0001 — every structural obligation in §6–§9 is determinism-class
 /// EXACT-BYTE, evaluated with a byte-exact comparator and NEVER with a tolerance or
 /// order-invariant comparator. Teeth: the class Emit selects (exact-byte) plus the
 /// comparators it forbids must, between them, account for every member of the
 /// KISS-Ops determinism enum — the forbidden-comparator tokens are derived from the
 /// Ops member spellings, so a renamed Ops class that Emit failed to exclude fails.
 #[test]
-fn test_emit_determinism_class_exact_byte() {
+fn doc_lint_emit_determinism_class_exact_byte() {
     let emit = read_spec("emit.md");
     let ops_enum = ops_determinism_enum();
     assert!(
@@ -438,14 +439,15 @@ fn test_emit_unproven_decision_defaults_to_emitter() {
     );
 }
 
-/// Enforces: KISS-EMIT-6.2-0004 — completeness by closure: any decision NOT enumerated on the
+// harness-internal: document lint of KISS-EMIT-6.2-0004; observes spec text only, so its credit is withdrawn (decredited, #458)
+/// KISS-EMIT-6.2-0004 — completeness by closure: any decision NOT enumerated on the
 /// closed driver-may-spell side defaults to emitter-must-supply; the emitter side is
 /// the open complement and there is NO third bucket. Teeth: scan every
 /// `"<bucket> decision"` placement token used across §6.3 + §6.4; the SET of bucket
 /// names must be exactly `{driver-may-spell, emitter-must-supply}` (a third/implicit
 /// bucket would grow the set and fail), and the clause states the closure rule.
 #[test]
-fn test_emit_partition_complete_by_closure() {
+fn doc_lint_emit_partition_complete_by_closure() {
     let emit = read_spec("emit.md");
     let mut buckets = BTreeSet::new();
     for pfx in ["KISS-EMIT-6.3-", "KISS-EMIT-6.4-"] {
@@ -537,7 +539,8 @@ fn test_emit_structural_decisions_audit_exempt() {
 // §6.3 — audit-exempt companion (bonus, clean structural teeth)
 // ---------------------------------------------------------------------------
 
-/// Enforces: KISS-EMIT-6.3-0006 — of the driver-may-spell decisions, the structural ones
+// harness-internal: document lint of KISS-EMIT-6.3-0006; observes spec text only, so its credit is withdrawn (decredited, #458)
+/// KISS-EMIT-6.3-0006 — of the driver-may-spell decisions, the structural ones
 /// (§6.3-0001/0002/0003/0005) are audit-EXEMPT and only the infix operator spellings
 /// (§6.3-0004), which DO render a surface, are audit-GATED; an implementation MUST NOT
 /// treat a structural driver decision as gated nor the infix operators as exempt.
@@ -545,7 +548,7 @@ fn test_emit_structural_decisions_audit_exempt() {
 /// self-declaration, then assert the exempt/gated split (4 exempt, 1 gated) matches
 /// the enumeration §6.3-0006 itself makes — a drift between the two fails.
 #[test]
-fn test_emit_structural_driver_decisions_audit_exempt() {
+fn doc_lint_emit_structural_driver_decisions_audit_exempt() {
     let emit = read_spec("emit.md");
     let g = norm(clause_block(&emit, "KISS-EMIT-6.3-0006")).to_lowercase();
 

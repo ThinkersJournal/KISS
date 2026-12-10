@@ -183,6 +183,7 @@ fn ops_math_precision_enum() -> BTreeSet<String> {
 // (A) Section field-schema + guarantee cross-clause doc-lints.
 // ===========================================================================
 
+// harness-internal: document lint of KISS-CONTRACT-6.6-0001; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-CONTRACT-6.6-0001 — a kernel that declares launch geometry MUST carry the
 /// three Dispatch fields `{invocation_domain, workgroup_sizing, count_to_grid}` in
 /// that order. THREE independent within-CONTRACT
@@ -194,7 +195,7 @@ fn ops_math_precision_enum() -> BTreeSet<String> {
 /// others → the three ordered lists disagree and the test fails. No hardcoded
 /// self-copy is load-bearing (each of the three is an independent spec surface).
 #[test]
-fn test_contract_dispatch_field_schema() {
+fn doc_lint_contract_dispatch_field_schema() {
     let contract = read_spec("contract.md");
     let s_6601 = field_list_ordered(clause_block(&contract, "KISS-CONTRACT-6.6-0001"));
     let s_6606 = dispatch_fields_in_parens(clause_block(&contract, "KISS-CONTRACT-6.6-0006"));
@@ -212,6 +213,7 @@ fn test_contract_dispatch_field_schema() {
     assert_eq!(s_6601, DISPATCH_FIELDS, "KISS-CONTRACT-6.6-0001: the Dispatch field list drifted from the pinned 5-field ordered schema");
 }
 
+// harness-internal: document lint of KISS-CONTRACT-6.4-0001; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-CONTRACT-6.4-0001 — the Semantics section carries the ordered schema
 /// `{semantics_kind, op_dag, human_annotation?}`: the two REQUIRED fields
 /// (`semantics_kind`, `op_dag`) serialized first, then an OPTIONAL
@@ -224,7 +226,7 @@ fn test_contract_dispatch_field_schema() {
 /// optional/last assertion fails; reorder the two required fields → the ordered
 /// required list ≠ the golden keys.
 #[test]
-fn test_contract_semantics_mandatory() {
+fn doc_lint_contract_semantics_mandatory() {
     let contract = read_spec("contract.md");
     let fields = field_list_ordered(clause_block(&contract, "KISS-CONTRACT-6.4-0001"));
     assert_eq!(fields.len(), 3, "KISS-CONTRACT-6.4-0001: §6.4-0001 must list exactly 3 Semantics fields, got {fields:?}");
@@ -340,6 +342,7 @@ fn test_contract_capabilities_field_schema() {
     );
 }
 
+// harness-internal: document lint of KISS-CONTRACT-6.7-0004; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-CONTRACT-6.7-0004 — the Capabilities `determinism_class` is the single
 /// canonical enum `{exact-byte, ULP/tolerance, order-invariant/nondeterministic}`
 /// spelled verbatim AND identical to the Guarantees §6.8-0003 enum (§6.7-0004
@@ -350,7 +353,7 @@ fn test_contract_capabilities_field_schema() {
 /// TEETH: re-spell a member in §6.7-0004 (`exact_byte` / `ulp-tolerance`) → the
 /// parsed set differs from the canonical constant AND from the §6.8-0003 set.
 #[test]
-fn test_contract_capabilities_determinism_from_ops() {
+fn doc_lint_contract_capabilities_determinism_from_ops() {
     let contract = read_spec("contract.md");
     let caps_enum = enum_set(clause_block(&contract, "KISS-CONTRACT-6.7-0004"));
     let guarantees_enum = enum_set(clause_block(&contract, "KISS-CONTRACT-6.8-0003"));
@@ -367,6 +370,7 @@ fn test_contract_capabilities_determinism_from_ops() {
     );
 }
 
+// harness-internal: document lint of KISS-CONTRACT-6.8-0004; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-CONTRACT-6.8-0004 — the `math_fidelity` is the KISS-Ops MathFidelity
 /// attribute `{bit-stable, reduced-mantissa-permitted}` spelled verbatim. The
 /// §6.8-0004 enum is compared against a reference CONSTANT (same no-reverse-bind
@@ -378,7 +382,7 @@ fn test_contract_capabilities_determinism_from_ops() {
 /// clause must say `MathFidelity` and MUST NOT say the colliding `MathPrecision` —
 /// a two-way discrimination that reds against the dtype-shaped decoy AND the decoy's name.
 #[test]
-fn test_contract_math_fidelity_imported() {
+fn doc_lint_contract_math_fidelity_imported() {
     let contract = read_spec("contract.md");
     let block = clause_block(&contract, "KISS-CONTRACT-6.8-0004");
     let parsed = enum_set(block);
@@ -404,6 +408,7 @@ fn test_contract_math_fidelity_imported() {
     );
 }
 
+// harness-internal: document lint of KISS-CONTRACT-6.8-0007; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-CONTRACT-6.8-0007 — the Capabilities `cost` model is the single
 /// authoritative home for cost magnitude; the bare `cost` field's single home is
 /// Capabilities. Cross-clause single-home over the three section schemas: `cost` ∈
@@ -414,7 +419,7 @@ fn test_contract_math_fidelity_imported() {
 /// field there) → the `∉` assertion fails. Same single-home shape as the accepted
 /// `audited_status` test.
 #[test]
-fn test_contract_cost_single_home() {
+fn doc_lint_contract_cost_single_home() {
     let contract = read_spec("contract.md");
     let caps = field_list_ordered(clause_block(&contract, "KISS-CONTRACT-6.7-0001"));
     let guarantees = field_list_ordered(clause_block(&contract, "KISS-CONTRACT-6.8-0001"));
@@ -431,6 +436,7 @@ fn test_contract_cost_single_home() {
     );
 }
 
+// harness-internal: document lint of KISS-CONTRACT-6.8-0006; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-CONTRACT-6.8-0006 — the Guarantees `cost_provenance` value domain is
 /// `{declared, measured}`, present in the §6.8-0001 Guarantees schema.
 ///
@@ -442,7 +448,7 @@ fn test_contract_cost_single_home() {
 /// §6.8-0006 property; crediting it here would over-credit §6.9-0006 (left untested
 /// below). §6.8-0006's teeth survive on the `{declared, measured}` assertion alone.
 #[test]
-fn test_contract_guarantees_cost_provenance() {
+fn doc_lint_contract_guarantees_cost_provenance() {
     let contract = read_spec("contract.md");
     let dom_6806 = backtick_lower_words(clause_block(&contract, "KISS-CONTRACT-6.8-0006"));
 

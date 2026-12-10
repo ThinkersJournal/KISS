@@ -1,6 +1,6 @@
 # Audit: `harness` credits that observe the document (#458)
 
-**Informative. No normative text; no ledger, floor or tool change.** Read at `origin/main` `b0f0742`
+**Informative. No normative text.** The 35 mismatched clauses were de-credited afterwards (see the end). Read at `origin/main` `b0f0742`
 (screen first run at `2fd3f2b`). PM ruling 2026-11-03: a mutation audit plus a sample, with the sample
 size and rubric stated; a `document:` label only for what the audit confirms. ROADMAP R3.6.
 
@@ -117,8 +117,10 @@ text, and is the part to dispute.
 | `KISS-EMIT-8.1-0001` | `test_emit_abi_version_bump_rule` |
 | `KISS-EMIT-8.1-0002` | `test_emit_no_abi_bump_on_compatible_change` |
 
-## Next (not done here)
+## Remedy taken
 
-The ruling said a category was worth building only if the audit found more than a few; it found 58.
-Choosing between the issue's remedies A and B, or moving the 35 to `decredited` (which lowers the
-ratcheted `harness` figure, as `KISS-CONSUME-6.4-0007` did), is the PM's call.
+pm-kernels, 2026-12-10: the 35 clauses that bind an implementation are `decredited` in `UNBACKED.tsv`, each note
+prefixed `document:`; no new category and no change to `kiss_trace`. Before the move all 35 clause texts and tests
+were read one by one, and each was confirmed. Their tests still run, renamed `doc_lint_*`. The `harness` floor
+went from 578 to 543. The sample above (24 clauses) and the rubric are unchanged; screen-only hits did not move.
+The 23 clauses that bind the document keep their credit.
