@@ -2672,7 +2672,10 @@ by the embedding layer) selects the schema and the reader replays it positionall
   subset mask (§6.19-0020) requires. A conforming encoder MUST NOT emit an `axis` field
   `>= MAX_RANK`, an `index_operand` field `>= MAX_OPERANDS`, a subset mask with a bit set
   at a position `>= MAX_RANK`, or a window/permutation vector whose element count exceeds
-  `MAX_RANK`; a reader MUST reject any such out-of-range field with a typed decline.
+  `MAX_RANK`; a reader MUST reject any such out-of-range field with a typed decline. A
+  window/permutation vector whose element count exceeds `MAX_RANK` MUST be declined
+  `rank-exceeded` (§6.22), by an encoder asked to write it and by a reader that meets it.
+  *Draft change (**Breaking**; KISS#431: the decline is named).*
   *Test:* `test_ops_opattrs_max_rank_operands_pinned`.
 - **KISS-OPS-6.19-0038** — `reduce_var` and `reduce_std` MUST NOT emit `reduce_axes=0x0000`,
   exactly as `reduce` and `prefix_scan` MUST NOT (§6.19-0020). Because every carrier op
@@ -2726,8 +2729,8 @@ by the embedding layer) selects the schema and the reader replays it positionall
   blob), given a request for which it produces no blob, MUST answer with a typed decline and no bytes, and MUST
   NOT panic, abort, crash, hang, or read out of bounds. The never-panic rules elsewhere in the suite bind readers,
   providers, consumers, lifters and emitters; this one binds the encoder, which is none of them. Which requests have
-  no conforming blob is stated by the range and schema rules of §6.19; this clause adds no range rule and names no
-  decline code. *Draft change (**Breaking**; KISS#433, ROADMAP R1.20).* *Test:*
+  no conforming blob is stated by the range and schema rules of §6.19; this clause adds no range rule, and the
+  decline code is §6.22's. *Draft change (**Breaking**; KISS#433, ROADMAP R1.20).* *Test:*
   `test_ops_opattrs_encoder_never_panics`.
 #### 6.19.4 Reconciliation with KISS-Classify `structure_key`
 
@@ -3057,6 +3060,42 @@ written over the other atoms without a double rounding.
   `bit_and`, `cmp_*`). *Draft change (CireSnave 2026-11-12, board 427 "B": add `bitcast` to the
   primitive floor now): an additive op token and a floor member; no existing field, clause or
   `structure_key` byte moves.* *Test:* `test_ops_bitcast_semantics`.
+
+---
+
+### 6.22 Op-evaluation decline codes
+
+An op evaluation, or an OpAttrs encoding, that is refused answers with a typed decline. This section
+names what that decline says, so that a negative vector (KISS-CONFORM §6.7) means the same thing to every
+implementation. An implementation MAY keep finer private variants; the code is what it reports outward.
+
+- **KISS-OPS-6.22-0001** — A typed decline of an op evaluation or of an OpAttrs encoding MUST carry exactly
+  one **decline code** from this **closed** set, the one whose condition holds, and MUST NOT carry a code
+  outside it:
+
+  | decline code | condition |
+  |---|---|
+  | `unknown-op` | the op name is not recognized (the spelling KISS-CONSUME §6.4-0009 uses) |
+  | `operand-missing` | an operand or other input the evaluation needs was not supplied, or the supplied operand count does not meet the op's arity |
+  | `dtype-illegal` | a dtype this standard never admits in that position, including a reserved one |
+  | `dtype-mismatch` | operands that must agree in dtype do not |
+  | `shape-mismatch` | operand shapes or extents do not satisfy the op |
+  | `axis-out-of-range` | an axis, a mask bit, an operand ordinal or a parameter field is at or past its bound |
+  | `axes-empty` | an axis set that must name an axis names none |
+  | `rank-exceeded` | a rank, or a parameter vector's element count, is above `MAX_RANK` |
+  | `attrs-malformed` | OpAttrs bytes that do not decode: truncated, trailing bytes, a reserved tag or ordinal, a dangling node reference |
+  | `attr-inadmissible` | an attribute value that decodes and that this op or dtype does not admit, including an axis named twice in an axis list |
+  | `index-out-of-bounds` | a data index is out of bounds under `reject` (§6.11-0004, which also requires the position) |
+  | `value-unrepresentable` | a computed count, index or quotient is undefined, or does not fit where it must go |
+  | `not-implemented` | the request is legal under this standard and this implementation or device does not do it |
+
+  *Draft change (**Breaking**; KISS#420, ROADMAP R1.20).* *Test:* `test_ops_eval_decline_code_closed_set`.
+- **KISS-OPS-6.22-0002** — An operand ordinal **written in the op's bytes** that is at or past its bound MUST
+  be declined `axis-out-of-range`; a **supplied operand count** that does not meet the op's arity MUST be
+  declined `operand-missing`. *Test:* `test_ops_eval_decline_ordinal_vs_count`.
+- **KISS-OPS-6.22-0003** — A request that is legal under this standard and that an implementation or device
+  does not carry out MUST be declined `not-implemented`; a request this standard forbids MUST NOT be declined
+  `not-implemented`. *Test:* `test_ops_eval_decline_not_implemented_is_legal_only`.
 
 ---
 
@@ -3395,6 +3434,9 @@ eligibility and is not restated as a free-standing KISS-Ops clause.
 | KISS-OPS-6.21-0003 | `test_ops_cast_saturation` |
 | KISS-OPS-6.21-0004 | `test_ops_cast_odd_cases_pinned` |
 | KISS-OPS-6.21-0005 | `test_ops_bitcast_semantics` |
+| KISS-OPS-6.22-0001 | `test_ops_eval_decline_code_closed_set` |
+| KISS-OPS-6.22-0002 | `test_ops_eval_decline_ordinal_vs_count` |
+| KISS-OPS-6.22-0003 | `test_ops_eval_decline_not_implemented_is_legal_only` |
 | KISS-OPS-7.1-0001 | `test_ops_mandatory_core_is_floor` |
 | KISS-OPS-7.1-0002 | `test_ops_unknown_op_typed_decline` |
 | KISS-OPS-7.2-0001 | `test_ops_profile_integer` |

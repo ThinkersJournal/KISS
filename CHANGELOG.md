@@ -3,6 +3,18 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.31.0 — a closed set of op-evaluation decline codes (R1.20)
+
+### Breaking
+
+- New KISS-OPS §6.22 (6.22-0001..0003): a typed decline of an op evaluation or OpAttrs encoding carries one of thirteen codes (KISS#420).
+- New KISS-CONFORM-6.7-0007: a negative vector for one pins a code other than `not-implemented`, and its input meets exactly one condition.
+- KISS-OPS-6.19-0037: a window vector longer than `MAX_RANK` is declined `rank-exceeded`, by encoder and reader (KISS#431).
+
+### Other
+
+- New module `eval_decline`. No bytes, wire or corpus change.
+
 ## 0.30.0 — a bind-time decline vector carries its bound environment (R1.22)
 
 ### Breaking

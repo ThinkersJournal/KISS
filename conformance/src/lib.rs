@@ -96,6 +96,7 @@ pub mod device_query;
 pub mod derive;
 pub mod nan_provenance;
 pub mod determinism;
+pub mod eval_decline;
 pub mod per_output;
 pub mod differential;
 pub mod harness;
