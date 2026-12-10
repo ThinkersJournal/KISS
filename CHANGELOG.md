@@ -16,6 +16,7 @@ second number.
 - `test_contract_capabilities_determinism_from_ops` now tests KISS-CONTRACT-6.7-0004 against the reader; harness coverage 548 -> 549. `test_contract_math_fidelity_imported` does the same for KISS-CONTRACT-6.8-0004: 549 -> 550.
 - New `tests/contract_section_behaviour.rs`: KISS-CONTRACT-6.3-0001, -6.4-0001, -6.6-0001, -6.8-0006 and -6.8-0007 are tested against the reference reader and writer; harness coverage 543 -> 548. No spec or byte change.
 - The reference reader `parse_guarantees_block` now declines a `cost_provenance` other than `declared` or `measured` (`BadFieldValue`), as KISS-CONTRACT-6.8-0006 already required; it accepted any value before.
+- New `test_ops_scatter_dest_operand` backs the dest-retention and accumulation-base conjuncts of KISS-OPS-6.11-0016 (#400); its output-shape conjunct stays uncited. Harness coverage 550 -> 551.
 - `CONJUNCTS.tsv` lists KISS-OPS-6.2-0005, -6.2-0006 and -6.18-0012 (#400).
 - `CONJUNCTS.tsv` lists KISS-OPS-6.18-0005 and -6.18-0006 (#400).
 - The reference `semantics::cdiv` now returns a complex infinity for a complex-infinity numerator over a finite nonzero denominator, as KISS-OPS-6.18-0006 already required; it returned NaN in both lanes for, e.g., `(inf + i·inf) / 1`.
