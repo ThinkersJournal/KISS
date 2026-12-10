@@ -3,8 +3,10 @@
 //! (#458): each one runs the reference reader and writer, so a broken implementation fails it.
 
 use kiss_conformance::contract::{
-    appendix_c_body, appendix_c_identity_block, parse_identity_block, parse_semantics_block,
-    Document, SectionDecline,
+    appendix_c_body, appendix_c_capabilities_block, appendix_c_guarantees_block,
+    appendix_c_identity_block, appendix_c_provenance_block, check_record_consistency,
+    parse_guarantees_block, parse_identity_block, parse_provenance_block, parse_semantics_block,
+    Document, RecordDecline, SectionDecline,
 };
 use kiss_conformance::dispatch::{parse_dispatch_block, DispatchDecline, DispatchModel};
 use kiss_conformance::section_vectors::read_full_document;
@@ -176,4 +178,64 @@ fn test_contract_dispatch_field_schema() {
         );
     }
     assert_eq!(dispatch(&[]), Err(DispatchDecline::Empty), "KISS-CONTRACT-6.6-0001: neither alternative");
+}
+
+type SectionReader = fn(&[u8]) -> Result<Vec<(String, String)>, SectionDecline>;
+
+fn value_of<'a>(lines: &'a [String], key: &str) -> Option<&'a str> {
+    lines.iter().find_map(|l| l.strip_prefix(key)?.strip_prefix(" = "))
+}
+
+/// The Appendix C document with the Provenance `cost_provenance` set to `value`.
+fn document_with_provenance_cost(value: &str) -> Vec<u8> {
+    let body = String::from_utf8(appendix_c_body()).expect("UTF-8 body");
+    let start = body.find("[section:7:provenance]\n").expect("provenance heading");
+    let old = lines_of(&appendix_c_provenance_block());
+    let old = value_of(&old, "cost_provenance").expect("provenance carries cost_provenance");
+    let tail = body[start..].replace(
+        &format!("cost_provenance = {old}\n"),
+        &format!("cost_provenance = {value}\n"),
+    );
+    let body = format!("{}{tail}", &body[..start]).into_bytes();
+    Document { contract_kind: "kiss-contract".into(), contract_version: "5".into(), body }.encode()
+}
+
+// Backs[stated]: KISS-CONTRACT-6.8-0007
+#[test]
+fn test_contract_cost_single_home() {
+    let capabilities = lines_of(&appendix_c_capabilities_block());
+    let cost = value_of(&capabilities, "cost").expect("KISS-CONTRACT-6.8-0007: Capabilities carries cost");
+    let others: [(&str, Vec<u8>, SectionReader); 2] = [
+        ("guarantees", appendix_c_guarantees_block(), parse_guarantees_block),
+        ("provenance", appendix_c_provenance_block(), parse_provenance_block),
+    ];
+    for (name, written, read) in others {
+        assert!(read(&written).is_ok(), "KISS-CONTRACT-6.8-0007: the written {name} block reads");
+        assert_eq!(
+            value_of(&lines_of(&written), "cost"),
+            None,
+            "KISS-CONTRACT-6.8-0007: the writer puts no cost in {name}"
+        );
+        let mut duplicated = written.clone();
+        duplicated.extend_from_slice(format!("cost = {cost}\n").as_bytes());
+        assert_eq!(
+            read(&duplicated),
+            Err(SectionDecline::UnknownField("cost".to_string())),
+            "KISS-CONTRACT-6.8-0007: a cost duplicated into {name} is declined"
+        );
+    }
+
+    let guarantees = lines_of(&appendix_c_guarantees_block());
+    let held = value_of(&guarantees, "cost_provenance").expect("KISS-CONTRACT-6.8-0007: Guarantees carries it");
+    assert_eq!(
+        check_record_consistency(&document_with_provenance_cost(held)),
+        Ok(()),
+        "KISS-CONTRACT-6.8-0007: equal cost_provenance values are consistent"
+    );
+    let other = if held == "measured" { "declared" } else { "measured" };
+    assert_eq!(
+        check_record_consistency(&document_with_provenance_cost(other)),
+        Err(RecordDecline::CostProvenanceMismatch { guarantees: held.into(), provenance: other.into() }),
+        "KISS-CONTRACT-6.8-0007: a differing Provenance cost_provenance is declined"
+    );
 }
