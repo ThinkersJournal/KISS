@@ -956,6 +956,10 @@ enum (§6.0). See umbrella §3 for the full statement.
   (§6.7-0002) and a vector in a residue category MUST pin the residue's structural signature; a
   vector MUST NOT be authored to accept whichever the implementation happens to emit. *Test:*
   `test_conform_decline_vs_residue_taxonomy`.
+- **KISS-CONFORM-6.7-0006** — A decline vector for a bind-time obligation (KISS-CONTRACT §6.12)
+  MUST carry the **bound environment** it is evaluated under, and a harness MUST pass that
+  environment, unchanged, to the implementation under test; it MUST NOT substitute, complete or
+  default any part of it. *Test:* `test_conform_bind_vector_environment`.
 
 ### 6.8 Determinism-class-aware comparators
 
@@ -1739,6 +1743,7 @@ the traceability lint.
 | KISS-CONFORM-6.7-0003 | `test_conform_never_panic_fuzz` |
 | KISS-CONFORM-6.7-0004 | `test_conform_process_survives` |
 | KISS-CONFORM-6.7-0005 | `test_conform_decline_vs_residue_taxonomy` |
+| KISS-CONFORM-6.7-0006 | `test_conform_bind_vector_environment` |
 | KISS-CONFORM-6.8-0001 | `test_conform_exact_byte_comparator` |
 | KISS-CONFORM-6.8-0002 | `test_conform_ulp_comparator` |
 | KISS-CONFORM-6.8-0002a | `test_conform_ulp_referent_is_wide_reference` |
