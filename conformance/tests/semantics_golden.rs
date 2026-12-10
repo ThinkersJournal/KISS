@@ -35,7 +35,7 @@ fn max_propagates_nan_but_fmax_suppresses_it() {
     assert_eq!(fmax_ieee(3.0, 5.0), 5.0);
 }
 
-// Backs[enforced]: KISS-OPS-6.15-0001 — min_prop keeps a NaN operand while fmin_ieee returns the non-NaN operand (distinct ops)
+// Backs[enforced]: KISS-OPS-6.15-0001 [nan-propagating, nan-suppressing, four-distinct] — min_prop keeps a NaN operand while fmin_ieee returns the non-NaN operand (distinct ops)
 #[test]
 fn min_propagates_nan_but_fmin_suppresses_it() {
     let nan = f32::NAN;
@@ -112,7 +112,7 @@ fn signed_zero_follows_cmp_ge_operand_order() {
 /// minmax ops. Catches a `>`-spelled tie (`a > b ? a : b` — b on ties), the
 /// exact cross-implementation divergence that motivated the set, and any
 /// tie-normalizing lowering (e.g. `+0.0` on every tie).
-// Backs[enforced]: KISS-OPS-6.15-0001 — on a +-0 tie all four minmax ops return operand a bit-for-bit (f32)
+// Backs[enforced]: KISS-OPS-6.15-0001 [zero-tie-a] — on a +-0 tie all four minmax ops return operand a bit-for-bit (f32)
 #[test]
 fn minmax_signed_zero_ties_keep_operand_a_f32() {
     let ops: [(&str, fn(f32, f32) -> f32); 4] = [

@@ -126,3 +126,7 @@ KISS-OPS-6.11-0018	scan-empty	prefix_scan over an empty axis produces zero outpu
 KISS-OPS-6.11-0018	gather-empty	gather with an empty index operand produces an empty gathered axis.
 KISS-OPS-6.11-0018	scatter-empty	scatter with an empty index performs no writes and returns dest unchanged.
 KISS-OPS-6.11-0018	sort-empty	sort_network over an empty row produces an empty permutation and index vector.
+KISS-OPS-6.15-0001	nan-propagating	max_prop and min_prop propagate a NaN operand.
+KISS-OPS-6.15-0001	nan-suppressing	fmax_ieee and fmin_ieee return the non-NaN operand when exactly one operand is NaN.
+KISS-OPS-6.15-0001	four-distinct	The four are distinct ops, never merged, aliased or substituted.
+KISS-OPS-6.15-0001	zero-tie-a	On a signed-zero tie all four return operand a bit-for-bit.
