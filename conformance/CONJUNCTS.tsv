@@ -53,3 +53,15 @@ KISS-OPS-6.10-0003	shr-signed-arithmetic	shr replicates the sign bit on signed d
 KISS-OPS-6.10-0003	shr-unsigned-logical	shr zero-fills on unsigned dtypes.
 KISS-OPS-6.11-0010	max-nan	Float atomic-max yields NaN for a scattered or held NaN.
 KISS-OPS-6.11-0010	min-nan	Float atomic-min yields NaN for a scattered or held NaN.
+KISS-OPS-6.7-0001	floor-down	floor rounds toward negative infinity.
+KISS-OPS-6.7-0001	ceil-up	ceil rounds toward positive infinity.
+KISS-OPS-6.7-0001	trunc-zero	trunc rounds toward zero.
+KISS-OPS-6.7-0001	even-ties	round_even rounds to nearest, ties to even.
+KISS-OPS-6.10-0005	popcount-set-bits	popcount is the set-bit count.
+KISS-OPS-6.10-0005	clz-leading	clz is the leading-zero count.
+KISS-OPS-6.10-0005	ctz-trailing	ctz is the trailing-zero count.
+KISS-OPS-6.10-0005	atoms-no-decomposition	popcount, clz and ctz are atoms with no decomposition.
+KISS-OPS-6.11-0005	runtime-index	scatter writes at a runtime integer index.
+KISS-OPS-6.11-0005	combine-set	The combine is assign, atomic-add, atomic-max or atomic-min.
+KISS-OPS-6.11-0005	oob-skip	An out-of-bounds write is skipped.
+KISS-OPS-6.11-0005	derived-writes-inherit	A write op that decomposes to scatter inherits the skip.

@@ -265,6 +265,7 @@ fn sign_and_step_at_nan_and_zero() {
 /// to nearest ties-to-even. Catches `round_even` lowered to C `roundf` / Rust
 /// `f32::round` (ties away from zero): those give round_even(2.5)==3.0 where the
 /// clause pins 2.0.
+// Backs[enforced]: KISS-OPS-6.7-0001 [floor-down, ceil-up, trunc-zero, even-ties]
 #[test]
 fn round_even_is_bankers_rounding() {
     // round-half-to-even, NOT round-half-away-from-zero
@@ -276,6 +277,10 @@ fn round_even_is_bankers_rounding() {
     assert_eq!(floor(1.7), 1.0);
     assert_eq!(ceil(1.2), 2.0);
     assert_eq!(trunc(-1.7), -1.0);
+    // the other sign tells each direction apart from the other two
+    assert_eq!(floor(-1.2), -2.0);
+    assert_eq!(ceil(-1.7), -1.0);
+    assert_eq!(trunc(1.7), 1.0);
 }
 
 /// Enforces[enforced]: KISS-OPS-6.6-0002 — cmp_eq/lt/le/gt/ge each yield 0 (false) when

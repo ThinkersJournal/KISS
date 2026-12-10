@@ -16,6 +16,7 @@ second number.
 - `test_contract_capabilities_determinism_from_ops` now tests KISS-CONTRACT-6.7-0004 against the reader; harness coverage 548 -> 549. `test_contract_math_fidelity_imported` does the same for KISS-CONTRACT-6.8-0004: 549 -> 550.
 - New `tests/contract_section_behaviour.rs`: KISS-CONTRACT-6.3-0001, -6.4-0001, -6.6-0001, -6.8-0006 and -6.8-0007 are tested against the reference reader and writer; harness coverage 543 -> 548. No spec or byte change.
 - The reference reader `parse_guarantees_block` now declines a `cost_provenance` other than `declared` or `measured` (`BadFieldValue`), as KISS-CONTRACT-6.8-0006 already required; it accepted any value before.
+- `CONJUNCTS.tsv` lists KISS-OPS-6.7-0001, -6.10-0005 and -6.11-0005 (#400), with tests for each rounding direction on both signs, the bit-count atoms having no decomposition, every scatter combine at a runtime index and on an out-of-bounds write, and `scatter_add` decomposing to `scatter`.
 - `CONJUNCTS.tsv` lists KISS-OPS-6.4-0005, -6.5-0003, -6.6-0003, -6.7-0002, -6.10-0003 and -6.11-0010 (#400); the float scatter max/min NaN test now covers both the scattered and the already-held NaN for both combines.
 
 ## 0.31.1 — document-only test credits withdrawn (#458); more per-conjunct rows (#400)

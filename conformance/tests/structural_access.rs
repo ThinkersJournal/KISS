@@ -201,12 +201,46 @@ fn scatter_assign_last_writer_in_iteration_order_wins() {
 }
 
 // Proven: KISS-OPS-6.11-0005 (subject: impl; ref: PROVEN_BATCH1.md)
+// Backs[enforced]: KISS-OPS-6.11-0005 [oob-skip]
 #[test]
 fn scatter_oob_writes_are_skipped() {
     // Backs[enforced]: KISS-OPS-6.11-0005 — OOB write skipped; a negative index is OOB (cf. KISS-OPS-6.11-0004, the OOB-policy clause — referenced, not backed here).
     let mut dest = [1.0, 2.0, 3.0];
     scatter_f32(&mut dest, &[-1, 5, 1], &[10.0, 20.0, 30.0], Combine::Assign);
     assert_eq!(dest, [1.0, 30.0, 3.0]); // only the in-bounds idx 1 wrote
+    for combine in [Combine::AtomicAdd, Combine::AtomicMax, Combine::AtomicMin] {
+        let mut kept = [1.0, 2.0, 3.0];
+        scatter_f32(&mut kept, &[-1, 3], &[10.0, -10.0], combine);
+        assert_eq!(kept, [1.0, 2.0, 3.0], "{combine:?}");
+    }
+}
+
+// Backs[enforced]: KISS-OPS-6.11-0005 [runtime-index, combine-set]
+#[test]
+fn scatter_writes_at_the_runtime_index_under_each_combine() {
+    use Combine::{Assign, AtomicAdd, AtomicMax, AtomicMin};
+    for (combine, want) in [(Assign, 3.0), (AtomicAdd, 8.0), (AtomicMax, 5.0), (AtomicMin, 3.0)] {
+        // no wildcard arm: a fifth combine operator stops this compiling
+        match combine {
+            Assign | AtomicAdd | AtomicMax | AtomicMin => {}
+        }
+        for at in 0..3 {
+            let mut dest = [5.0; 3];
+            scatter_f32(&mut dest, &[at as i64], &[3.0], combine);
+            let mut expected = [5.0; 3];
+            expected[at] = want;
+            assert_eq!(dest, expected, "{combine:?} at {at}");
+        }
+    }
+}
+
+// Backs[enforced]: KISS-OPS-6.11-0005 [derived-writes-inherit]
+#[test]
+fn scatter_add_decomposes_to_scatter() {
+    use kiss_conformance::op_resolve::walk;
+    let (level, floor) = walk("scatter_add").expect("op is in the table");
+    assert_eq!(level, 1);
+    assert_eq!(floor.into_iter().collect::<Vec<_>>(), ["scatter"]);
 }
 
 // Proven: KISS-OPS-6.11-0010 (subject: impl; ref: PROVEN_BATCH1.md)
