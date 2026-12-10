@@ -187,6 +187,7 @@ fn minmax_signed_zero_ties_keep_operand_a_bf16_roundtrip() {
 // ---- relu is NOT max(x, 0) ---------------------------------------------------
 
 // Backs[enforced]: KISS-OPS-6.15-0002 — relu is NaN-propagating and -0.0-preserving
+// Backs[enforced]: KISS-OPS-6.15-0002 [nan-propagating, negzero-kept]
 #[test]
 fn relu_propagates_nan_and_preserves_negative_zero() {
     assert!(relu(f32::NAN).is_nan(), "relu propagates NaN");
@@ -199,6 +200,7 @@ fn relu_propagates_nan_and_preserves_negative_zero() {
 /// Enforces[enforced]: KISS-OPS-6.15-0002 — `relu` is NaN-propagating and -0.0-preserving,
 /// and MUST NOT be implemented as `max(x, 0)`. Catches exactly that wrong
 /// lowering: `naive_max_x_zero` scrubs a NaN input to 0 where `relu` keeps it.
+// Backs[enforced]: KISS-OPS-6.15-0002 [not-max]
 #[test]
 fn relu_diverges_from_max_x_zero_at_nan() {
     // The deterministic divergence §2.3 warns about: relu keeps NaN, max(x,0)
@@ -382,6 +384,7 @@ fn test_ops_select_cond_zero_nan() {
 /// Catches `cconj`/`cneg` built from `sub(0.0, b)`: `0.0 - (+0.0)` and
 /// `0.0 - (-0.0)` both yield `+0.0`, so a `+0.0` imaginary lane never becomes
 /// `-0.0` as the clause pins.
+// Backs[enforced]: KISS-OPS-6.18-0004 [add-sub-per-lane, neg-both-lanes, conj-imag-only, zero-sign-per-lane]
 #[test]
 fn test_ops_complex_add_sub_neg_conj() {
     fn c_bits_eq(a: C32, b: C32) -> bool {
@@ -401,6 +404,9 @@ fn test_ops_complex_add_sub_neg_conj() {
     assert!(c_bits_eq(cconj([-0.0, 7.0]), [-0.0, -7.0]));
     // cneg flips both lanes' sign bits: (+0.0,+0.0) -> (-0.0,-0.0).
     assert!(c_bits_eq(cneg([0.0, 0.0]), [-0.0, -0.0]));
+    // cadd and csub keep -0.0 where IEEE gives it, in each lane.
+    assert!(c_bits_eq(cadd([-0.0, 0.0], [-0.0, 0.0]), [-0.0, 0.0]));
+    assert!(c_bits_eq(csub([-0.0, 0.0], [0.0, -0.0]), [-0.0, 0.0]));
 }
 
 /// Enforces[enforced]: KISS-OPS-6.18-0006 — `cdiv` applies the Annex G recovery with pinned

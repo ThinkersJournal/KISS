@@ -84,6 +84,7 @@ fn naive_cpow(z: C32, w: C32) -> C32 {
 /// TEETH: lanes of -0.0, a payload NaN (0x7FC12345), a signaling-pattern NaN (0x7F800001) and an
 /// infinity come back bit-identical, and the lanes are not swapped. A bridge built from
 /// arithmetic (`x + 0.0`, `0.0 - x`) would turn -0.0 into +0.0 or quiet the NaN.
+// Backs[enforced]: KISS-OPS-6.18-0003 [cmake-lanes, component-reads, raw-move]
 #[test]
 fn test_ops_complex_component_bridge() {
     let lanes = [

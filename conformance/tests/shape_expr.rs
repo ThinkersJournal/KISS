@@ -284,6 +284,7 @@ fn test_shape_expr_axis_and_floordiv() {
 
 // ---- §6.20-0004 symbolic extent -> surfaced gap, never a decline/panic -------
 
+// Backs[enforced]: KISS-OPS-6.20-0004 [gap-not-decline, gap-through-arithmetic, gap-through-same-as]
 #[test]
 fn test_shape_expr_symbolic_gap() {
     // A data-dependent/symbolic extent is the SYMBOLIC sentinel. An expression

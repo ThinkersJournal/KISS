@@ -79,3 +79,16 @@ KISS-OPS-6.13-0007	finite-nan-propagates	With no infinite operand, a NaN operand
 KISS-OPS-6.6-0004	le-zeros	cmp_le(-0.0, +0.0) is true.
 KISS-OPS-6.6-0004	ge-zeros	cmp_ge(-0.0, +0.0) is true.
 KISS-OPS-6.6-0004	eq-zeros	cmp_eq(-0.0, +0.0) is true.
+KISS-OPS-6.15-0002	nan-propagating	relu of a NaN is NaN.
+KISS-OPS-6.15-0002	negzero-kept	relu of -0.0 is -0.0.
+KISS-OPS-6.15-0002	not-max	relu is not max(x, 0).
+KISS-OPS-6.18-0003	cmake-lanes	cmake puts x in the real lane and y in the imaginary lane.
+KISS-OPS-6.18-0003	component-reads	cre reads lane 0 and cim reads lane 1.
+KISS-OPS-6.18-0003	raw-move	The bridge ops keep each lane's signed zero and NaN payload.
+KISS-OPS-6.18-0004	add-sub-per-lane	cadd and csub are real add and sub per lane.
+KISS-OPS-6.18-0004	neg-both-lanes	cneg negates both lanes.
+KISS-OPS-6.18-0004	conj-imag-only	cconj flips the sign bit of the imaginary lane only.
+KISS-OPS-6.18-0004	zero-sign-per-lane	Signed zero is preserved per lane.
+KISS-OPS-6.20-0004	gap-not-decline	A symbolic extent resolves to a surfaced gap, not a decline.
+KISS-OPS-6.20-0004	gap-through-arithmetic	The gap propagates through arithmetic.
+KISS-OPS-6.20-0004	gap-through-same-as	The gap propagates through SameAs over a partly symbolic operand.
