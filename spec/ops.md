@@ -2164,12 +2164,17 @@ lanes and `cmake(x, y)` constructs a complex value with real lane `x` and imagin
   computed by the real decomposition of the §6.18 table for finite operands with nonzero
   denominator, and MUST additionally apply the ISO C99/C11 **Annex G** rules: a
   complex-infinity numerator over a finite nonzero denominator MUST yield a complex
-  infinity; a complex-infinity denominator MUST yield a complex zero (finite numerator);
-  and division of a nonzero finite numerator by a complex **zero** denominator MUST yield a
-  complex infinity per Annex G, never a trap. `cdiv` is class **exact-byte** (§6.18-0014),
-  so these results carry the component signs pinned by Annex G, independent of the target's
-  `div`/0 behavior (a nonzero finite `(a,b)` over `(±0, ±0)` yields the complex infinity
-  `copysign(∞, a) + i·copysign(∞, b)` per Annex G G.5.1). *Test:* `test_ops_cdiv_annexg`.
+  infinity. `cdiv` is class **exact-byte** (§6.18-0014), and the sign of a zero in the
+  denominator counts, as in the Annex G sample method, independent of the target's `div`/0
+  behavior. A numerator `(a, b)` with at least one non-NaN lane over a complex **zero**
+  denominator `(±0, ±0)` MUST yield `copysign(∞, c)·a + i·copysign(∞, c)·b`, never a trap: the sign of
+  the zero `c` counts, the sign of the zero `d` does not, and a zero numerator lane yields
+  NaN in that lane (`∞ · 0`). A finite numerator over a complex-infinity denominator MUST
+  yield `(+0)·(a·c₁ + b·d₁) + i·(+0)·(b·c₁ − a·d₁)`, where `c₁` is `copysign(1, c)` when `c`
+  is infinite and `copysign(0, c)` otherwise, and `d₁` is formed from `d` the same way, all
+  in the component dtype's arithmetic: a complex zero whose signs depend on both operands,
+  except that a lane whose parenthesised sum overflows is NaN. *Test:*
+  `test_ops_cdiv_annexg`.
 - **KISS-OPS-6.18-0007** — `cabs(z)` MUST equal `hypot(cre(z), cim(z))` (a real,
   non-negative value in the component dtype), which by the pinned real `hypot` inf/NaN rule
   (§6.13-0007) is `+∞` whenever either lane is infinite **even if the other lane is NaN**

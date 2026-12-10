@@ -228,23 +228,29 @@ fn has_inf_lane(z: C32) -> bool { z[0].is_infinite() || z[1].is_infinite() }
 
 /// `cdiv` — `((ac + bd) + (bc − ad)i) / (c² + d²)` for finite operands with a
 /// nonzero denominator, plus the ISO C99/C11 **Annex G** recovery (§6.18-0006).
-/// The zero-denominator and complex-infinity-denominator cases MUST NOT be routed
-/// through the real `div` atom (real `div`/0 is target-UB, §6.4-0002); they are
-/// produced here by the Annex-G recovery with pinned component signs:
-///   * nonzero finite `(a,b)` over `(±0,±0)` -> `copysign(∞,a) + i·copysign(∞,b)`
-///     (Annex G G.5.1), NOT `0/0 = NaN`;
-///   * complex-infinity denominator, finite numerator -> a complex **zero**;
+/// The zero-denominator and complex-infinity-denominator results are pinned, with the
+/// sign of a zero in the denominator counting (the Annex G sample method):
+///   * `(a,b)` with a non-NaN lane over `(±0,±0)` -> `copysign(∞,c)·a + i·copysign(∞,c)·b`,
+///     NOT `0/0 = NaN`; a zero numerator lane gives NaN in that lane;
+///   * complex-infinity denominator, finite numerator -> a complex **zero**,
+///     `(+0)·(a·c₁ + b·d₁) + i·(+0)·(b·c₁ − a·d₁)` with `c₁`, `d₁` the infinite lanes
+///     reduced to `±1` and the others to `±0`;
 ///   * complex-infinity numerator, finite nonzero denominator -> a complex **infinity**.
 pub fn cdiv(z: C32, w: C32) -> C32 {
     let (a, b) = (z[0], z[1]);
     let (c, d) = (w[0], w[1]);
-    // Annex G G.5.1: nonzero finite numerator over a complex ZERO denominator.
-    if is_zero_c(w) && is_finite_c(z) && !is_zero_c(z) {
-        return [copysign(f32::INFINITY, a), copysign(f32::INFINITY, b)];
+    // A numerator with a non-NaN lane over a complex ZERO denominator.
+    if is_zero_c(w) && !(a.is_nan() && b.is_nan()) {
+        let inf = copysign(f32::INFINITY, c);
+        return [mul(inf, a), mul(inf, b)];
     }
-    // Annex G: complex-infinity denominator, finite numerator -> complex zero.
+    // Complex-infinity denominator, finite numerator -> complex zero.
     if has_inf_lane(w) && is_finite_c(z) {
-        return [copysign(0.0, a), copysign(0.0, b)];
+        let (c1, d1) = (inf_to_one(c), inf_to_one(d));
+        return [
+            mul(0.0, add(mul(a, c1), mul(b, d1))),
+            mul(0.0, sub(mul(b, c1), mul(a, d1))),
+        ];
     }
     // Finite nonzero denominator (also inf-numerator / finite-denominator, which
     // has no div-by-zero): the real decomposition of the §6.18 table.

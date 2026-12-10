@@ -430,36 +430,68 @@ fn assert_cdiv_infinite_numerator() {
     assert!(naive[0].is_nan() && naive[1].is_nan(), "control: the bare chain is NaN/NaN");
 }
 
-/// Enforces[enforced]: KISS-OPS-6.18-0006 — `cdiv` applies the Annex G recovery with pinned
-/// component signs (the clause pins the results, not how they are reached). A nonzero finite `(a,b)` over a complex
-/// ZERO denominator yields `copysign(∞,a) + i·copysign(∞,b)`, NOT `0/0 = NaN`;
-/// a complex-infinity denominator yields a complex zero, NOT `inf/inf = NaN`.
-/// Catches exactly the forbidden real-`div` route: [`cdiv_via_real_div`] yields
-/// NaN components where Annex G pins signed infinities / a zero.
+fn c_bits_eq(a: C32, b: C32) -> bool {
+    a[0].to_bits() == b[0].to_bits() && a[1].to_bits() == b[1].to_bits()
+}
+
+/// KISS-OPS-6.18-0006: over a complex zero, the result is `copysign(inf, c) * (a, b)`. The
+/// sign of the real-lane zero `c` counts and the sign of `d` does not.
+fn assert_cdiv_zero_denominator() {
+    let inf = f32::INFINITY;
+    for d in [0.0f32, -0.0] {
+        assert!(c_bits_eq(cdiv([2.0, 3.0], [0.0, d]), [inf, inf]));
+        assert!(c_bits_eq(cdiv([2.0, 3.0], [-0.0, d]), [-inf, -inf]));
+        assert!(c_bits_eq(cdiv([-2.0, 3.0], [0.0, d]), [-inf, inf]));
+        assert!(c_bits_eq(cdiv([2.0, -3.0], [-0.0, d]), [-inf, inf]));
+    }
+    // an infinite or NaN numerator lane goes through the same product.
+    assert!(c_bits_eq(cdiv([inf, 2.0], [-0.0, 0.0]), [-inf, -inf]));
+    let q = cdiv([f32::NAN, 3.0], [0.0, 0.0]);
+    assert!(q[0].is_nan() && q[1] == inf, "{q:?}");
+    // a zero numerator lane is inf * 0 = NaN; the other lane is still infinite.
+    let q = cdiv([0.0, 3.0], [-0.0, 0.0]);
+    assert!(q[0].is_nan() && q[1] == -inf, "{q:?}");
+    // the bare real-div chain yields 0/0 = NaN in BOTH lanes.
+    let naive = cdiv_via_real_div([2.0, 3.0], [0.0, 0.0]);
+    assert!(naive[0].is_nan() && naive[1].is_nan());
+}
+
+/// KISS-OPS-6.18-0006: a finite numerator over a complex-infinity denominator is a complex
+/// zero whose signs follow `(a*c1 + b*d1, b*c1 - a*d1)`.
+fn assert_cdiv_infinite_denominator() {
+    let inf = f32::INFINITY;
+    let cases = [
+        ([1.0, 1.0], [inf, 4.0], [0.0, 0.0]),
+        ([1.0, 1.0], [-inf, 4.0], [-0.0, -0.0]),
+        ([1.0, 1.0], [4.0, inf], [0.0, -0.0]),
+        ([1.0, 1.0], [4.0, -inf], [-0.0, 0.0]),
+        ([-2.0, 3.0], [inf, 4.0], [-0.0, 0.0]),
+        // with a zero numerator, the sign of the zero in the finite lane counts.
+        ([-0.0, -0.0], [inf, 0.0], [-0.0, 0.0]),
+        ([-0.0, -0.0], [inf, -0.0], [0.0, -0.0]),
+    ];
+    for (z, w, want) in cases {
+        let q = cdiv(z, w);
+        assert!(c_bits_eq(q, want), "cdiv({z:?}, {w:?}) = {q:?}, want {want:?}");
+    }
+    // a parenthesised sum that overflows gives NaN in that lane (0 * inf).
+    let q = cdiv([f32::MAX, f32::MAX], [inf, inf]);
+    assert!(q[0].is_nan() && q[1] == 0.0, "{q:?}");
+    let naive = cdiv_via_real_div([1.0, 1.0], [inf, 4.0]);
+    assert!(naive[0].is_nan() && naive[1].is_nan());
+}
+
+/// Enforces[enforced]: KISS-OPS-6.18-0006 — `cdiv` pins the zero-denominator and infinite
+/// cases with the denominator's zero signs counting (the clause pins the results, not how
+/// they are reached). Catches the bare real-`div` route ([`cdiv_via_real_div`], NaN
+/// components) and a `cdiv` that takes the result signs from the numerator alone.
 // Backs[enforced]: KISS-OPS-6.18-0006 [finite-decomposition, infinite-numerator]
 // Backs[enforced]: KISS-OPS-6.18-0006 [infinite-denominator, zero-denominator]
 #[test]
 fn test_ops_cdiv_annexg() {
     assert_cdiv_infinite_numerator();
-    fn c_bits_eq(a: C32, b: C32) -> bool {
-        a[0].to_bits() == b[0].to_bits() && a[1].to_bits() == b[1].to_bits()
-    }
-    let inf = f32::INFINITY;
-    // nonzero finite (a,b) over (±0,±0): Annex G G.5.1 pins copysign(inf,a) + i*copysign(inf,b).
-    assert!(c_bits_eq(cdiv([2.0, 3.0], [0.0, 0.0]), [inf, inf]));
-    assert!(c_bits_eq(cdiv([-2.0, 3.0], [0.0, 0.0]), [-inf, inf]));
-    // the signs follow the NUMERATOR (a,b), not the denominator's signed zeros.
-    assert!(c_bits_eq(cdiv([2.0, -3.0], [-0.0, -0.0]), [inf, -inf]));
-    // the forbidden real-div route yields 0/0 = NaN in BOTH lanes -- the exact
-    // reason cdiv must not evaluate this case through the real `div` atom.
-    let bad_zero = cdiv_via_real_div([2.0, 3.0], [0.0, 0.0]);
-    assert!(bad_zero[0].is_nan() && bad_zero[1].is_nan());
-    // complex-infinity denominator, finite numerator -> a complex zero (pinned
-    // magnitude), where the real-div route would give inf/inf = NaN.
-    let q = cdiv([1.0, 1.0], [inf, 4.0]);
-    assert!(q[0] == 0.0 && q[1] == 0.0);
-    let bad_inf = cdiv_via_real_div([1.0, 1.0], [inf, 4.0]);
-    assert!(bad_inf[0].is_nan() && bad_inf[1].is_nan());
+    assert_cdiv_zero_denominator();
+    assert_cdiv_infinite_denominator();
     // finite operands with a nonzero denominator: the real decomposition
     // ((ac+bd) + (bc-ad)i) / (c^2+d^2) -- a smoke check the guards don't misfire.
     let f = cdiv([1.0, 2.0], [3.0, 4.0]);

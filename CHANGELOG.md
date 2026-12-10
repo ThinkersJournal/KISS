@@ -3,6 +3,13 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.33.0 — complex division: the sign of a zero in the denominator counts
+
+### Breaking
+
+- KISS-OPS-6.18-0006 now follows the Annex G sample method. `(a, b)` with a non-NaN lane over `(±0, ±0)` is `copysign(∞, c)·a + i·copysign(∞, c)·b` (it was `copysign(∞, a) + i·copysign(∞, b)`, for a nonzero finite numerator only; an infinite one gave NaN in both lanes): `(2+3i)/(-0+0i)` is now `-∞ - ∞i`, and a zero numerator lane is now NaN, not an infinity.
+- A finite numerator over a complex-infinity denominator now has pinned zero signs, `(+0)·(a·c₁ + b·d₁) + i·(+0)·(b·c₁ − a·d₁)`; a lane whose sum overflows is NaN. The reference took the signs from the numerator alone.
+
 ## 0.32.0 — seven withdrawn credits repaid with behavioural tests (#458)
 
 ### Breaking
