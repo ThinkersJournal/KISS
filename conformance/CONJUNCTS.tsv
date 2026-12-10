@@ -40,3 +40,16 @@ KISS-OPS-6.21-0004	nan-int-zero	A NaN into an integer is 0.
 KISS-OPS-6.21-0004	float-int-saturates	A float into an integer saturates; none is a typed decline.
 KISS-OPS-6.21-0004	ieee-overflow	Overflow into an IEEE float follows the direction or clamps.
 KISS-OPS-6.21-0004	directed-ieee-allowed	A non-nearest rounding into bf16 or f16 is allowed.
+KISS-OPS-6.4-0005	neg-min-wraps	neg(INT_MIN) is INT_MIN for each signed width.
+KISS-OPS-6.4-0005	abs-min-wraps	abs(INT_MIN) is INT_MIN for each signed width.
+KISS-OPS-6.5-0003	negzero-false	A -0.0 cond is false.
+KISS-OPS-6.5-0003	nan-true	Any NaN cond is true.
+KISS-OPS-6.6-0003	ne-nan-true	cmp_ne is true when either operand is NaN.
+KISS-OPS-6.6-0003	ne-self-isnan	cmp_ne(x, x) is the isnan predicate.
+KISS-OPS-6.7-0002	nan-propagates	Each rounding atom returns NaN for a NaN operand.
+KISS-OPS-6.7-0002	zero-sign-kept	Each rounding atom keeps the sign of a zero operand.
+KISS-OPS-6.10-0003	shl-logical	shl is a logical left shift.
+KISS-OPS-6.10-0003	shr-signed-arithmetic	shr replicates the sign bit on signed dtypes.
+KISS-OPS-6.10-0003	shr-unsigned-logical	shr zero-fills on unsigned dtypes.
+KISS-OPS-6.11-0010	max-nan	Float atomic-max yields NaN for a scattered or held NaN.
+KISS-OPS-6.11-0010	min-nan	Float atomic-min yields NaN for a scattered or held NaN.

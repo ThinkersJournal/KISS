@@ -66,6 +66,7 @@ fn test_ops_neg_integer() {
 // neg(INT_MIN)=INT_MIN and abs(INT_MIN)=INT_MIN for EVERY signed width; MUST
 // NOT saturate or trap.
 // Backs[enforced]: KISS-OPS-6.4-0004 [int-abs] — two's-complement absolute value.
+// Backs[enforced]: KISS-OPS-6.4-0005 [neg-min-wraps, abs-min-wraps]
 #[test]
 fn test_ops_int_neg_abs_wrap() {
     assert_eq!(neg(i8::MIN), i8::MIN);
@@ -134,6 +135,7 @@ fn test_ops_bitwise_logic() {
 // KISS-OPS-6.10-0003 — `test_ops_shift_arithmetic_vs_logical`: the load-bearing
 // signed/unsigned split. shl is logical for both; shr is ARITHMETIC (sign
 // replicated) on signed and LOGICAL (zero filled) on unsigned.
+// Backs[enforced]: KISS-OPS-6.10-0003 [shl-logical, shr-signed-arithmetic, shr-unsigned-logical]
 #[test]
 fn test_ops_shift_arithmetic_vs_logical() {
     // shift-by-0 — the identity at the LOW boundary of the domain [0, BITS). A

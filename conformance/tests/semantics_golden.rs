@@ -352,6 +352,7 @@ fn transcendental_agrees_within_declared_ulp() {
 /// lowered as an integer bit-nonzero check (`cond.to_bits() != 0`), which treats
 /// `-0.0` (bits 0x8000_0000) as true, and a `cond > 0` test, which treats NaN as
 /// false.
+// Backs[enforced]: KISS-OPS-6.5-0003 [negzero-false, nan-true]
 #[test]
 fn test_ops_select_cond_zero_nan() {
     // -0.0 compares EQUAL to zero => FALSE => choose b.
@@ -707,6 +708,7 @@ fn test_ops_compare_signed_zero() {
 /// `cmp_ne(x, x)` serves as the `isnan` predicate. Catches `cmp_ne := a.to_bits()
 /// != b.to_bits()`: two same-payload NaNs share bits, so that form reports
 /// `cmp_ne(NaN, NaN) == false` where the clause pins true (breaking the isnan floor).
+// Backs[enforced]: KISS-OPS-6.6-0003 [ne-nan-true, ne-self-isnan]
 #[test]
 fn test_ops_cmp_ne_nan_true() {
     // KISS-OPS-6.6-0003
@@ -732,6 +734,7 @@ fn test_ops_cmp_ne_nan_true() {
 /// preserves the sign of a zero (`trunc(-0.0)=-0.0`, likewise floor/ceil/round_even).
 /// Catches an integer-cast rounder `(x as i64) as f32`: it maps `-0.0` to `+0.0`
 /// and NaN to `0`, dropping both the sign of zero and the NaN.
+// Backs[enforced]: KISS-OPS-6.7-0002 [nan-propagates, zero-sign-kept]
 #[test]
 fn test_ops_rounding_nan_signed_zero() {
     // KISS-OPS-6.7-0002

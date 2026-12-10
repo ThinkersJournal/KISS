@@ -210,6 +210,7 @@ fn scatter_oob_writes_are_skipped() {
 }
 
 // Proven: KISS-OPS-6.11-0010 (subject: impl; ref: PROVEN_BATCH1.md)
+// Backs[enforced]: KISS-OPS-6.11-0010 [max-nan, min-nan]
 #[test]
 fn scatter_atomic_max_min_nan_propagating() {
     // Backs[enforced]: KISS-OPS-6.11-0010 — fp atomic-max/min NaN-propagating — NaN scattered OR already
@@ -220,6 +221,12 @@ fn scatter_atomic_max_min_nan_propagating() {
     let mut b = [f32::NAN];
     scatter_f32(&mut b, &[0], &[5.0], Combine::AtomicMin);
     assert!(b[0].is_nan());
+    let mut held_max = [f32::NAN];
+    scatter_f32(&mut held_max, &[0], &[5.0], Combine::AtomicMax);
+    assert!(held_max[0].is_nan());
+    let mut sent_min = [1.0];
+    scatter_f32(&mut sent_min, &[0], &[f32::NAN], Combine::AtomicMin);
+    assert!(sent_min[0].is_nan());
     // ordinary values behave as max_prop/min_prop.
     let mut c = [2.0];
     scatter_f32(&mut c, &[0, 0], &[5.0, 3.0], Combine::AtomicMax);
