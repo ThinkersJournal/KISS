@@ -281,6 +281,7 @@ pub fn read_full_document(doc: &[u8]) -> Result<(), FullDecline> {
         RecordDecline::Section { section, decline } => fd(section, decline.wire_tag()),
         RecordDecline::IdentityHeaderMismatch { .. } => fd("record", "identity-header-mismatch"),
         RecordDecline::AcceptPredicateMismatch { .. } => fd("record", "accept-predicate-mismatch"),
+        RecordDecline::DeterminismClassMismatch { .. } => fd("record", "determinism-class-mismatch"),
         RecordDecline::RevisionHashMismatch { .. } => fd("record", "revision-hash-mismatch"),
         RecordDecline::CostProvenanceMismatch { .. } => fd("record", "cost-provenance-mismatch"),
     })?;

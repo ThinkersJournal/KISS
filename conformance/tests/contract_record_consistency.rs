@@ -9,7 +9,7 @@
 //! one-field MUTATION that must decline, so a validator that declined everything, or nothing,
 //! fails.
 //!
-//! Clauses bound: KISS-CONTRACT-6.3-0009, 6.7-0002, 6.9-0003, 6.9-0006.
+//! Clauses bound: KISS-CONTRACT-6.3-0009, 6.7-0002, 6.7-0004, 6.9-0003, 6.9-0006.
 
 use kiss_conformance::contract::*;
 
@@ -21,6 +21,8 @@ struct Knobs {
     identity_revision_hash: &'static str,
     identity_accept_predicate: &'static str,
     capabilities_accept_predicate: &'static str,
+    guarantees_determinism_class: &'static str,
+    capabilities_determinism_class: &'static str,
     provenance_revision_hash: &'static str,
     guarantees_cost_provenance: &'static str,
     provenance_cost_provenance: &'static str,
@@ -34,6 +36,8 @@ impl Default for Knobs {
             identity_revision_hash: "abc",
             identity_accept_predicate: "sk8|ew2|f32",
             capabilities_accept_predicate: "sk8|ew2|f32",
+            guarantees_determinism_class: "exact-byte",
+            capabilities_determinism_class: "exact-byte",
             provenance_revision_hash: "abc",
             guarantees_cost_provenance: "measured",
             provenance_cost_provenance: "measured",
@@ -78,8 +82,16 @@ fn doc(k: &Knobs) -> Vec<u8> {
         assert_eq!(hit, 1, "exactly one `{key}` line in the block");
         out.into_bytes()
     };
-    let capabilities = swap(appendix_c_capabilities_block(), "accept_predicate", k.capabilities_accept_predicate);
-    let guarantees = swap(appendix_c_guarantees_block(), "cost_provenance", k.guarantees_cost_provenance);
+    let capabilities = swap(
+        swap(appendix_c_capabilities_block(), "accept_predicate", k.capabilities_accept_predicate),
+        "determinism_class",
+        k.capabilities_determinism_class,
+    );
+    let guarantees = swap(
+        swap(appendix_c_guarantees_block(), "cost_provenance", k.guarantees_cost_provenance),
+        "determinism_class",
+        k.guarantees_determinism_class,
+    );
     let provenance = swap(
         swap(appendix_c_provenance_block(), "revision_hash", k.provenance_revision_hash),
         "cost_provenance",
@@ -192,6 +204,49 @@ fn test_contract_provenance_revision_matches_identity() {
         ..Knobs::default()
     });
     assert_eq!(check_record_consistency(&both), Ok(()));
+}
+
+/// KISS-CONTRACT-6.7-0004 — the Capabilities `determinism_class` is one of the three canonical
+/// tokens, spelled verbatim, and equals the Guarantees one.
+/// TEETH: every canonical token is consistent when both sides carry it; every unequal pair
+/// declines; a re-spelled token declines even when both sides agree on it.
+// Backs[stated]: KISS-CONTRACT-6.7-0004
+#[test]
+fn test_contract_capabilities_determinism_from_ops() {
+    let tokens = ["exact-byte", "ULP/tolerance", "order-invariant/nondeterministic"];
+    for guarantees in tokens {
+        for capabilities in tokens {
+            let d = doc(&Knobs {
+                guarantees_determinism_class: guarantees,
+                capabilities_determinism_class: capabilities,
+                ..Knobs::default()
+            });
+            let expected = if guarantees == capabilities {
+                Ok(())
+            } else {
+                Err(RecordDecline::DeterminismClassMismatch {
+                    guarantees: guarantees.into(),
+                    capabilities: capabilities.into(),
+                })
+            };
+            assert_eq!(check_record_consistency(&d), expected, "KISS-CONTRACT-6.7-0004");
+        }
+    }
+    for forked in ["exact_byte", "ulp-tolerance", "nondeterministic", "Exact-Byte"] {
+        let d = doc(&Knobs {
+            guarantees_determinism_class: forked,
+            capabilities_determinism_class: forked,
+            ..Knobs::default()
+        });
+        assert_eq!(
+            check_record_consistency(&d),
+            Err(RecordDecline::Section {
+                section: "capabilities",
+                decline: SectionDecline::BadFieldValue { field: "determinism_class", got: forked.into() },
+            }),
+            "KISS-CONTRACT-6.7-0004: a parallel spelling is declined"
+        );
+    }
 }
 
 /// KISS-CONTRACT-6.9-0006 — the Provenance `cost_provenance` MUST equal the Guarantees

@@ -3,8 +3,16 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
-## 0.31.2 — five withdrawn credits repaid with behavioural tests (#458)
+## 0.32.0 — six withdrawn credits repaid with behavioural tests (#458)
 
+### Breaking
+
+- New public variant `RecordDecline::DeterminismClassMismatch`: `check_record_consistency` now declines a record whose Capabilities and Guarantees `determinism_class` differ, as KISS-CONTRACT-6.7-0004 already required.
+- `parse_capabilities_block` now declines a `determinism_class` outside the three canonical tokens (`BadFieldValue`).
+
+### Other
+
+- `test_contract_capabilities_determinism_from_ops` now tests KISS-CONTRACT-6.7-0004 against the reader; harness coverage 548 -> 549.
 - New `tests/contract_section_behaviour.rs`: KISS-CONTRACT-6.3-0001, -6.4-0001, -6.6-0001, -6.8-0006 and -6.8-0007 are tested against the reference reader and writer; harness coverage 543 -> 548. No spec or byte change.
 - The reference reader `parse_guarantees_block` now declines a `cost_provenance` other than `declared` or `measured` (`BadFieldValue`), as KISS-CONTRACT-6.8-0006 already required; it accepted any value before.
 

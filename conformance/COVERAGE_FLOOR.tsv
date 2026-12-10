@@ -624,8 +624,8 @@
 # board 476 stage 2 (Contract v5, Announce cooperative_launch): harness 563 -> 565; KISS-CONTRACT-6.6-0004 and 6.6-0008 retired with their tests (-2); KISS-CONTRACT-6.5-0020, 6.7-0007, 6.8-0014 (tests/contract_boundary_fields.rs) and KISS-ANNOUNCE-6.6-0012 (tests/announce_device_query.rs) added (+4). lint 44, untested 381, proven 25 unchanged. TOOL-DERIVED: `--ratchet` reported 565.
 # Bind-time decline vectors (R1.22): harness 573 -> 574, KISS-CONFORM-6.7-0006 (tests/conform_bind_vectors.rs). TOOL-DERIVED: `--ratchet --base-ref origin/main`. lint and untested unmoved.
 # De-crediting under #458 (pm-kernels 2026-12-10): harness 578 -> 543, untested 381 -> 416. 35 clauses whose only test observes spec text, each read one by one, are now `decredited` with a `document:` note; ids in UNBACKED.tsv and docs/audit-458-document-bound-credits.md. lint and proven unmoved.
-# Repaying #458: harness 543 -> 548, untested 416 -> 411. KISS-CONTRACT-6.3-0001, 6.4-0001, 6.6-0001, 6.8-0006 and 6.8-0007 now run the reference reader (tests/contract_section_behaviour.rs). TOOL-DERIVED: `--ratchet --base-ref origin/main`. lint and proven unmoved.
-harness	548
+# Repaying #458: harness 543 -> 549, untested 416 -> 410. KISS-CONTRACT-6.7-0004 runs the record check (tests/contract_record_consistency.rs). KISS-CONTRACT-6.3-0001, 6.4-0001, 6.6-0001, 6.8-0006 and 6.8-0007 now run the reference reader (tests/contract_section_behaviour.rs). TOOL-DERIVED: `--ratchet --base-ref origin/main`. lint and proven unmoved.
+harness	549
 lint	44
-untested	411
+untested	410
 proven	25
