@@ -1,0 +1,18 @@
+{
+  "schema": "kiss-bind-vectors-v1.json",
+  "generated_from": "conformance/src/bind_vectors.rs::emit_bind_vectors_json",
+  "clause": "KISS-CONFORM-6.7-0006",
+  "cases": [
+    {"name": "bound_n1", "expr": "ceil_div(n, 4) * 4", "environment": {"rank": 2, "n": 1, "extents": [[3, 4]], "strides": [[4, 1]], "idx_extents": [], "off": [0], "ws_bytes": null, "param": []}, "expect": "ok", "value": 4},
+    {"name": "bound_n12", "expr": "ceil_div(n, 4) * 4", "environment": {"rank": 2, "n": 12, "extents": [[3, 4]], "strides": [[4, 1]], "idx_extents": [], "off": [0], "ws_bytes": null, "param": []}, "expect": "ok", "value": 12},
+    {"name": "bound_n4096", "expr": "ceil_div(n, 4) * 4", "environment": {"rank": 2, "n": 4096, "extents": [[3, 4]], "strides": [[4, 1]], "idx_extents": [], "off": [0], "ws_bytes": null, "param": []}, "expect": "ok", "value": 4096},
+    {"name": "unbound_symbol", "expr": "n + ws_bytes", "environment": {"rank": 2, "n": 12, "extents": [[3, 4]], "strides": [[4, 1]], "idx_extents": [], "off": [0], "ws_bytes": null, "param": []}, "expect": "unbound_symbol", "value": null},
+    {"name": "negative_extent", "expr": "n - 6", "environment": {"rank": 2, "n": 5, "extents": [[3, 4]], "strides": [[4, 1]], "idx_extents": [], "off": [0], "ws_bytes": null, "param": []}, "expect": "extent_out_of_range", "value": null},
+    {"name": "product_overflow", "expr": "9223372036854775807 * n", "environment": {"rank": 2, "n": 2, "extents": [[3, 4]], "strides": [[4, 1]], "idx_extents": [], "off": [0], "ws_bytes": null, "param": []}, "expect": "affine_overflow", "value": null},
+    {"name": "min_over_minus_one", "expr": "(0 - 9223372036854775807 - 1) / (0 - 1)", "environment": {"rank": 2, "n": 2, "extents": [[3, 4]], "strides": [[4, 1]], "idx_extents": [], "off": [0], "ws_bytes": null, "param": []}, "expect": "affine_overflow", "value": null},
+    {"name": "overflow_before_unbound", "expr": "(9223372036854775807 + n) + ws_bytes", "environment": {"rank": 2, "n": 2, "extents": [[3, 4]], "strides": [[4, 1]], "idx_extents": [], "off": [0], "ws_bytes": null, "param": []}, "expect": "affine_overflow", "value": null},
+    {"name": "unbound_before_overflow", "expr": "ws_bytes + (9223372036854775807 + n)", "environment": {"rank": 2, "n": 2, "extents": [[3, 4]], "strides": [[4, 1]], "idx_extents": [], "off": [0], "ws_bytes": null, "param": []}, "expect": "unbound_symbol", "value": null},
+    {"name": "bound_zero_divisor", "expr": "8 / (n - 5)", "environment": {"rank": 2, "n": 5, "extents": [[3, 4]], "strides": [[4, 1]], "idx_extents": [], "off": [0], "ws_bytes": null, "param": []}, "expect": "division_by_zero", "value": null},
+    {"name": "bound_negative_ceil_divisor", "expr": "ceil_div(8, n - 7)", "environment": {"rank": 2, "n": 5, "extents": [[3, 4]], "strides": [[4, 1]], "idx_extents": [], "off": [0], "ws_bytes": null, "param": []}, "expect": "ceil_div_divisor", "value": null}
+  ]
+}

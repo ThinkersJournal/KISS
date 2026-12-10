@@ -102,6 +102,7 @@ pub mod harness;
 pub mod dispatch;
 pub mod dispatch_expr;
 pub mod bind;
+pub mod bind_vectors;
 pub mod expressibility;
 pub mod grammar;
 pub mod opattrs_schema;

@@ -1748,7 +1748,7 @@ shared naming convention spelled identically in both foundational vocabularies.
 | `f8e6m2` | 8 | float | 8-bit MX-family scale spelling; **reserved** (recognized on parse; no op assigns it computation semantics at this schema version); no encoding is pinned (**owned normatively by §6.1-0013**; restated here informatively) |
 | `i4` | 4 | int | signed 4-bit, range [−8,+7]; packed pair per byte, low nibble = even logical index, sign-extended on read (**storage packing owned normatively by the data-vocabulary sub-standard §6.1-0008/0009**; restated here informatively) |
 | `u4` | 4 | uint | unsigned 4-bit, range [0,15]; packed pair per byte, low nibble = even index, zero-extended on read (**storage packing owned normatively by the data-vocabulary sub-standard §6.1-0008/0009**; restated here informatively) |
-| `b1` | 1 | uint | 1-bit binary-GEMM operand; storage packing (8 bits/byte, LSB = lowest logical index) **owned normatively by the data-vocabulary sub-standard §6.1-0008/0009** and restated here informatively; the **xor+popcount accumulation to raw `s32` output** is the Ops-owned computation semantics |
+| `b1` | 1 | uint | 1-bit binary-GEMM operand; storage packing (8 bits/byte, LSB = lowest logical index) **owned normatively by the data-vocabulary sub-standard §6.1-0008/0009** and restated here informatively; the **xor+popcount accumulation to raw `i32` output** is the Ops-owned computation semantics |
 | `c64` | 64 | complex | interleaved (re,im) pair of `f32`; storage container, complex arithmetic via the §6.18 op family |
 | `c128` | 128 | complex | interleaved (re,im) pair of `f64`; storage container, complex arithmetic via the §6.18 op family |
 | `f4e2m1` | 4 | float | OCP Microscaling (MX) **element** FP4 (1 sign, 2 exp, 1 mantissa), bias 1; **no infinity, no NaN**; max finite ±6; packed pair per byte, low nibble = even logical index (**format and packing owned normatively by KISS-Classify §6.1-0014**, restated here informatively); conversion into it rounds half to even and saturates to max-finite (OCP MX v1.0 section 5.3.3); a storage/operand dtype, never an accumulator (KISS-Classify §6.1-0016) |
@@ -1795,7 +1795,7 @@ shared naming convention spelled identically in both foundational vocabularies.
   data-vocabulary sub-standard (its §6.1-0008/0009)**, which is the single normative home
   for sub-byte packing; KISS-Ops restates them only so this document is self-contained and
   MUST NOT be read as a second normative pinning of the packing facts. The Ops-owned
-  normative fact in this clause is the `b1` **xor+popcount accumulation to a raw `s32`**
+  normative fact in this clause is the `b1` **xor+popcount accumulation to a raw `i32`**
   binary-GEMM computation semantics (a computation fact, not storage packing). *Test:*
   `test_ops_integer_dtype_tokens`.
 - **KISS-OPS-6.16-0007** — The interleaved (re,im) **storage layout** of `c64`/`c128` —
@@ -3598,7 +3598,7 @@ These are recorded for the KISS-Ops / data-vocabulary RFC and do not bind confor
    informatively because it is adjacent to the `popcount`/binary-GEMM semantics, but
    §6.16-0006 now defers **normative** ownership of the sub-byte storage packing to the
    sibling data-vocabulary sub-standard (§6.1-0008/0009), keeping only the `b1`
-   xor+popcount→raw-`s32` accumulation as the Ops-owned computation fact. This resolves the
+   xor+popcount→raw-`i32` accumulation as the Ops-owned computation fact. This resolves the
    earlier dual-pinning so exactly one standard carries the normative packing clause;
    whether the two spellings should be kept byte-identical (shared anchor) remains an RFC
    item, but the ownership boundary is no longer ambiguous.
