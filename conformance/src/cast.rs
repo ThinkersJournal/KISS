@@ -30,13 +30,13 @@ pub const NAN_INTO_NO_NAN_DESTINATION: f32 = 0.0;
 pub fn is_float_dtype(d: &str) -> bool {
     matches!(
         d,
-        "f16" | "bf16" | "f32" | "f64" | "f8e4m3fn" | "f8e4m3fnuz" | "f8e5m2" | "f8e5m2fnuz" | "f8e8m0" | "f8e6m2" | "f4e2m1" | "f6e2m3" | "f6e3m2" | "f8e4m3b15"
+        "f16" | "bf16" | "f32" | "f64" | "f8e4m3fn" | "f8e4m3fnuz" | "f8e5m2" | "f8e5m2fnuz" | "f8e8m0" | "f8e6m2" | "f4e2m1" | "f6e2m3" | "f6e3m2" | "f8e4m3b15" | "f128" | "f8e3m4" | "f8ue4m3"
     )
 }
 
 /// Whether a §6.1 dtype token is an integer type (signed or unsigned, any width).
 pub fn is_integer_dtype(d: &str) -> bool {
-    matches!(d, "i4" | "u4" | "i8" | "i16" | "i32" | "i64" | "u8" | "u16" | "u32" | "u64")
+    matches!(d, "i4" | "u4" | "i8" | "i16" | "i32" | "i64" | "u8" | "u16" | "u32" | "u64" | "i128" | "u128" | "i256" | "u256")
 }
 
 /// Whether `rounding`/`saturation` are legal for destination `dst` (and source `src`), per §6.21.
