@@ -90,9 +90,10 @@ fn test_synth_artifact_format_tag_abi_model() {
     assert_eq!(cells[0].trim_matches('`'), "pointer-abi", "the PTX row binds the Interface list as typed pointers and scalars");
 }
 
+// harness-internal: document lint of KISS-SYNTH-6.4-0001h; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-SYNTH-6.4-0001h: a registered row states how `entry_point` resolves inside its artifact.
 #[test]
-fn test_synth_entry_point_resolves_in_artifact() {
+fn doc_lint_synth_entry_point_resolves_in_artifact() {
     // Clause: KISS-SYNTH-6.4-0001h.
     let cells = resolution_cells();
     assert_eq!(cells.len(), spec_rows().len(), "one resolution cell per registered row");

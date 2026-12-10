@@ -19,8 +19,9 @@ fn clause_0012(spec: &str) -> &str {
     &spec[start..end]
 }
 
+// harness-internal: document lint of KISS-OPS-6.13-0012; observes spec text only, so its credit is withdrawn (decredited, #458)
 #[test]
-fn test_ops_matmul_addend_input() {
+fn doc_lint_ops_matmul_addend_input() {
     let spec = ops_md();
     let c = clause_0012(&spec);
     for needle in ["`input(2)`", "`[M,N]`", "ordinary", "no role hint", "contraction field", "unchanged", "`alpha`", "`beta`", "board 521"] {

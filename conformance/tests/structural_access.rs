@@ -18,7 +18,7 @@ fn bits_eq(a: f32, b: f32) -> bool {
 
 // ---- reduce: monoid identities + empty-reduction (KISS-OPS §6.11-0002) -------
 
-// Backs[enforced]: KISS-OPS-6.11-0002
+// Backs[enforced]: KISS-OPS-6.11-0002 [float-identities, empty-axis-identity]
 #[test]
 fn reduce_empty_axis_yields_monoid_identity() {
     // §6.11-0002: "a reduction over an empty axis MUST yield the monoid identity."
@@ -39,13 +39,24 @@ fn reduce_ordinary_values() {
     assert_eq!(reduce_f32(&xs, Monoid::Min), 1.0);
 }
 
-// Backs[enforced]: KISS-OPS-6.11-0002
+// Backs[enforced]: KISS-OPS-6.11-0002 [nan-propagating]
 #[test]
 fn reduce_maxmin_are_nan_propagating() {
     // §6.11-0002: max/min monoids MUST be NaN-propagating (not IEEE maxNum).
     let xs = [3.0, f32::NAN, 1.0];
     assert!(reduce_f32(&xs, Monoid::Max).is_nan());
     assert!(reduce_f32(&xs, Monoid::Min).is_nan());
+}
+
+// Backs[enforced]: KISS-OPS-6.11-0002 [int-identities]
+#[test]
+fn reduce_integer_identities() {
+    let all = [Monoid::Sum, Monoid::Prod, Monoid::Max, Monoid::Min];
+    assert_eq!(all.map(|m| reduce_i32(&[], m)), [0, 1, i32::MIN, i32::MAX]);
+    assert_eq!(all.map(|m| reduce_u32(&[], m)), [0, 1, 0, u32::MAX]);
+    // the identity changes no non-empty fold, at the extremes included
+    assert_eq!(all.map(|m| reduce_i32(&[i32::MIN], m)), [i32::MIN; 4]);
+    assert_eq!(all.map(|m| reduce_u32(&[u32::MAX], m)), [u32::MAX; 4]);
 }
 
 // Backs[enforced]: KISS-OPS-6.2-0004
@@ -223,6 +234,23 @@ fn scatter_deterministic_combines_are_exact_byte() {
     assert_eq!(Combine::Assign.class_f32(), DeterminismClass::ExactByte);
     assert_eq!(Combine::AtomicMax.class_f32(), DeterminismClass::ExactByte);
     assert_eq!(Combine::AtomicMin.class_f32(), DeterminismClass::ExactByte);
+}
+
+// Backs[enforced]: KISS-OPS-6.11-0006 — integer atomic-add is deterministic: every visit order gives the same bytes
+// Backs[enforced]: KISS-OPS-6.11-0006 [int-add-deterministic]
+#[test]
+fn scatter_int_atomic_add_is_deterministic() {
+    assert_eq!(Combine::AtomicAdd.class_int(), DeterminismClass::ExactByte);
+    // The addends overflow i32 part-way through some orders and not others; wrapping
+    // addition still lands on one value. A saturating add would not.
+    let orders = [[i32::MAX, 1, -5], [1, -5, i32::MAX], [-5, i32::MAX, 1], [i32::MAX, -5, 1]];
+    for src in orders {
+        let mut dest = [0i32, 7];
+        scatter_i32(&mut dest, &[0, 0, 0], &src, Combine::AtomicAdd);
+        assert_eq!(dest, [i32::MAX - 4, 7], "{src:?}");
+    }
+    let saturated = orders.map(|s| s.iter().fold(0i32, |a, &x| a.saturating_add(x)));
+    assert!(saturated.iter().any(|&v| v != saturated[0]), "control: these addends are order-sensitive under saturation");
 }
 
 // ---- the ONE nondeterministic op: fp scatter atomic-add (§6.11-0006) ---------

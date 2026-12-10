@@ -459,7 +459,8 @@ fn test_emit_driver_spells_index_arithmetic() {
     );
 }
 
-/// Enforces: KISS-EMIT-6.3-0004 — the strictly-universal infix operator spellings (`+ - * /`) are
+// harness-internal: document lint of KISS-EMIT-6.3-0004; observes spec text only, so its credit is withdrawn (decredited, #458)
+/// KISS-EMIT-6.3-0004 — the strictly-universal infix operator spellings (`+ - * /`) are
 /// the ONE driver-side decision that DOES render a target-language surface; the placement
 /// is driver-may-spell only AFTER the §6.5 audit proves it universal, and defaults to
 /// emitter-must-supply absent that proof. Teeth: independently compute the surface-bearing
@@ -469,7 +470,7 @@ fn test_emit_driver_spells_index_arithmetic() {
 /// the operator unconditionally driver-side, or reclassifying it no-surface, in either
 /// statement fails.
 #[test]
-fn test_emit_infix_operators_gated_on_audit() {
+fn doc_lint_emit_infix_operators_gated_on_audit() {
     let emit = read_spec("emit.md");
     let block = clause_block(&emit, "KISS-EMIT-6.3-0004");
     let b = nbody(block).to_lowercase();
@@ -508,7 +509,12 @@ fn test_emit_infix_operators_gated_on_audit() {
         "§6.3-0004: the clause does not quantify the audit over (operator, dtype) pairs"
     );
 
-    let row = *a2_trace(&emit)
+    assert_a2_row_gates_infix_operator(&emit);
+}
+
+/// The Appendix-A.2 row must agree with the §6.3-0004 clause on all four properties.
+fn assert_a2_row_gates_infix_operator(emit: &str) {
+    let row = *a2_trace(emit)
         .get("6.3-0004")
         .expect("Appendix-A.2 trace has no row citing §6.3-0004");
     assert_eq!(
@@ -608,7 +614,8 @@ fn test_emit_transcendental_spelling_emitter_supplied() {
     );
 }
 
-/// Enforces: KISS-EMIT-6.4-0004 — target-specific type spelling (`f16`, `bf16`, `e4m3fn`, `e5m2`,
+// harness-internal: document lint of KISS-EMIT-6.4-0004; observes spec text only, so its credit is withdrawn (decredited, #458)
+/// KISS-EMIT-6.4-0004 — target-specific type spelling (`f16`, `bf16`, `e4m3fn`, `e5m2`,
 /// `c32`, `c64`) MUST be an emitter-must-supply decision. Teeth: the normative clause's
 /// bucket must AGREE with the Appendix-A.2 'f32 type surface spelling' row (emitter-must-
 /// supply / surface), AND every dtype the clause enumerates must be a REAL KISS-Ops §6.16
@@ -616,7 +623,7 @@ fn test_emit_transcendental_spelling_emitter_supplied() {
 /// A phantom/renamed dtype no longer in the Ops registry, or a bucket drift from the A.2
 /// placement, fails.
 #[test]
-fn test_emit_type_spelling_emitter_supplied() {
+fn doc_lint_emit_type_spelling_emitter_supplied() {
     let emit = read_spec("emit.md");
     let ops = read_spec("ops.md");
     let block = clause_block(&emit, "KISS-EMIT-6.4-0004");

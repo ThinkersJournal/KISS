@@ -3,6 +3,12 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.31.1 — document-only test credits withdrawn (#458); more per-conjunct rows (#400)
+
+- New informative `docs/audit-458-document-bound-credits.md`: 58 of 578 test-backed clauses were `document:`, 35 of them binding an implementation.
+- Those 35 are now `decredited` (note prefixed `document:`) and their tests renamed `doc_lint_*`: harness coverage 578 -> 543. A coverage correction, not a change to any obligation; no spec or byte change.
+- `CONJUNCTS.tsv` lists KISS-OPS-6.11-0002, -6.21-0003 and -6.21-0004; new `structural::{scatter_i32, reduce_i32, reduce_u32}` and `Combine::class_int`.
+
 ## 0.31.0 — a closed set of op-evaluation decline codes (R1.20)
 
 ### Breaking

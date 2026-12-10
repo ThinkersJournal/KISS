@@ -323,6 +323,7 @@ fn node_record_fields(consume: &str) -> BTreeSet<String> {
 // §6.1 — the input structure graph
 // ---------------------------------------------------------------------------
 
+// harness-internal: document lint of KISS-CONSUME-6.1-0004; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-CONSUME-6.1-0004 — the conformance input a lifter consumes is the syntax-free
 /// input structure graph, whose node record has exactly three fields: an operation-kind
 /// field, a canonically-ordered operand-edge list, and an opaque attribute blob; golden
@@ -335,7 +336,7 @@ fn node_record_fields(consume: &str) -> BTreeSet<String> {
 /// anchor via `section_refs`. MODERATE CONFIDENCE: the 3-set is a prose-list split, not a
 /// `{…}` literal — harden the split if the clause is reworded.
 #[test]
-fn test_consume_input_structure_graph() {
+fn doc_lint_consume_input_structure_graph() {
     let consume = read_spec("consume.md");
     let block = clause_block(&consume, "KISS-CONSUME-6.1-0004");
 
@@ -366,6 +367,7 @@ fn test_consume_input_structure_graph() {
 // §6.3 — the residue-entry schema
 // ---------------------------------------------------------------------------
 
+// harness-internal: document lint of KISS-CONSUME-6.3-0008; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-CONSUME-6.3-0008 — each `lift_residue` entry is the FIXED TRIPLE {region identifier,
 /// category token, determining op-set version} with a byte-exact canonical little-endian
 /// serialization; the region identifier is one residue region per maximal connected
@@ -377,7 +379,7 @@ fn test_consume_input_structure_graph() {
 /// `section_refs` — severing a sub-field authority or the connected-component definition
 /// fails.
 #[test]
-fn test_consume_residue_entry_schema() {
+fn doc_lint_consume_residue_entry_schema() {
     let consume = read_spec("consume.md");
     let block = clause_block(&consume, "KISS-CONSUME-6.3-0008");
 
@@ -408,6 +410,7 @@ fn test_consume_residue_entry_schema() {
 // §6.4 — the refusal taxonomy: per-step structure + partition binding
 // ---------------------------------------------------------------------------
 
+// harness-internal: document lint of KISS-CONSUME-6.4-0003; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-CONSUME-6.4-0003 — Step 1, not-a-kernel, whole-input: the input has zero operation
 /// nodes, decided from the input alone before any op-class question. Teeth: triangulate
 /// three independent spec locations that must agree — the ordered `Step N` headings (read
@@ -417,7 +420,7 @@ fn test_consume_residue_entry_schema() {
 /// residue tag, to per-region phase, or off step 1 breaks the intersection and fails.
 /// Distinct teeth from the 6.4-0002 ordered-sequence check and the 6.4-0008 partition check.
 #[test]
-fn test_consume_refusal_not_a_kernel() {
+fn doc_lint_consume_refusal_not_a_kernel() {
     let consume = read_spec("consume.md");
     let steps = step_headings(&consume);
     assert_eq!(
@@ -437,6 +440,7 @@ fn test_consume_refusal_not_a_kernel() {
     );
 }
 
+// harness-internal: document lint of KISS-CONSUME-6.4-0004; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-CONSUME-6.4-0004 — Step 2, wrong-op-class, whole-input: the input is op-bearing and
 /// a request cell is supplied, but the lifted root op's KISS-Ops op-family is incompatible
 /// with the request cell's Classify op-category per the KISS-Contract Identity consistency
@@ -448,7 +452,7 @@ fn test_consume_refusal_not_a_kernel() {
 /// may appear in the clause body — catching a re-fork of the table the clause forbids
 /// restating.
 #[test]
-fn test_consume_refusal_wrong_op_class() {
+fn doc_lint_consume_refusal_wrong_op_class() {
     let consume = read_spec("consume.md");
     let block = clause_block(&consume, "KISS-CONSUME-6.4-0004");
 
@@ -479,6 +483,7 @@ fn test_consume_refusal_wrong_op_class() {
     );
 }
 
+// harness-internal: document lint of KISS-CONSUME-6.4-0005; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-CONSUME-6.4-0005 — Step 3, unrecognized-but-expressible, per-region: an un-lifted
 /// residue region the expressibility oracle judges expressible — its region signature IS a
 /// member of the enumerated KISS-Ops-decomposable set — though this lifter emitted no node.
@@ -488,7 +493,7 @@ fn test_consume_refusal_wrong_op_class() {
 /// POSITIVE oracle membership (`member of`, not negated). A drift promoting it to a
 /// whole-input decline, or flipping its membership polarity, fails.
 #[test]
-fn test_consume_refusal_unrecognized_but_expressible() {
+fn doc_lint_consume_refusal_unrecognized_but_expressible() {
     let consume = read_spec("consume.md");
     let tok = "unrecognized-but-expressible";
 
@@ -523,6 +528,7 @@ fn test_consume_refusal_unrecognized_but_expressible() {
     );
 }
 
+// harness-internal: document lint of KISS-CONSUME-6.4-0006; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-CONSUME-6.4-0006 — Step 4, inexpressible-residue, per-region: the truly un-liftable
 /// remainder — a region signature the SAME oracle judges NOT a member of the decomposable
 /// set at the current op set. Teeth: it must be at (step 4, per-region) per the step
@@ -533,7 +539,7 @@ fn test_consume_refusal_unrecognized_but_expressible() {
 /// them key on two different discriminators (no longer a single decidable membership test)
 /// fails.
 #[test]
-fn test_consume_refusal_inexpressible_residue() {
+fn doc_lint_consume_refusal_inexpressible_residue() {
     let consume = read_spec("consume.md");
     let tok = "inexpressible-residue";
 
@@ -616,6 +622,7 @@ fn test_consume_taxonomy_doc_lint_four_categories() {
 // §8.1 — two version axes
 // ---------------------------------------------------------------------------
 
+// harness-internal: document lint of KISS-CONSUME-8.1-0001; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-CONSUME-8.1-0001 — a recognition-coverage broadening (lifting an idiom previously
 /// left as residue) MUST bump ONLY the published-crate semver and MUST NOT bump the schema
 /// version; a change to the category set/spellings, residue schema, input-structure-graph
@@ -627,7 +634,7 @@ fn test_consume_taxonomy_doc_lint_four_categories() {
 /// promoted §6.2 lift-coverage onto the schema-version surface, or dropped the residue
 /// schema / taxonomy from it, breaks the partition and fails.
 #[test]
-fn test_consume_version_bump_rule() {
+fn doc_lint_consume_version_bump_rule() {
     let consume = read_spec("consume.md");
     let surface = schema_version_surface(&consume);
     assert_eq!(
@@ -648,6 +655,7 @@ fn test_consume_version_bump_rule() {
     );
 }
 
+// harness-internal: document lint of KISS-CONSUME-8.1-0002; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-CONSUME-8.1-0002 — the unrecognized-but-expressible ↔ inexpressible-residue boundary
 /// is op-set-version-relative; a recorded residue determination MUST be interpreted against
 /// the op-set version it recorded (§6.3-0005) and MUST NOT be treated as valid under a
@@ -657,7 +665,7 @@ fn test_consume_version_bump_rule() {
 /// must back-reference §6.3 (the recorded determining op-set version that pins the
 /// determination) — severing the version-relativity from the recorded-version field fails.
 #[test]
-fn test_consume_residue_opset_relative() {
+fn doc_lint_consume_residue_opset_relative() {
     let consume = read_spec("consume.md");
     let block = clause_block(&consume, "KISS-CONSUME-8.1-0002");
     let body = &block[..block.find("*Test:*").unwrap_or(block.len())];

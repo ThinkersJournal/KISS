@@ -292,6 +292,12 @@ impl Combine {
             Combine::Assign | Combine::AtomicMax | Combine::AtomicMin => DeterminismClass::ExactByte,
         }
     }
+
+    /// The class of this combine over an integer dtype (§6.11-0006): all four are
+    /// deterministic, `AtomicAdd` included, because wrapping addition is associative.
+    pub fn class_int(self) -> DeterminismClass {
+        DeterminismClass::ExactByte
+    }
 }
 
 /// `scatter` — substitute each runtime integer `indices[k]` for one output-axis
@@ -331,6 +337,46 @@ pub fn scatter_f32(dest: &mut [f32], indices: &[i64], src: &[f32], combine: Comb
             Combine::AtomicMax => max_prop(dest[i], s),
             Combine::AtomicMin => min_prop(dest[i], s),
         };
+    }
+}
+
+/// Integer `scatter` over `i32` (KISS-Ops §6.11-0005/-0006): the same index, tie-break and
+/// out-of-bounds rules as [`scatter_f32`]. `AtomicAdd` wraps in two's complement (§6.4-0001),
+/// which is associative, so every visit order gives the same bytes.
+pub fn scatter_i32(dest: &mut [i32], indices: &[i64], src: &[i32], combine: Combine) {
+    assert_eq!(indices.len(), src.len(), "scatter: indices and src must be equal length");
+    for (&idx, &s) in indices.iter().zip(src) {
+        let Some(d) = usize::try_from(idx).ok().and_then(|i| dest.get_mut(i)) else {
+            continue; // §6.11-0005: OOB writes are skipped.
+        };
+        *d = match combine {
+            Combine::Assign => s,
+            Combine::AtomicAdd => d.wrapping_add(s),
+            Combine::AtomicMax => (*d).max(s),
+            Combine::AtomicMin => (*d).min(s),
+        };
+    }
+}
+
+/// `reduce` over `i32` with the signed-integer identities of KISS-Ops §6.11-0002
+/// (`sum 0`, `prod 1`, `max INT_MIN`, `min INT_MAX`); `sum`/`prod` wrap (§6.4-0001).
+pub fn reduce_i32(xs: &[i32], monoid: Monoid) -> i32 {
+    match monoid {
+        Monoid::Sum => xs.iter().fold(0, |a, &x| a.wrapping_add(x)),
+        Monoid::Prod => xs.iter().fold(1, |a, &x| a.wrapping_mul(x)),
+        Monoid::Max => xs.iter().fold(i32::MIN, |a, &x| a.max(x)),
+        Monoid::Min => xs.iter().fold(i32::MAX, |a, &x| a.min(x)),
+    }
+}
+
+/// `reduce` over `u32` with the unsigned-integer identities of KISS-Ops §6.11-0002
+/// (`sum 0`, `prod 1`, `max 0`, `min` the unsigned maximum).
+pub fn reduce_u32(xs: &[u32], monoid: Monoid) -> u32 {
+    match monoid {
+        Monoid::Sum => xs.iter().fold(0, |a, &x| a.wrapping_add(x)),
+        Monoid::Prod => xs.iter().fold(1, |a, &x| a.wrapping_mul(x)),
+        Monoid::Max => xs.iter().fold(0, |a, &x| a.max(x)),
+        Monoid::Min => xs.iter().fold(u32::MAX, |a, &x| a.min(x)),
     }
 }
 

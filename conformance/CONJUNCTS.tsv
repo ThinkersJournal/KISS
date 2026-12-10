@@ -25,3 +25,18 @@ KISS-OPS-6.11-0006	fp-add-nondeterministic	Float scatter atomic-add is declared 
 KISS-OPS-6.11-0006	assign-minmax-deterministic	The assign, atomic-max and atomic-min combines are deterministic.
 KISS-OPS-6.11-0006	int-add-deterministic	Integer atomic-add is deterministic.
 KISS-OPS-6.11-0006	assign-highest-index	assign: the highest source index wins a same-destination tie.
+KISS-OPS-6.11-0002	float-identities	Float identities: sum +0.0, prod 1, max -inf, min +inf.
+KISS-OPS-6.11-0002	int-identities	Integer identities: sum 0, prod 1, max the dtype minimum, min the dtype maximum.
+KISS-OPS-6.11-0002	nan-propagating	The max and min monoids propagate NaN.
+KISS-OPS-6.11-0002	empty-axis-identity	A reduction over an empty axis yields the identity.
+KISS-OPS-6.21-0003	float-clamp	clamp: a float destination takes the largest finite magnitude of the sign.
+KISS-OPS-6.21-0003	int-clamp	clamp: an integer destination takes the nearest bound.
+KISS-OPS-6.21-0003	float-none-direction	none: a float destination takes what the rounding direction gives.
+KISS-OPS-6.21-0003	int-none-wraps	none: an integer source wraps modulo 2^width.
+KISS-OPS-6.21-0003	pinned-dst-requires-clamp	A destination that pins saturation declines none.
+KISS-OPS-6.21-0003	nan-stays-nan	A NaN into a float with a NaN stays a NaN with its sign.
+KISS-OPS-6.21-0004	nan-no-nan-dst	A NaN into a destination with no NaN is +0.
+KISS-OPS-6.21-0004	nan-int-zero	A NaN into an integer is 0.
+KISS-OPS-6.21-0004	float-int-saturates	A float into an integer saturates; none is a typed decline.
+KISS-OPS-6.21-0004	ieee-overflow	Overflow into an IEEE float follows the direction or clamps.
+KISS-OPS-6.21-0004	directed-ieee-allowed	A non-nearest rounding into bf16 or f16 is allowed.

@@ -226,6 +226,7 @@ fn umbrella_edges(umbrella: &str) -> Vec<(String, String, String)> {
 // §6.0 — determinism / fidelity class
 // ---------------------------------------------------------------------------
 
+// harness-internal: document lint of KISS-CONSUME-6.0-0001; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-CONSUME-6.0-0001 — every structural obligation in §6–§8 is determinism-class
 /// EXACT-BYTE, evaluated with a byte-exact comparator and never a tolerance /
 /// order-invariant one; the numeric determinism enum is OWNED by KISS-Ops and imported,
@@ -234,7 +235,7 @@ fn umbrella_edges(umbrella: &str) -> Vec<(String, String, String)> {
 /// (a re-fork / rename / drop here fails the set equality), AND the clause must select
 /// exact-byte while forbidding the tolerance and order-invariant comparators.
 #[test]
-fn test_consume_determinism_class_exact_byte() {
+fn doc_lint_consume_determinism_class_exact_byte() {
     let consume = read_spec("consume.md");
     let block = clause_block(&consume, "KISS-CONSUME-6.0-0001");
     let ops = ops_determinism_enum();
@@ -308,6 +309,7 @@ fn test_consume_determinism_class_exact_byte() {
 // §6.3 — lift outcome and the residue contract
 // ---------------------------------------------------------------------------
 
+// harness-internal: document lint of KISS-CONSUME-6.3-0001; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-CONSUME-6.3-0001 — contract completeness MUST track the residue-empty vs.
 /// residue-non-empty distinction: empty residue ⇒ `semantics_kind = machine-checkable-IR`,
 /// non-empty residue ⇒ `semantics_kind = declared-op-tag` + recorded `lift_residue`, and
@@ -318,7 +320,7 @@ fn test_consume_determinism_class_exact_byte() {
 /// with machine-checkable-IR (swap guard), and the forbiddance sentence must be present.
 /// MEDIUM CONFIDENCE: prose-adjacency extraction, weaker than a clean `{…}` literal.
 #[test]
-fn test_consume_completeness_tracks_lift_fraction() {
+fn doc_lint_consume_completeness_tracks_lift_fraction() {
     let consume = read_spec("consume.md");
     let block = clause_block(&consume, "KISS-CONSUME-6.3-0001");
 
@@ -364,6 +366,7 @@ fn test_consume_completeness_tracks_lift_fraction() {
     );
 }
 
+// harness-internal: document lint of KISS-CONSUME-6.3-0004; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-CONSUME-6.3-0004 — each `lift_residue` entry MUST tag its region with exactly one
 /// category from the residue-bearing SUBSET `{unrecognized-but-expressible,
 /// inexpressible-residue}`; this two-token subset is the single authoritative definition,
@@ -373,7 +376,7 @@ fn test_consume_completeness_tracks_lift_fraction() {
 /// the two decline tokens, and the clause must name them as "typed declines, never
 /// residue tags".
 #[test]
-fn test_consume_residue_entry_tagged() {
+fn doc_lint_consume_residue_entry_tagged() {
     let consume = read_spec("consume.md");
     let raw = clause_block(&consume, "KISS-CONSUME-6.3-0004");
     let flat: String = raw.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -415,6 +418,7 @@ fn test_consume_residue_entry_tagged() {
 // §6.4 — the refusal taxonomy (MECE)
 // ---------------------------------------------------------------------------
 
+// harness-internal: document lint of KISS-CONSUME-6.4-0002; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-CONSUME-6.4-0002 — the four categories are MECE, applied in two ordered units:
 /// Phase A whole-input pre-check (steps 1–2), Phase B per-region (steps 3–4, first match
 /// wins). Teeth: the `Step N — <token> (<phase>)` headings of §6.4-0003..0006 must be
@@ -424,7 +428,7 @@ fn test_consume_residue_entry_tagged() {
 /// four-category set read by content (MECE completeness), and the clause body must state
 /// the MECE / Phase-A / Phase-B structure.
 #[test]
-fn test_consume_taxonomy_mece_ordered() {
+fn doc_lint_consume_taxonomy_mece_ordered() {
     let consume = read_spec("consume.md");
 
     let steps = step_headings(&consume);
@@ -458,6 +462,7 @@ fn test_consume_taxonomy_mece_ordered() {
     );
 }
 
+// harness-internal: document lint of KISS-CONSUME-6.4-0008; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-CONSUME-6.4-0008 — the taxonomy partitions into whole-input TYPED DECLINES
 /// (`not-a-kernel`, `wrong-op-class`) and residue TAGS (`unrecognized-but-expressible`,
 /// `inexpressible-residue`); the declines produce no contract (Phase A), the tags are
@@ -468,7 +473,7 @@ fn test_consume_taxonomy_mece_ordered() {
 /// categories — so a token crossing the partition fails — and the clause must bind
 /// declines to a typed decline / no-contract and tags to `lift_residue`.
 #[test]
-fn test_consume_decline_vs_residue_partition() {
+fn doc_lint_consume_decline_vs_residue_partition() {
     let consume = read_spec("consume.md");
     let bp = plain(clause_block(&consume, "KISS-CONSUME-6.4-0008"));
     let four = four_category_set(&consume);
@@ -523,6 +528,7 @@ fn test_consume_decline_vs_residue_partition() {
 // §6.6 — the emit/consume round-trip (two tiers)
 // ---------------------------------------------------------------------------
 
+// harness-internal: document lint of KISS-CONSUME-6.6-0004; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-CONSUME-6.6-0004 — which round-trip tier applies to an op MUST be selected by the
 /// imported KISS-Ops determinism/fidelity enum: an `exact-byte` op is tier-2 bit-identity
 /// (under the same-language on-device restriction), while `ULP/tolerance` and
@@ -532,7 +538,7 @@ fn test_consume_decline_vs_residue_partition() {
 /// identity, and the two non-exact classes must be tied to "declared comparator" +
 /// "MUST NOT be compared for bit identity". Distinct clause body from §6.0-0001.
 #[test]
-fn test_consume_roundtrip_tier_selected_by_determinism_enum() {
+fn doc_lint_consume_roundtrip_tier_selected_by_determinism_enum() {
     let consume = read_spec("consume.md");
     let block = clause_block(&consume, "KISS-CONSUME-6.6-0004");
     assert_eq!(
@@ -559,6 +565,7 @@ fn test_consume_roundtrip_tier_selected_by_determinism_enum() {
     );
 }
 
+// harness-internal: document lint of KISS-CONSUME-6.6-0005; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-CONSUME-6.6-0005 — KISS-Consume and KISS-Emit are DAG SIBLINGS with NO dependency
 /// edge in either direction; the round-trip is a join verified by KISS-Conform, not an
 /// edge. Teeth: the umbrella §2.2 edge table (parsed by content) must contain NO edge
@@ -566,7 +573,7 @@ fn test_consume_roundtrip_tier_selected_by_determinism_enum() {
 /// the negative check is not vacuous) — and the clause body must state the sibling / no
 /// dependency edge / join-verified-by-KISS-Conform invariant.
 #[test]
-fn test_consume_emit_are_siblings_no_edge() {
+fn doc_lint_consume_emit_are_siblings_no_edge() {
     let umbrella = read_spec("umbrella.md");
     let consume = read_spec("consume.md");
     let edges = umbrella_edges(&umbrella);
@@ -603,6 +610,7 @@ fn test_consume_emit_are_siblings_no_edge() {
 // §7.1 — mandatory core
 // ---------------------------------------------------------------------------
 
+// harness-internal: document lint of KISS-CONSUME-7.1-0001; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-CONSUME-7.1-0001 — the mandatory core is structure-based recognition (§6.1), the
 /// lift-into-the-op-DAG discipline (§6.2), the residue contract (§6.3), the four-category
 /// MECE taxonomy (§6.4), and typed-decline-never-panic (§6.5); the round-trip (§6.6) is
@@ -613,7 +621,7 @@ fn test_consume_emit_are_siblings_no_edge() {
 /// MEDIUM CONFIDENCE: references pillars by section number, so a pillar RENAME (vs a drop)
 /// is not caught.
 #[test]
-fn test_consume_mandatory_core() {
+fn doc_lint_consume_mandatory_core() {
     let consume = read_spec("consume.md");
     let block = clause_block(&consume, "KISS-CONSUME-7.1-0001");
 
@@ -655,6 +663,7 @@ fn test_consume_mandatory_core() {
 // §9.1 — claim format & prerequisite closure
 // ---------------------------------------------------------------------------
 
+// harness-internal: document lint of KISS-CONSUME-9.1-0001; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-CONSUME-9.1-0001 — a KISS-Consume claim MUST be prerequisite-closed over its
 /// incoming STRUCTURAL edges: it MUST also claim KISS-Classify, KISS-Ops, KISS-Contract,
 /// and MUST NOT be required to claim KISS-Emit (a sibling). Teeth: the STRUCTURAL edges
@@ -662,7 +671,7 @@ fn test_consume_mandatory_core() {
 /// {Classify, Ops, Contract} with NO Emit→Consume edge, and the clause body must name the
 /// same three prerequisites and state Emit is not required.
 #[test]
-fn test_consume_claim_prerequisite_closed() {
+fn doc_lint_consume_claim_prerequisite_closed() {
     let umbrella = read_spec("umbrella.md");
     let consume = read_spec("consume.md");
     let edges = umbrella_edges(&umbrella);

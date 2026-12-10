@@ -254,6 +254,7 @@ fn test_conform_every_clause_has_test() {
 
 // ---- KISS-CONFORM-6.1-0005 — coverage measured on normative clauses only ---
 
+// harness-internal: document lint of KISS-CONFORM-6.1-0005; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-CONFORM-6.1-0005 — coverage MUST be measured against normative clauses
 /// only (MUST / MUST NOT / SHALL); SHOULD / MAY governance clauses MUST be
 /// catalogued separately and MUST NOT be build-gating.
@@ -263,7 +264,7 @@ fn test_conform_every_clause_has_test() {
 /// SHOULD-bodied clause given a clause ID, which would silently become
 /// build-gating and inflate the denominator with a non-normative row.
 #[test]
-fn test_conform_coverage_normative_only() {
+fn doc_lint_conform_coverage_normative_only() {
     let defs = clause_definitions(&repo_root().join("spec"))
         .expect("the clause scan MUST complete; an unreadable spec file is an \n                error, not a silently smaller scan");
     assert!(

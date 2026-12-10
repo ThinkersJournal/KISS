@@ -543,7 +543,8 @@ fn test_emit_no_abi_bump_on_compatible_change() {
 // §9 — conformance: prerequisite closure and traceability
 // ---------------------------------------------------------------------------
 
-/// Enforces: KISS-EMIT-9.1-0001 — a KISS-Emit conformance claim MUST be prerequisite-closed over
+// harness-internal: document lint of KISS-EMIT-9.1-0001; observes spec text only, so its credit is withdrawn (decredited, #458)
+/// KISS-EMIT-9.1-0001 — a KISS-Emit conformance claim MUST be prerequisite-closed over
 /// KISS-Emit's incoming STRUCTURAL edges: it MUST include a claim to KISS-Ops,
 /// KISS-Classify, and KISS-Contract. Teeth: the prerequisite NAME set the §9.1-0001
 /// clause lists (minus KISS-Emit itself) must EQUAL the STRUCTURAL upstream-edge NAME
@@ -553,7 +554,7 @@ fn test_emit_no_abi_bump_on_compatible_change() {
 /// STRUCTURAL front-matter upstream edge). Compared as sub-standard NAMES, so no
 /// upstream standard's clause is read.
 #[test]
-fn test_emit_claim_prerequisite_closed() {
+fn doc_lint_emit_claim_prerequisite_closed() {
     let emit = read_spec("emit.md");
 
     let mut prereq = kiss_names(clause_block(&emit, "KISS-EMIT-9.1-0001"));
@@ -577,7 +578,8 @@ fn test_emit_claim_prerequisite_closed() {
     );
 }
 
-/// Enforces: KISS-EMIT-9.2-0001 — every normative clause maps to at least one named test and
+// harness-internal: document lint of KISS-EMIT-9.2-0001; observes spec text only, so its credit is withdrawn (decredited, #458)
+/// KISS-EMIT-9.2-0001 — every normative clause maps to at least one named test and
 /// each test cites its clause (bidirectional traceability), kept in sync by the
 /// KISS-Conform lint. Teeth: build two INDEPENDENT clause→test maps from emit.md — one
 /// from every defined clause body's own `*Test:*` tag, the other from the §9
@@ -589,7 +591,7 @@ fn test_emit_claim_prerequisite_closed() {
 /// named test EXISTS is `kiss_trace`'s check, and that each test cites its clause is checked by no instrument (the
 /// 28 citations were added by hand in 0.4.45; `kiss_cite_form` polices only their spelling). This test does not read the harness.
 #[test]
-fn test_emit_traceability_complete() {
+fn doc_lint_emit_traceability_complete() {
     let emit = read_spec("emit.md");
 
     // Representation 1: each defined clause body's own *Test:* tag.
