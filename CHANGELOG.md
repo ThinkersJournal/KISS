@@ -3,6 +3,17 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.30.0 — a bind-time decline vector carries its bound environment (R1.22)
+
+### Breaking
+
+- New KISS-CONFORM-6.7-0006: a decline vector for a bind-time obligation MUST carry the bound environment it is evaluated under, and a harness MUST pass it unchanged.
+
+### Other
+
+- New corpus file `bind_vectors.json` (11 cases) with its emitter `emit_bind_vectors`. No existing corpus byte moves.
+- Wording: KISS-OPS-6.16-0006 and its restatements spell the `b1` binary-GEMM accumulator `i32`, not `s32`.
+
 ## 0.29.0 — an OpAttrs encoder declines instead of panicking (R1.20)
 
 ### Breaking
