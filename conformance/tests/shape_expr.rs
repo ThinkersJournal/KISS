@@ -248,6 +248,8 @@ fn test_shape_expr_vocabulary_eval() {
 
 // ---- §6.20-0003 evaluator contract: axis resolution, floor div, declines -----
 
+// Backs[enforced]: KISS-OPS-6.20-0003 [last-resolves, axis-declined]
+// Backs[enforced]: KISS-OPS-6.20-0003 [floor-division, zero-divisor-declined]
 #[test]
 fn test_shape_expr_axis_and_floordiv() {
     // KISS-OPS-6.20-0003: `last`-sentinel resolution, concrete axis, out-of-range
@@ -267,6 +269,9 @@ fn test_shape_expr_axis_and_floordiv() {
     // A concrete axis >= rank is a typed decline (not a resolved value).
     assert_eq!(eval_dim(&Dim::Extent { operand: 0, axis: 3 }, &ops, &[]),
                Err(ShapeExprError::AxisOutOfRange { axis: 3, rank: 3 }));
+    // `last` on a rank-0 operand has no trailing axis to name.
+    assert_eq!(eval_dim(&Dim::Extent { operand: 0, axis: LAST }, &[vec![]], &[]),
+               Err(ShapeExprError::AxisOutOfRange { axis: LAST, rank: 0 }));
 
     // ÷ is floor division (rounds toward −∞), including for negatives.
     let fd = |a: i64, b: i64| {
@@ -300,6 +305,8 @@ fn test_shape_expr_symbolic_gap() {
 
 // ---- §6.20-0006 reader declines a malformed blob, never a panic --------------
 
+// Backs[enforced]: KISS-OPS-6.20-0006 [zero-tag, reserved-tag, short-blob]
+// Backs[enforced]: KISS-OPS-6.20-0006 [trailing-bytes, round-trip]
 #[test]
 fn test_shape_expr_decode_declines() {
     // Round-trip: a well-formed blob decodes back to its AST (KISS-OPS-6.20-0005).

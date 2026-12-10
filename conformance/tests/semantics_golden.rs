@@ -317,6 +317,7 @@ fn test_ops_rem_floor_vs_trunc() {
 /// Enforces[enforced]: KISS-OPS-6.13-0007 — `hypot` yields +∞ whenever either operand is
 /// infinite, even if the other is NaN, overriding the naive `sqrt(a²+b²)`.
 /// Catches exactly that naive lowering: it returns NaN for `(±∞, NaN)`.
+// Backs[enforced]: KISS-OPS-6.13-0007 [inf-wins, finite-nan-propagates]
 #[test]
 fn test_ops_hypot_inf_nan() {
     let inf = f32::INFINITY;
@@ -329,6 +330,7 @@ fn test_ops_hypot_inf_nan() {
     assert!((inf * inf + nan * nan).sqrt().is_nan());
     // for finite inputs a NaN operand propagates, and ordinary values are exact.
     assert!(hypot(3.0, nan).is_nan());
+    assert!(hypot(nan, 3.0).is_nan());
     assert_eq!(hypot(3.0, 4.0), 5.0);
 }
 
@@ -695,6 +697,7 @@ fn test_ops_copysign_raw_bit() {
 /// `cmp_eq(-0.0,+0.0)`, `cmp_le(-0.0,+0.0)`, and `cmp_ge(-0.0,+0.0)` are all true.
 /// Catches a raw-bit comparator (`a.to_bits() == b.to_bits()`): -0.0 (0x8000_0000)
 /// and +0.0 (0x0000_0000) differ in bits, so it reports NOT-equal where IEEE pins equal.
+// Backs[enforced]: KISS-OPS-6.6-0004 [le-zeros, ge-zeros, eq-zeros]
 #[test]
 fn test_ops_compare_signed_zero() {
     // KISS-OPS-6.6-0004

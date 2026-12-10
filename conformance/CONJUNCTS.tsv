@@ -65,3 +65,17 @@ KISS-OPS-6.11-0005	runtime-index	scatter writes at a runtime integer index.
 KISS-OPS-6.11-0005	combine-set	The combine is assign, atomic-add, atomic-max or atomic-min.
 KISS-OPS-6.11-0005	oob-skip	An out-of-bounds write is skipped.
 KISS-OPS-6.11-0005	derived-writes-inherit	A write op that decomposes to scatter inherits the skip.
+KISS-OPS-6.20-0003	last-resolves	`last` resolves to rank-1 of the referenced operand.
+KISS-OPS-6.20-0003	axis-declined	An axis at or past the rank, or `last` on rank 0, is a typed decline.
+KISS-OPS-6.20-0003	floor-division	Division rounds the quotient toward negative infinity.
+KISS-OPS-6.20-0003	zero-divisor-declined	A division by zero is a typed decline.
+KISS-OPS-6.20-0006	zero-tag	The reserved 0 tag is a typed decline.
+KISS-OPS-6.20-0006	reserved-tag	A reserved but unregistered tag is a typed decline.
+KISS-OPS-6.20-0006	short-blob	A blob shorter than its tag's schema is a typed decline.
+KISS-OPS-6.20-0006	trailing-bytes	Bytes after a complete expression are a typed decline.
+KISS-OPS-6.20-0006	round-trip	A well-formed blob round-trips.
+KISS-OPS-6.13-0007	inf-wins	An infinite operand gives +inf, even beside a NaN.
+KISS-OPS-6.13-0007	finite-nan-propagates	With no infinite operand, a NaN operand gives NaN.
+KISS-OPS-6.6-0004	le-zeros	cmp_le(-0.0, +0.0) is true.
+KISS-OPS-6.6-0004	ge-zeros	cmp_ge(-0.0, +0.0) is true.
+KISS-OPS-6.6-0004	eq-zeros	cmp_eq(-0.0, +0.0) is true.
