@@ -53,10 +53,10 @@ fn test_ops_packed_reduction_shape() {
     for (m, ord, k) in [(Monoid::Welford, 5, Kind::Welford), (Monoid::OnlineSoftmax, 6, Kind::OnlineSoftmax), (Monoid::ArgMax, 7, Kind::ArgMax)] {
         assert_eq!(m.ordinal(), ord);
         assert_eq!(k.ordinal(), ord);
-        assert_eq!(encode_reduce(m, &[1], 2, true, ACCUMULATOR_COMPUTE_DTYPE, MathFidelityOrd::BitStable), vec![ord, 0xFE, 0xFF, 0x01, 0x00, 0x01]);
+        assert_eq!(encode_reduce(m, &[1], 2, true, ACCUMULATOR_COMPUTE_DTYPE, MathFidelityOrd::BitStable).unwrap(), vec![ord, 0xFE, 0xFF, 0x01, 0x00, 0x01]);
     }
     assert!((1..=4).all(scan_accepts_monoid) && (5..=7).all(|o| !scan_accepts_monoid(o)) && !scan_accepts_monoid(0), "a scan takes only the scalar folds");
-    let rejected = std::panic::catch_unwind(|| encode_reduce(Monoid::Welford, &[1], 2, true, 3, MathFidelityOrd::BitStable));
+    let rejected = encode_reduce(Monoid::Welford, &[1], 2, true, 3, MathFidelityOrd::BitStable);
     assert!(rejected.is_err(), "a non-zero accumulator on a tuple-state monoid is refused");
 }
 

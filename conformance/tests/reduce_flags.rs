@@ -127,12 +127,12 @@ fn test_ops_tie_rule_enum_ordinals() {
 #[test]
 fn test_ops_reduction_family_keepdim_blob() {
     // rank 3: axes {1,2} is a subset (0x0006), all axes 0xFFFF, the lone trailing axis 0xFFFE
-    assert_eq!(opattrs::encode_reduction_family(&[1, 2], 3, true), vec![0x06, 0x00, 0x01]);
-    assert_eq!(opattrs::encode_reduction_family(&[1, 2], 3, false), vec![0x06, 0x00, 0x00]);
-    assert_eq!(opattrs::encode_reduction_family(&[0, 1, 2], 3, true), vec![0xFF, 0xFF, 0x01]);
-    assert_eq!(opattrs::encode_reduction_family(&[2], 3, false), vec![0xFE, 0xFF, 0x00]);
-    let k1 = opattrs::encode_reduction_family(&[0, 2], 3, true);
-    let k0 = opattrs::encode_reduction_family(&[0, 2], 3, false);
+    assert_eq!(opattrs::encode_reduction_family(&[1, 2], 3, true).unwrap(), vec![0x06, 0x00, 0x01]);
+    assert_eq!(opattrs::encode_reduction_family(&[1, 2], 3, false).unwrap(), vec![0x06, 0x00, 0x00]);
+    assert_eq!(opattrs::encode_reduction_family(&[0, 1, 2], 3, true).unwrap(), vec![0xFF, 0xFF, 0x01]);
+    assert_eq!(opattrs::encode_reduction_family(&[2], 3, false).unwrap(), vec![0xFE, 0xFF, 0x00]);
+    let k1 = opattrs::encode_reduction_family(&[0, 2], 3, true).unwrap();
+    let k0 = opattrs::encode_reduction_family(&[0, 2], 3, false).unwrap();
     assert_eq!((k1.len(), k0.len()), (3, 3));
     assert_eq!((0..3).filter(|&i| k1[i] != k0[i]).collect::<Vec<_>>(), vec![2], "only the keepdim byte differs");
     assert_eq!((k1[2], k0[2]), (0x01, 0x00));
