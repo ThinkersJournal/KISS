@@ -71,6 +71,7 @@ fn cast_fixed_rounding_destinations_decline_other_modes() {
 }
 
 // Backs[enforced]: KISS-OPS-6.21-0003 — overflow: none follows the rounding direction, clamp takes the largest finite
+// Backs[enforced]: KISS-OPS-6.21-0003 [float-clamp, int-clamp, float-none-direction, int-none-wraps, nan-stays-nan]
 #[test]
 fn test_ops_cast_saturation() {
     let c = |x: f32, r, s| cast::f32_to_bf16(x, r, s);
@@ -104,6 +105,7 @@ fn test_ops_cast_saturation() {
 }
 
 // Backs[enforced]: KISS-OPS-6.21-0003 — a destination that pins saturation cannot be requested with none
+// Backs[enforced]: KISS-OPS-6.21-0003 [pinned-dst-requires-clamp]
 #[test]
 fn cast_saturating_destinations_require_clamp() {
     for dst in ["f8e4m3fn", "f8e5m2", "f4e2m1", "f6e2m3", "f6e3m2"] {
@@ -127,6 +129,7 @@ fn test_ops_cast_atom_shape_and_dtype() {
 }
 
 // Backs[enforced]: KISS-OPS-6.21-0004 — the odd cases are pinned as Unpopped does them: a NaN into a destination with no NaN is +0, a NaN into an integer is 0, a float into an integer always saturates (saturation = none is a typed decline), overflow into an IEEE float follows the direction unless clamped, a directed mode into bf16 is allowed; bitcast has no op
+// Backs[enforced]: KISS-OPS-6.21-0004 [nan-int-zero, float-int-saturates, ieee-overflow, directed-ieee-allowed]
 #[test]
 fn test_ops_cast_odd_cases_pinned() {
     // (a) NaN into a destination with no NaN: +0 (the sign of the zero is positive).
