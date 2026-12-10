@@ -16,7 +16,7 @@ use kiss_conformance::structure_key::{Reduce, StructureKey, WorkClass};
 fn e2_reduce_sum_all_axes_keepdim() {
     // reduce(sum, all-axes, keepdim) over a rank-2 operand, compute-dtype accumulator, bit-stable
     // (the sk4 defaults, emitted explicitly) -> 01 FF FF 01 00 01
-    let b = encode_reduce(Monoid::Sum, &[0, 1], 2, true, ACCUMULATOR_COMPUTE_DTYPE, MathFidelityOrd::BitStable);
+    let b = encode_reduce(Monoid::Sum, &[0, 1], 2, true, ACCUMULATOR_COMPUTE_DTYPE, MathFidelityOrd::BitStable).unwrap();
     assert_golden("KISS-OPS-6.19-0025", "reduce_sum_all_keepdim", &b, "01 FF FF 01 00 01");
 }
 
@@ -25,7 +25,7 @@ fn e2_reduce_sum_f32_accumulator_reduced_mantissa() {
     // the two sk4 fields at NON-default values: accumulator=f32 (§6.1 ordinal 03), math_fidelity=
     // reduced-mantissa-permitted (02) -> 01 FF FF 01 03 02. A default-only vector cannot tell an
     // encoder that hard-codes `00 01` from one that reads the fields.
-    let b = encode_reduce(Monoid::Sum, &[0, 1], 2, true, 0x03, MathFidelityOrd::ReducedMantissa);
+    let b = encode_reduce(Monoid::Sum, &[0, 1], 2, true, 0x03, MathFidelityOrd::ReducedMantissa).unwrap();
     assert_golden("KISS-OPS-6.19-0025", "reduce_sum_f32_acc_rm", &b, "01 FF FF 01 03 02");
 }
 
@@ -36,7 +36,7 @@ fn math_fidelity_ordinals_are_pinned_and_reserved_zero_is_never_emitted() {
     assert_eq!(MathFidelityOrd::BitStable.ordinal(), 1);
     assert_eq!(MathFidelityOrd::ReducedMantissa.ordinal(), 2);
     for f in [MathFidelityOrd::BitStable, MathFidelityOrd::ReducedMantissa] {
-        let b = encode_reduce(Monoid::Sum, &[0], 1, true, 0, f);
+        let b = encode_reduce(Monoid::Sum, &[0], 1, true, 0, f).unwrap();
         assert_ne!(*b.last().unwrap(), 0, "KISS-OPS-6.19-0025: the fidelity byte is never the reserved 0");
     }
 }
@@ -53,7 +53,7 @@ fn e2_prefix_scan_trailing_inclusive() {
     // prefix_scan(sum, trailing-axis, inclusive) over rank>1, sk4 defaults -> 01 FE FF 01 00 01
     let b = encode_prefix_scan(
         Monoid::Sum, 1, 2, ScanExclusivity::Inclusive, ACCUMULATOR_COMPUTE_DTYPE, MathFidelityOrd::BitStable,
-    );
+    ).unwrap();
     assert_golden("KISS-OPS-6.19-0026", "prefix_scan_trailing_incl", &b, "01 FE FF 01 00 01");
 }
 
@@ -67,7 +67,7 @@ fn e2_scatter_atomic_add() {
 #[test]
 fn e2_reduce_var_population() {
     // reduce_var(all-axes, keepdim, population) -> FF FF 01 00
-    let b = encode_reduce_var(&[0, 1], 2, true, false);
+    let b = encode_reduce_var(&[0, 1], 2, true, false).unwrap();
     assert_golden("KISS-OPS-6.19-0030", "reduce_var_population", &b, "FF FF 01 00");
 }
 
@@ -75,14 +75,14 @@ fn e2_reduce_var_population() {
 fn e2_reduce_rank1_sole_axis_is_all_axes() {
     // reduce(sum) over a rank-1 sole axis MUST encode FF FF (all-axes precedence),
     // never the single-bit subset mask 01 00 -> 01 FF FF 01 00 01
-    let b = encode_reduce(Monoid::Sum, &[0], 1, true, ACCUMULATOR_COMPUTE_DTYPE, MathFidelityOrd::BitStable);
+    let b = encode_reduce(Monoid::Sum, &[0], 1, true, ACCUMULATOR_COMPUTE_DTYPE, MathFidelityOrd::BitStable).unwrap();
     assert_golden("KISS-OPS-6.19-0020", "reduce_rank1_all", &b, "01 FF FF 01 00 01");
 }
 
 #[test]
 fn e2_reduce_rank3_full_is_all_axes() {
     // reduce(max) over a rank-3 operand's {0,1,2} MUST encode FF FF, never 07 00
-    let b = encode_reduce(Monoid::Max, &[0, 1, 2], 3, true, ACCUMULATOR_COMPUTE_DTYPE, MathFidelityOrd::BitStable);
+    let b = encode_reduce(Monoid::Max, &[0, 1, 2], 3, true, ACCUMULATOR_COMPUTE_DTYPE, MathFidelityOrd::BitStable).unwrap();
     assert_golden("KISS-OPS-6.19-0020", "reduce_rank3_all", &b, "03 FF FF 01 00 01");
 }
 
@@ -96,14 +96,14 @@ fn e2_sort_network_ascending_stable() {
 #[test]
 fn e2_softmax_norm_axis() {
     // rank-2 operand, the lone trailing axis: 0xFFFE
-    let b = encode_norm_axes(&[1], 2);
+    let b = encode_norm_axes(&[1], 2).unwrap();
     assert_golden("KISS-OPS-6.19-0031", "softmax_axes_trailing", &b, "FE FF");
     // PyTorch normalized_shape of two trailing dims over rank 3: a subset mask 0b110
-    assert_golden("KISS-OPS-6.19-0031", "layer_norm_axes_1_2", &encode_norm_axes(&[1, 2], 3), "06 00");
+    assert_golden("KISS-OPS-6.19-0031", "layer_norm_axes_1_2", &encode_norm_axes(&[1, 2], 3).unwrap(), "06 00");
     // non-contiguous {0,2} over rank 4: 0b0101
-    assert_golden("KISS-OPS-6.19-0031", "rms_norm_axes_0_2", &encode_norm_axes(&[0, 2], 4), "05 00");
+    assert_golden("KISS-OPS-6.19-0031", "rms_norm_axes_0_2", &encode_norm_axes(&[0, 2], 4).unwrap(), "05 00");
     // every axis: 0xFFFF, never the subset mask
-    assert_golden("KISS-OPS-6.19-0031", "softmax_axes_all", &encode_norm_axes(&[0, 1, 2], 3), "FF FF");
+    assert_golden("KISS-OPS-6.19-0031", "softmax_axes_all", &encode_norm_axes(&[0, 1, 2], 3).unwrap(), "FF FF");
 }
 
 #[test]
@@ -115,7 +115,7 @@ fn e2_index_select_u32() {
 #[test]
 fn e2_avg_pool_square_46_bytes() {
     // avg_pool window=[2,2] stride=[2,2] dilation=[1,1] padding_lo=[0,0] padding_hi=[0,0] cip=true
-    let b = encode_avg_pool(&[2, 2], &[2, 2], &[1, 1], &[0, 0], &[0, 0], true);
+    let b = encode_avg_pool(&[2, 2], &[2, 2], &[1, 1], &[0, 0], &[0, 0], true).unwrap();
     assert_golden(
         "KISS-OPS-6.19-0032",
         "avg_pool_2x2",
@@ -130,7 +130,7 @@ fn e2_avg_pool_square_46_bytes() {
 #[test]
 fn e2_avg_pool_nonsquare_preserves_axis_order() {
     // window=[3,5] stride=[1,2] — a reversed encoder emitting [5,3]/[2,1] diverges
-    let b = encode_avg_pool(&[3, 5], &[1, 2], &[1, 1], &[0, 0], &[0, 0], true);
+    let b = encode_avg_pool(&[3, 5], &[1, 2], &[1, 1], &[0, 0], &[0, 0], true).unwrap();
     assert_golden(
         "KISS-OPS-6.19-0023",
         "avg_pool_3x5",
@@ -144,7 +144,7 @@ fn e2_avg_pool_nonsquare_preserves_axis_order() {
 // Backs[enforced]: KISS-OPS-6.19-0032 — padding_lo and padding_hi are two separate vectors in that order, so an asymmetric padding keeps its sides: lo=[2,0] hi=[0,1] is not the same bytes as lo=[0,1] hi=[2,0] or as a summed pair
 #[test]
 fn e2_avg_pool_asymmetric_padding_46_bytes() {
-    let b = encode_avg_pool(&[3, 3], &[1, 1], &[1, 1], &[2, 0], &[0, 1], true);
+    let b = encode_avg_pool(&[3, 3], &[1, 1], &[1, 1], &[2, 0], &[0, 1], true).unwrap();
     assert_golden(
         "KISS-OPS-6.19-0032",
         "avg_pool_3x3_pad_lo20_hi01",
@@ -153,14 +153,14 @@ fn e2_avg_pool_asymmetric_padding_46_bytes() {
          02 02 00 00 00 00 00 00 00 02 00 00 00 00 01 00 00 00 01",
     );
     assert_eq!(b.len(), 46);
-    assert_ne!(b, encode_avg_pool(&[3, 3], &[1, 1], &[1, 1], &[0, 1], &[2, 0], true), "lo and hi are not interchangeable");
-    assert_ne!(b, encode_avg_pool(&[3, 3], &[1, 1], &[1, 1], &[0, 0], &[2, 1], true), "the sides are not summed");
+    assert_ne!(b, encode_avg_pool(&[3, 3], &[1, 1], &[1, 1], &[0, 1], &[2, 0], true).unwrap(), "lo and hi are not interchangeable");
+    assert_ne!(b, encode_avg_pool(&[3, 3], &[1, 1], &[1, 1], &[0, 0], &[2, 1], true).unwrap(), "the sides are not summed");
 }
 
 #[test]
 fn e2_im2col_channel_major() {
     // im2col window=[3,3] stride=[1,1] dilation=[1,1] padding=[1,1] channel-major
-    let b = encode_im2col(&[3, 3], &[1, 1], &[1, 1], &[1, 1], &[1, 1], ColumnOrdering::ChannelMajor);
+    let b = encode_im2col(&[3, 3], &[1, 1], &[1, 1], &[1, 1], &[1, 1], ColumnOrdering::ChannelMajor).unwrap();
     assert_golden(
         "KISS-OPS-6.19-0033",
         "im2col_3x3_pad1",
@@ -191,17 +191,17 @@ fn e1_sub_vocabulary_ordinals() {
 #[test]
 fn e1_reduce_axes_multiplex() {
     // E.1: all-axes / trailing(rank>1) / subset{axis0} / subset{axis0,axis2}
-    assert_eq!(reduce_axes_reduction(&[0, 1], 2), 0xFFFF); // all-axes
-    assert_eq!(reduce_axes_reduction(&[1], 2), 0xFFFE); // trailing, rank>1
-    assert_eq!(reduce_axes_reduction(&[0], 2), 0x0001); // subset{axis0} -> 01 00 LE
-    assert_eq!(reduce_axes_reduction(&[0, 2], 3), 0x0005); // subset{axis0,axis2} -> 05 00 LE
+    assert_eq!(reduce_axes_reduction(&[0, 1], 2).unwrap(), 0xFFFF); // all-axes
+    assert_eq!(reduce_axes_reduction(&[1], 2).unwrap(), 0xFFFE); // trailing, rank>1
+    assert_eq!(reduce_axes_reduction(&[0], 2).unwrap(), 0x0001); // subset{axis0} -> 01 00 LE
+    assert_eq!(reduce_axes_reduction(&[0, 2], 3).unwrap(), 0x0005); // subset{axis0,axis2} -> 05 00 LE
     // precedence: a full set is all-axes, never a subset mask
-    assert_eq!(reduce_axes_reduction(&[0], 1), 0xFFFF); // rank-1 sole axis
-    assert_eq!(reduce_axes_reduction(&[0, 1, 2], 3), 0xFFFF); // never 0x0007
+    assert_eq!(reduce_axes_reduction(&[0], 1).unwrap(), 0xFFFF); // rank-1 sole axis
+    assert_eq!(reduce_axes_reduction(&[0, 1, 2], 3).unwrap(), 0xFFFF); // never 0x0007
     // scan: trailing rank>1 -> FFFE; non-trailing -> single-bit mask
-    assert_eq!(reduce_axes_scan(1, 2), 0xFFFE);
-    assert_eq!(reduce_axes_scan(0, 2), 0x0001);
-    assert_eq!(reduce_axes_scan(0, 1), 0x0001); // rank-1 sole axis (scan never all-axes)
+    assert_eq!(reduce_axes_scan(1, 2).unwrap(), 0xFFFE);
+    assert_eq!(reduce_axes_scan(0, 2).unwrap(), 0x0001);
+    assert_eq!(reduce_axes_scan(0, 1).unwrap(), 0x0001); // rank-1 sole axis (scan never all-axes)
 }
 
 // ---- E.3 default-resolution equality (§6.19-0005) ---------------------------
@@ -301,7 +301,7 @@ fn test_ops_opattrs_max_rank_operands_pinned() {
     // reader. The bound is MAX_RANK itself: 8 elements decode, 9 decline with the count named, and the
     // decoder never reads past the blob (a count the blob cannot satisfy is TruncatedBlob).
     let eight: Vec<u32> = (0..8).collect();
-    assert_eq!(decode_window_param_vector(&window_param_vector(&eight)), Ok(eight));
+    assert_eq!(decode_window_param_vector(&window_param_vector(&eight).unwrap()), Ok(eight));
     let mut nine = vec![9u8];
     nine.extend(std::iter::repeat(0u8).take(36));
     assert_eq!(
@@ -415,11 +415,11 @@ fn test_ops_opattrs_enum_ordinal_reserve_zero() {
 fn test_ops_opattrs_int_fixed_width_le() {
     // reduce(sum, subset{0,2} of rank 3, keepdim): reduce_axes is a fixed u16 that
     // occupies exactly bytes[1..3], even though its value 0x0005 fits in one byte.
-    let b = encode_reduce(Monoid::Sum, &[0, 2], 3, true, ACCUMULATOR_COMPUTE_DTYPE, MathFidelityOrd::BitStable);
+    let b = encode_reduce(Monoid::Sum, &[0, 2], 3, true, ACCUMULATOR_COMPUTE_DTYPE, MathFidelityOrd::BitStable).unwrap();
     assert_eq!(b.len(), 6, "monoid(1) + reduce_axes(2) + keepdim(1) + accumulator(1) + math_fidelity(1) = 6");
     assert_eq!(&b[1..3], &[0x05, 0x00], "reduce_axes is a fixed-width u16, not a 1-byte varint");
     // a window element is a fixed u32 (4 bytes), even for the value 2.
-    let w = window_param_vector(&[2]);
+    let w = window_param_vector(&[2]).unwrap();
     assert_eq!(w.len(), 5, "count(1) + one u32 element(4) = 5");
     assert_eq!(&w[1..5], &[0x02, 0x00, 0x00, 0x00], "the element is a fixed-width u32, not 2 bytes");
 }
@@ -431,12 +431,12 @@ fn test_ops_opattrs_int_fixed_width_le() {
 #[test]
 fn test_ops_opattrs_little_endian() {
     // a u32 window element 0x04030201 is byte-reversed under LE.
-    let w = window_param_vector(&[0x0403_0201]);
+    let w = window_param_vector(&[0x0403_0201]).unwrap();
     assert_eq!(w, vec![0x01, 0x01, 0x02, 0x03, 0x04], "u32 element is little-endian");
     // the trailing-axis reduce_axes sentinel 0xFFFE serializes low-byte-first.
     let ps = encode_prefix_scan(
         Monoid::Sum, 1, 2, ScanExclusivity::Inclusive, ACCUMULATOR_COMPUTE_DTYPE, MathFidelityOrd::BitStable,
-    );
+    ).unwrap();
     assert_eq!(&ps[1..3], &[0xFE, 0xFF], "reduce_axes 0xFFFE is little-endian (not FF FE)");
 }
 
@@ -452,7 +452,7 @@ fn test_ops_opattrs_optional_explicit_slot() {
     assert_eq!(g.len(), 4, "the defaulted oob_policy is present, not elided");
     assert_eq!(g[1], 0x01, "byte 1 is the explicitly-emitted default skip ordinal");
     // reduce_var with bessel_correction at its population default (false): still emitted.
-    let rv = encode_reduce_var(&[0, 1], 2, true, false);
+    let rv = encode_reduce_var(&[0, 1], 2, true, false).unwrap();
     assert_eq!(rv.len(), 4, "reduce_axes(2) + keepdim(1) + bessel(1), all explicit");
     assert_eq!(rv[3], 0x00, "the population-default bessel byte is explicitly emitted");
 }
@@ -468,15 +468,15 @@ fn test_ops_opattrs_definite_length_prefix() {
     // the leading byte is the element COUNT, not the first element: use a vector
     // whose count (3) differs from its element value (7) so a dropped-prefix encoder
     // (which would surface 0x07) is distinguished.
-    let v3 = window_param_vector(&[7, 7, 7]);
+    let v3 = window_param_vector(&[7, 7, 7]).unwrap();
     assert_eq!(v3[0], 0x03, "the prefix is the element count, not the first element");
     assert_eq!(v3.len(), 1 + 3 * 4, "definite length = count byte + 3 * u32");
-    let v2 = window_param_vector(&[2, 2]);
+    let v2 = window_param_vector(&[2, 2]).unwrap();
     assert_eq!(v2[0], 0x02, "count prefix precedes the elements");
     assert_eq!(v2.len(), 1 + 2 * 4, "definite length = 9");
     // the whole avg_pool blob's length is the sum of its five count-prefixed vectors
     // plus the one flag byte — a definite length, no indefinite terminator.
-    let ap = encode_avg_pool(&[2, 2], &[2, 2], &[1, 1], &[0, 0], &[0, 0], true);
+    let ap = encode_avg_pool(&[2, 2], &[2, 2], &[1, 1], &[0, 0], &[0, 0], true).unwrap();
     assert_eq!(ap.len(), 5 * (1 + 2 * 4) + 1, "definite length = 5 vectors + 1 flag = 46");
 }
 
@@ -538,8 +538,8 @@ fn test_ops_opattrs_opaque_embedding_byte_compare() {
 #[test]
 fn test_ops_opattrs_boolean_flags() {
     // keepdim (reduce): a 0/1 byte; toggling it flips exactly byte 3.
-    let kt = encode_reduce(Monoid::Sum, &[0, 1], 2, true, ACCUMULATOR_COMPUTE_DTYPE, MathFidelityOrd::BitStable);
-    let kf = encode_reduce(Monoid::Sum, &[0, 1], 2, false, ACCUMULATOR_COMPUTE_DTYPE, MathFidelityOrd::BitStable);
+    let kt = encode_reduce(Monoid::Sum, &[0, 1], 2, true, ACCUMULATOR_COMPUTE_DTYPE, MathFidelityOrd::BitStable).unwrap();
+    let kf = encode_reduce(Monoid::Sum, &[0, 1], 2, false, ACCUMULATOR_COMPUTE_DTYPE, MathFidelityOrd::BitStable).unwrap();
     assert_eq!((kt.len(), kf.len()), (6, 6));
     assert_eq!((kt[3], kf[3]), (0x01, 0x00), "keepdim is a u8 0/1, not a mask");
     assert_eq!(
@@ -548,8 +548,8 @@ fn test_ops_opattrs_boolean_flags() {
         "toggling keepdim changes exactly the keepdim byte"
     );
     // bessel_correction (reduce_var): a 0/1 byte; toggling it flips exactly byte 3.
-    let bt = encode_reduce_var(&[0, 1], 2, true, true);
-    let bf = encode_reduce_var(&[0, 1], 2, true, false);
+    let bt = encode_reduce_var(&[0, 1], 2, true, true).unwrap();
+    let bf = encode_reduce_var(&[0, 1], 2, true, false).unwrap();
     assert_eq!((bt[3], bf[3]), (0x01, 0x00), "bessel_correction is a u8 0/1");
     assert_eq!(
         (0..4).filter(|&i| bt[i] != bf[i]).collect::<Vec<_>>(),
@@ -611,13 +611,13 @@ fn classify_reduce_field(r: Reduce) -> String {
 #[test]
 fn test_ops_opattrs_reduce_axes_classify_reconciliation() {
     // all-axes: Ops 0xFFFF  <->  Classify "rall"
-    assert_eq!(reduce_axes_reduction(&[0, 1, 2], 3), 0xFFFF);
+    assert_eq!(reduce_axes_reduction(&[0, 1, 2], 3).unwrap(), 0xFFFF);
     assert_eq!(classify_reduce_field(Reduce::All), "rall");
     // trailing-axis: Ops 0xFFFE  <->  Classify "rlast"
-    assert_eq!(reduce_axes_reduction(&[2], 3), 0xFFFE);
+    assert_eq!(reduce_axes_reduction(&[2], 3).unwrap(), 0xFFFE);
     assert_eq!(classify_reduce_field(Reduce::Trailing), "rlast");
     // subset {0,2}/rank3: Ops low-byte u8 mask 0x05  <->  Classify "x05"
-    let subset = reduce_axes_reduction(&[0, 2], 3);
+    let subset = reduce_axes_reduction(&[0, 2], 3).unwrap();
     assert_eq!(subset, 0x0005);
     assert_eq!(subset & 0x00FF, 0x05, "the subset mask lives in the low byte");
     assert_eq!(classify_reduce_field(Reduce::Subset(0x05)), "x05");
@@ -636,28 +636,22 @@ fn test_ops_opattrs_reduce_axes_classify_reconciliation() {
 /// `index_operand`, and the subset-mask position via the §6.19-0020 reserved band) each
 /// had a test; this one did not.
 ///
-/// ⚠️ AND THE GUARD IS AN ENCODER-SIDE PANIC, NOT THE READER-SIDE TYPED DECLINE THE CLAUSE
-/// ASKS FOR. There is no reader for a window vector — `decode_gather` is the only decode
-/// entry point in this module — so "a reader MUST reject any such out-of-range field with
-/// a typed decline" has nothing to reject with. Pinning the encoder guard is what can be
-/// done without a ruling; whether the clause wants a reader built, or wants amending to
-/// name the encoder guard, is left open on the issue.
+/// The encoder refuses with a typed decline (§6.19-0050); the reader side is `decode_window_param_vector`.
 #[test]
-#[should_panic(expected = "window vector longer than MAX_RANK")]
 fn test_ops_opattrs_window_vector_bounded_by_max_rank() {
     // MAX_RANK + 1 elements: the first count the clause forbids.
     let too_many: Vec<u32> = (0..=(MAX_RANK as u32)).collect();
     assert_eq!(too_many.len(), MAX_RANK as usize + 1, "fixture must exceed MAX_RANK by exactly one");
-    let _ = window_param_vector(&too_many);
+    assert_eq!(window_param_vector(&too_many), Err(Decline::Unencodable { field: "window_vector_len" }), "KISS-OPS-6.19-0037");
 }
 
 /// Enforces[enforced]: KISS-OPS-6.19-0037 — the paired positive: MAX_RANK elements exactly is ACCEPTED, so the test above pins a
 /// boundary rather than a blanket refusal. Without this, narrowing the bound to any
-/// smaller number would still satisfy the should_panic.
+/// smaller number would still satisfy the refusal above.
 #[test]
 fn test_ops_opattrs_window_vector_accepts_exactly_max_rank() {
     let at_limit: Vec<u32> = (0..(MAX_RANK as u32)).collect();
-    let v = window_param_vector(&at_limit);
+    let v = window_param_vector(&at_limit).unwrap();
     assert_eq!(v[0] as usize, MAX_RANK as usize, "count byte must be the element count");
     assert_eq!(v.len(), 1 + 4 * MAX_RANK as usize, "u8 count then count x u32 LE");
 }
