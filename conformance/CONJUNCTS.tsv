@@ -130,3 +130,25 @@ KISS-OPS-6.15-0001	nan-propagating	max_prop and min_prop propagate a NaN operand
 KISS-OPS-6.15-0001	nan-suppressing	fmax_ieee and fmin_ieee return the non-NaN operand when exactly one operand is NaN.
 KISS-OPS-6.15-0001	four-distinct	The four are distinct ops, never merged, aliased or substituted.
 KISS-OPS-6.15-0001	zero-tie-a	On a signed-zero tie all four return operand a bit-for-bit.
+KISS-OPS-6.11-0004	skip-clamp-zero-fill	gather's skip leaves a position unwritten, clamp reads the nearest in-range datum, zero-fill reads 0.
+KISS-OPS-6.11-0004	negative-is-oob	A negative gather index is out of bounds, never a from-end wrap.
+KISS-OPS-6.11-0004	reject-names-first	Under reject, an out-of-bounds index is a typed decline naming the first bad position.
+KISS-OPS-6.11-0004	reject-no-partial	Under reject, a declined gather yields no partial output as its result.
+KISS-OPS-6.11-0004	no-exemption-value	Under reject, an in-band marker that is out of range is declined like any other index.
+KISS-OPS-6.11-0004	decline-no-fault	The decline is delivered before the result can be consumed and the evaluation does not fault.
+KISS-OPS-6.11-0007	defaults	direction defaults to ascending and stability to 1.
+KISS-OPS-6.11-0007	stable-total-order	With stability 1 the permutation is stable under a total order with NaN greatest.
+KISS-OPS-6.11-0007	unstable-any-tie-order	With stability 0 every ordered permutation is accepted and any other rejected.
+KISS-OPS-6.11-0007	two-outputs	sort_network exposes the permuted values and the original-index vector.
+KISS-OPS-6.11-0007	outputs-agree	The two outputs agree bit for bit and the index vector is a permutation.
+KISS-OPS-6.11-0007	no-monoid	sort_network is a structural atom with no monoid.
+KISS-OPS-6.11-0008	keepdim-default	keepdim defaults to 1.
+KISS-OPS-6.11-0008	keepdim-retains	keepdim 1 retains each reduced axis as extent 1.
+KISS-OPS-6.11-0008	stride-zero-broadcast	A retained axis has stride 0, so the reduced value broadcasts over the original axis.
+KISS-OPS-6.11-0008	keepdim-zero-removes	keepdim 0 removes every reduced axis and keeps the others in order.
+KISS-OPS-6.11-0008	all-axes-rank-zero	With every axis reduced and keepdim 0 the output has rank 0.
+KISS-OPS-6.11-0008	scan-keeps-axes	prefix_scan retains all axes.
+KISS-OPS-6.11-0025	counts-along-axis	iota's value is the coordinate along axis, constant along every other, exact in target_dtype.
+KISS-OPS-6.11-0025	dtype-declined	A target_dtype outside the integers, f16, bf16, f32 and f64 is a typed decline.
+KISS-OPS-6.11-0025	axis-declined	An axis at or above the rank is a typed decline.
+KISS-OPS-6.11-0025	unrepresentable-declined	A last count that target_dtype cannot hold exactly is a typed decline.

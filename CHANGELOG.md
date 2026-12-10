@@ -17,6 +17,7 @@ second number.
 - New `tests/contract_section_behaviour.rs`: KISS-CONTRACT-6.3-0001, -6.4-0001, -6.6-0001, -6.8-0006 and -6.8-0007 are tested against the reference reader and writer; harness coverage 543 -> 548. No spec or byte change.
 - The reference reader `parse_guarantees_block` now declines a `cost_provenance` other than `declared` or `measured` (`BadFieldValue`), as KISS-CONTRACT-6.8-0006 already required; it accepted any value before.
 - New `test_ops_structural_empty_axis` backs the four empty-axis results of KISS-OPS-6.11-0018 per conjunct (#400); harness coverage 551 -> 552.
+- `CONJUNCTS.tsv` lists KISS-OPS-6.11-0004, -0007, -0008 and -0025 (#400); `test_ops_reduce_keepdim_broadcast` now checks that `prefix_scan` keeps the length. The conjuncts with no runtime subject stay uncited.
 - `CONJUNCTS.tsv` lists KISS-OPS-6.15-0001 (#400).
 - `CONJUNCTS.tsv` lists KISS-OPS-6.13-0005 (#400); `test_ops_pow_full_domain` now checks the signed `+0` results bit-exactly, negative integer exponents, and agreement with the exp-log reference on a positive base.
 - `test_ops_complex_branch_sign_exact` now checks the sign of a zero REAL component in both directions, backing the `zero-sign-re` conjunct of KISS-OPS-6.18-0017 (#400).

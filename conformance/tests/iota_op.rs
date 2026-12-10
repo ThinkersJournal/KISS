@@ -15,6 +15,7 @@ fn spec() -> String {
 }
 
 // Backs[enforced]: KISS-OPS-6.11-0025 — iota has no operand and counts along one axis of a static shape, constant along the others, exactly in the stated dtype; a dtype that cannot hold the largest count, a non-count dtype, a zero extent, a bad axis or rank are typed declines; arange, a triangular mask and a one-hot are compositions of it
+// Backs[enforced]: KISS-OPS-6.11-0025 [counts-along-axis, dtype-declined, axis-declined, unrepresentable-declined]
 #[test]
 fn test_ops_iota_semantics() {
     // rank 1: arange(0, 5).

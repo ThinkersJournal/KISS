@@ -142,6 +142,7 @@ fn gather_in_bounds_reads_datum() {
 }
 
 // Backs[enforced]: KISS-OPS-6.11-0004
+// Backs[enforced]: KISS-OPS-6.11-0004 [skip-clamp-zero-fill]
 #[test]
 fn gather_oob_policies() {
     // KISS-OPS-6.11-0004: {skip -> unwritten, clamp -> nearest in-range, zero-fill -> 0}.
@@ -153,6 +154,7 @@ fn gather_oob_policies() {
 }
 
 // Backs[enforced]: KISS-OPS-6.11-0004
+// Backs[enforced]: KISS-OPS-6.11-0004 [reject-names-first, reject-no-partial, no-exemption-value]
 #[test]
 fn gather_reject_declines_first_out_of_bounds_index() {
     // KISS-OPS-6.11-0004 under `reject`: an out-of-bounds index (too large, or negative) is a
@@ -168,6 +170,7 @@ fn gather_reject_declines_first_out_of_bounds_index() {
 }
 
 // Backs[enforced]: KISS-OPS-6.11-0004 — a negative gather index is always out-of-bounds, never a from-end wrap
+// Backs[enforced]: KISS-OPS-6.11-0004 [negative-is-oob]
 #[test]
 fn gather_negative_index_never_wraps() {
     // KISS-OPS-6.11-0004: a negative index (signed dtype) is ALWAYS OOB, no from-end wrap.
@@ -622,6 +625,7 @@ fn wrong_sort_less_than(row: &[f32]) -> Vec<usize> {
 /// the raw-bit value permutation and the original-index vector.
 /// Teeth: an `a < b` comparator is non-transitive on NaN, so it leaves NaN unsorted
 /// and scrambles the order — caught by asserting the exact index vector.
+// Backs[enforced]: KISS-OPS-6.11-0007 [stable-total-order, two-outputs]
 #[test]
 fn test_ops_sort_network_total_order() {
     let nan = f32::NAN;
