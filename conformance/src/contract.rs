@@ -764,9 +764,19 @@ pub fn parse_identity_block(block: &[u8]) -> Result<Vec<(String, String)>, Secti
     parse_section_block(block, 1, "identity", &IDENTITY_FIELDS, &[], &[])
 }
 
+/// §6.8-0004/-0004a: `math_fidelity` is a KISS-Ops MathFidelity declaration, never a dtype.
+fn check_math_fidelity(fields: &[(String, String)]) -> Result<(), SectionDecline> {
+    let value = field(fields, "math_fidelity");
+    match crate::fidelity::parse_math_fidelity(value) {
+        Ok(_) => Ok(()),
+        Err(_) => Err(SectionDecline::BadFieldValue { field: "math_fidelity", got: value.to_string() }),
+    }
+}
+
 /// Read + validate a Guarantees section block (§6.8-0001).
 pub fn parse_guarantees_block(block: &[u8]) -> Result<Vec<(String, String)>, SectionDecline> {
     let fields = parse_section_block(block, 6, "guarantees", &GUARANTEES_FIELDS, &GUARANTEES_OPTIONAL_FIELDS, &[])?;
+    check_math_fidelity(&fields)?;
     // §6.8-0006: `cost_provenance` is one of the two pinned tokens.
     if let Some((_, v)) = fields.iter().find(|(k, _)| k == "cost_provenance") {
         if !COST_PROVENANCE_TOKENS.contains(&v.as_str()) {

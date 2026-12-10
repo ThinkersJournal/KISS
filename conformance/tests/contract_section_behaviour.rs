@@ -283,3 +283,53 @@ fn test_contract_guarantees_cost_provenance() {
         "KISS-CONTRACT-6.8-0006: the cost itself is not restated in Guarantees"
     );
 }
+
+/// The written Guarantees block with the lines for `key` replaced by `line` (None: dropped).
+fn guarantees_with_line(key: &str, line: Option<&str>) -> Result<Vec<(String, String)>, SectionDecline> {
+    let mut lines = lines_of(&appendix_c_guarantees_block());
+    let prefix = format!("{key} = ");
+    let at = lines.iter().position(|l| l.starts_with(&prefix)).expect("field present");
+    match line {
+        Some(new) => lines[at] = new.to_string(),
+        None => {
+            lines.remove(at);
+        }
+    }
+    let refs: Vec<&str> = lines.iter().map(String::as_str).collect();
+    parse_guarantees_block(&block("[section:6:guarantees]", &refs))
+}
+
+// Backs[stated]: KISS-CONTRACT-6.8-0004
+#[test]
+fn test_contract_math_fidelity_imported() {
+    for value in ["bit-stable", "reduced-mantissa-permitted:10"] {
+        let line = format!("math_fidelity = {value}");
+        assert!(
+            guarantees_with_line("math_fidelity", Some(&line)).is_ok(),
+            "KISS-CONTRACT-6.8-0004: {value} reads"
+        );
+    }
+    // A re-forked spelling, or a dtype token in the field's place.
+    for value in ["bit_stable", "Bit-Stable", "reduced-mantissa:10", "f32", "bf16", "tf32"] {
+        let line = format!("math_fidelity = {value}");
+        assert_eq!(
+            guarantees_with_line("math_fidelity", Some(&line)),
+            Err(SectionDecline::BadFieldValue { field: "math_fidelity", got: value.to_string() }),
+            "KISS-CONTRACT-6.8-0004: {value} is declined"
+        );
+    }
+    // Never inferred from a dtype: with `accumulation_type` still present, an absent field declines.
+    assert_eq!(
+        guarantees_with_line("math_fidelity", None),
+        Err(SectionDecline::MissingField("math_fidelity".to_string())),
+        "KISS-CONTRACT-6.8-0004: an absent math_fidelity is not inferred"
+    );
+    // Orthogonal to the determinism class: every class reads with either value.
+    for class in ["exact-byte", "ULP/tolerance", "order-invariant/nondeterministic"] {
+        let line = format!("determinism_class = {class}");
+        assert!(
+            guarantees_with_line("determinism_class", Some(&line)).is_ok(),
+            "KISS-CONTRACT-6.8-0004: {class} does not constrain math_fidelity"
+        );
+    }
+}
