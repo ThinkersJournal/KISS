@@ -326,7 +326,7 @@ pub enum KeyDecline {
     /// Dtype token outside the closed §6.1 set.
     UnknownDtype,
     /// Dtype token inside the closed §6.1 vocabulary but **reserved** at this
-    /// schema version (`e4m3fnuz` / `e5m2fnuz`): recognized on parse — a reader
+    /// schema version (`f8e4m3fnuz` / `f8e5m2fnuz`): recognized on parse — a reader
     /// distinguishes it from an unknown token — but its use MUST typed-decline
     /// until a future schema version activates it (§6.1-0001).
     ReservedDtype,

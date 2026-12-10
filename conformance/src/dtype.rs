@@ -1,25 +1,25 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! From-scratch storage codec for the pinned **sub-byte / FP8 dtype layouts**
 //! (KISS-Classify §6.1-0008 `i4`/`u4` nibble packing, §6.1-0009 `b1` bit packing,
-//! §6.1-0010 `e4m3` FP8 encoding).
+//! §6.1-0010 `f8e4m3fn` FP8 encoding).
 //!
 //! This is the Classify **storage** view: it reproduces the exact byte layout the
 //! spec pins for the packed and FP8 dtypes and decodes a stored bit pattern back
 //! to its logical value from scratch. It shares no code with any generator, so an
 //! implementation under test can be differenced against it (Conform §6.5).
 //!
-//! Scope boundary — §6.1-0010 (`e4m3`) is pinned here as a **decoding/format**
+//! Scope boundary — §6.1-0010 (`f8e4m3fn`) is pinned here as a **decoding/format**
 //! obligation only: which bit patterns are finite, which is NaN, and that there is
 //! **no** infinity encoding (max finite ±448). The saturating round-half-to-even
-//! conversion *into* `e4m3` is a distinct obligation owned by KISS-Ops §6.16-0004 /
+//! conversion *into* `f8e4m3fn` is a distinct obligation owned by KISS-Ops §6.16-0004 /
 //! KISS-Emit and is deliberately NOT modeled here (§6.1-0010 last sentence).
 
 // ---------------------------------------------------------------------------
-// §6.1-0008 — s4 / u4 packed-pair byte layout
+// §6.1-0008 — i4 / u4 packed-pair byte layout
 // ---------------------------------------------------------------------------
 //
 // Two logical 4-bit values share one byte: the **low nibble holds the EVEN
-// logical index**, the **high nibble holds the ODD logical index**. `s4` is
+// logical index**, the **high nibble holds the ODD logical index**. `i4` is
 // sign-extended on read (range [-8, +7]); `u4` is zero-extended on read
 // (range [0, 15]). The pack/unpack below are keyed on `index & 1`, never on
 // byte order, so a "high-nibble-first" unpacker (even index from the high
@@ -128,7 +128,7 @@ pub fn b1_unpack(bytes: &[u8], count: usize) -> Vec<u8> {
 }
 
 // ---------------------------------------------------------------------------
-// §6.1-0010 — e4m3 FP8 storage/decoding
+// §6.1-0010 — f8e4m3fn FP8 storage/decoding
 // ---------------------------------------------------------------------------
 //
 // 1 sign bit, 4 exponent bits (bias 7), 3 mantissa bits. Max finite magnitude
@@ -138,12 +138,12 @@ pub fn b1_unpack(bytes: &[u8], count: usize) -> Vec<u8> {
 // from an IEEE-style mini-float that would treat 1111 as inf/NaN wholesale (and
 // so report a max finite of 240, and spurious infinities).
 
-/// Largest finite `e4m3` magnitude (§6.1-0010): `S.1111.110` =
+/// Largest finite `f8e4m3fn` magnitude (§6.1-0010): `S.1111.110` =
 /// `2^(15-7) * (1 + 6/8)` = `256 * 1.75` = `448`.
 pub const E4M3_MAX_FINITE: f32 = 448.0;
 
-/// The decoded class of an `e4m3` byte. There is deliberately **no `Infinite`
-/// variant** — `e4m3` defines no infinity encoding (§6.1-0010).
+/// The decoded class of an `f8e4m3fn` byte. There is deliberately **no `Infinite`
+/// variant** — `f8e4m3fn` defines no infinity encoding (§6.1-0010).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum E4M3 {
     /// Signed zero (`e=0`, `m=0`); `negative` distinguishes `-0` from `+0`.
@@ -163,7 +163,7 @@ impl E4M3 {
         matches!(self, E4M3::Nan)
     }
 
-    /// The finite numeric value, or `None` for NaN. `e4m3` has no infinity, so a
+    /// The finite numeric value, or `None` for NaN. `f8e4m3fn` has no infinity, so a
     /// finite (non-NaN) byte always yields `Some`.
     pub fn value(self) -> Option<f32> {
         match self {
@@ -180,7 +180,7 @@ impl E4M3 {
     }
 }
 
-/// Decode one stored `e4m3` byte to its class/value from scratch (§6.1-0010):
+/// Decode one stored `f8e4m3fn` byte to its class/value from scratch (§6.1-0010):
 /// bit 7 = sign, bits 6..=3 = biased exponent (bias 7), bits 2..=0 = mantissa.
 /// `S.1111.111` is the single NaN; every other exponent-1111 mantissa is a
 /// normal finite number; there is no infinity encoding.
