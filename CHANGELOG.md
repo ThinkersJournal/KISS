@@ -3,6 +3,20 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.29.0 — an OpAttrs encoder declines instead of panicking (R1.20)
+
+0.28.0 is proposed by KISS#860.
+
+### Breaking
+
+- New KISS-OPS-6.19-0050: an OpAttrs encoder that produces no blob for a request MUST answer with a typed decline, never a panic (KISS#433).
+- `opattrs::{reduce_axes_reduction, reduce_axes_scan, window_param_vector, encode_reduce, encode_prefix_scan, encode_reduce_var, encode_reduction_family, encode_norm_axes, encode_iota, encode_avg_pool, encode_im2col}` return `Result<_, Decline>`.
+- `opattrs::Decline` gains `Unencodable { field }`.
+
+### Other
+
+- No bytes, wire or corpus change.
+
 ## 0.27.0 — a decline vector is an input to reject, not an output to reproduce (R1.21)
 
 ### Breaking

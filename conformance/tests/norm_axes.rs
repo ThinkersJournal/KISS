@@ -42,8 +42,8 @@ fn test_ops_norm_axes_all_four() {
     assert!((out[0].abs() - 10.0 * 0.999999).abs() < 1e-3 && (out[1].abs() - 100.0 * 0.999999).abs() < 1e-2);
 
     // the blob: the §6.19-0020 word, two bytes
-    assert_eq!(opattrs::encode_norm_axes(&[1, 2], 3), vec![0x06, 0x00]);
-    assert_eq!(opattrs::encode_norm_axes(&[0, 2], 4), vec![0x05, 0x00]);
-    assert_eq!(opattrs::encode_norm_axes(&[2], 3), vec![0xFE, 0xFF]);
-    assert_eq!(opattrs::encode_norm_axes(&[0], 1), vec![0xFF, 0xFF], "rank 1 is all-axes, never the subset mask 0x0001");
+    assert_eq!(opattrs::encode_norm_axes(&[1, 2], 3).unwrap(), vec![0x06, 0x00]);
+    assert_eq!(opattrs::encode_norm_axes(&[0, 2], 4).unwrap(), vec![0x05, 0x00]);
+    assert_eq!(opattrs::encode_norm_axes(&[2], 3).unwrap(), vec![0xFE, 0xFF]);
+    assert_eq!(opattrs::encode_norm_axes(&[0], 1).unwrap(), vec![0xFF, 0xFF], "rank 1 is all-axes, never the subset mask 0x0001");
 }

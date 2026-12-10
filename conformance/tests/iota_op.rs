@@ -71,11 +71,11 @@ fn test_ops_iota_semantics() {
 #[test]
 fn test_ops_opattrs_iota_schema() {
     // f32 is ordinal 3; extents [2, 3]; axis 1:  03 · 02 · 02 00 00 00 · 03 00 00 00 · 01
-    let blob = opattrs::encode_iota(3, &[2, 3], 1);
+    let blob = opattrs::encode_iota(3, &[2, 3], 1).unwrap();
     assert_eq!(blob, vec![0x03, 0x02, 0x02, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01]);
     assert_eq!(opattrs::decode_iota(&blob), Ok((3, vec![2, 3], 1)));
     // rank 1, i32 (ordinal 9), 5 elements.
-    assert_eq!(opattrs::encode_iota(9, &[5], 0), vec![0x09, 0x01, 0x05, 0x00, 0x00, 0x00, 0x00]);
+    assert_eq!(opattrs::encode_iota(9, &[5], 0).unwrap(), vec![0x09, 0x01, 0x05, 0x00, 0x00, 0x00, 0x00]);
 
     assert_eq!(opattrs::decode_iota(&[]), Err(Decline::TruncatedBlob { need: 1, got: 0 }));
     assert_eq!(opattrs::decode_iota(&[0x00, 0x01, 5, 0, 0, 0, 0]), Err(Decline::ReservedZeroOrdinal { field: "target_dtype" }));

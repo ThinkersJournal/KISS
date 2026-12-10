@@ -123,7 +123,7 @@ fn hand(v: &EncodeVector) -> Option<Vec<u8>> {
             opattrs::encode_reduce(
                 monoid(tok(v, "monoid")), &a, r, flag(v, "keepdim"),
                 acc_ordinal(tok(v, "accumulator")), fidelity(tok(v, "math_fidelity")),
-            )
+            ).unwrap()
         }
         "prefix_scan" => {
             let (a, r) = axes(v);
@@ -132,7 +132,7 @@ fn hand(v: &EncodeVector) -> Option<Vec<u8>> {
             opattrs::encode_prefix_scan(
                 monoid(tok(v, "monoid")), a[0], r, ex,
                 acc_ordinal(tok(v, "accumulator")), fidelity(tok(v, "math_fidelity")),
-            )
+            ).unwrap()
         }
         "matmul" => opattrs::encode_matmul(
             acc_ordinal(tok(v, "accumulator")),
@@ -166,11 +166,11 @@ fn hand(v: &EncodeVector) -> Option<Vec<u8>> {
         }
         "reduce_var" | "reduce_std" => {
             let (a, r) = axes(v);
-            opattrs::encode_reduce_var(&a, r, flag(v, "keepdim"), flag(v, "bessel_correction"))
+            opattrs::encode_reduce_var(&a, r, flag(v, "keepdim"), flag(v, "bessel_correction")).unwrap()
         }
         "reduce_mean" | "reduce_norm2" | "logsumexp" | "any" | "all" => {
             let (a, r) = axes(v);
-            opattrs::encode_reduction_family(&a, r, flag(v, "keepdim"))
+            opattrs::encode_reduction_family(&a, r, flag(v, "keepdim")).unwrap()
         }
         "argmax" | "argmin" => {
             let t = match tok(v, "tie_rule") {
@@ -183,7 +183,7 @@ fn hand(v: &EncodeVector) -> Option<Vec<u8>> {
         }
         "softmax" | "log_softmax" | "rms_norm" | "layer_norm" => {
             let (a, r) = axes(v);
-            opattrs::encode_norm_axes(&a, r)
+            opattrs::encode_norm_axes(&a, r).unwrap()
         }
         "index_select" | "embedding" | "scatter_add" => {
             opattrs::encode_index_select(byte(v, "axis"), byte(v, "index_operand"), idt(tok(v, "index_dtype")))
@@ -195,10 +195,10 @@ fn hand(v: &EncodeVector) -> Option<Vec<u8>> {
             &vecu32(v, "padding_lo"),
             &vecu32(v, "padding_hi"),
             flag(v, "count_include_pad"),
-        ),
+        ).unwrap(),
         "im2col" => {
             let o = if tok(v, "output_column_ordering") == "channel-major" { ColumnOrdering::ChannelMajor } else { ColumnOrdering::TapMajor };
-            opattrs::encode_im2col(&vecu32(v, "window_size"), &vecu32(v, "stride"), &vecu32(v, "dilation"), &vecu32(v, "padding_lo"), &vecu32(v, "padding_hi"), o)
+            opattrs::encode_im2col(&vecu32(v, "window_size"), &vecu32(v, "stride"), &vecu32(v, "dilation"), &vecu32(v, "padding_lo"), &vecu32(v, "padding_hi"), o).unwrap()
         }
         "cast" => {
             // independent of the generic encoder's table lookup: the ordinals this suite exercises, spelled out
@@ -245,7 +245,7 @@ fn hand(v: &EncodeVector) -> Option<Vec<u8>> {
                 "f4e2m1" => 25,
                 t => panic!("target_dtype {t} not in the hand table"),
             };
-            opattrs::encode_iota(target, &vecu32(v, "extents"), byte(v, "axis"))
+            opattrs::encode_iota(target, &vecu32(v, "extents"), byte(v, "axis")).unwrap()
         }
         _ => return None,
     })
@@ -379,7 +379,7 @@ fn reduce_and_prefix_scan_are_minted_at_six_bytes_with_the_pinned_ordinals() {
         assert!(vs.iter().any(|v| *v.blob.last().unwrap() == 2), "{op}: no reduced-mantissa vector");
     }
     // the hand encoder now agrees with Appendix E.2's 6-byte form
-    let b = opattrs::encode_reduce(Monoid::Sum, &[0, 1], 2, true, 0, MathFidelityOrd::BitStable);
+    let b = opattrs::encode_reduce(Monoid::Sum, &[0, 1], 2, true, 0, MathFidelityOrd::BitStable).unwrap();
     assert_eq!(b, vec![0x01, 0xFF, 0xFF, 0x01, 0x00, 0x01]);
     // an accumulator that is not a float, or a non-dtype, is a typed refusal, never a byte
     let bad = |acc: &str| {

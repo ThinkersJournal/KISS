@@ -67,29 +67,48 @@ pub const ACCUMULATOR_COMPUTE_DTYPE: u8 = 0x00;
 /// `reduced` axes of an operand of rank `rank`, per the §6.19-0020 total
 /// precedence: all-axes (0xFFFF) beats trailing-only (0xFFFE) beats subset mask.
 /// A reduction never emits 0x0000 (§6.19-0038).
-pub fn reduce_axes_reduction(reduced: &[usize], rank: usize) -> u16 {
-    assert!((1..=MAX_RANK as usize).contains(&rank), "rank out of range 1..=MAX_RANK");
+pub fn reduce_axes_reduction(reduced: &[usize], rank: usize) -> Result<u16, Decline> {
+    check_rank(rank)?;
     let set: BTreeSet<usize> = reduced.iter().copied().collect();
-    assert!(!set.is_empty() && set.iter().all(|&k| k < rank), "reduced axes out of range");
+    if set.is_empty() || set.iter().any(|&k| k >= rank) {
+        return Err(Decline::Unencodable { field: "reduce_axes" });
+    }
     let all: BTreeSet<usize> = (0..rank).collect();
-    if set == all {
+    Ok(if set == all {
         0xFFFF
     } else if rank > 1 && set.len() == 1 && set.contains(&(rank - 1)) {
         0xFFFE
     } else {
         set.iter().fold(0u16, |m, &k| m | (1u16 << k)) // low-byte subset mask
-    }
+    })
 }
 
 /// `reduce_axes` u16 for a `prefix_scan` folding over the single axis `axis`
 /// (§6.19-0020 scan precedence): trailing axis of a rank>1 operand -> 0xFFFE,
 /// otherwise the single-bit subset mask. Never 0xFFFF, never 0x0000.
-pub fn reduce_axes_scan(axis: usize, rank: usize) -> u16 {
-    assert!((1..=MAX_RANK as usize).contains(&rank) && axis < rank, "scan axis/rank out of range");
-    if rank > 1 && axis == rank - 1 {
-        0xFFFE
+pub fn reduce_axes_scan(axis: usize, rank: usize) -> Result<u16, Decline> {
+    check_rank(rank)?;
+    if axis >= rank {
+        return Err(Decline::Unencodable { field: "reduce_axes" });
+    }
+    Ok(if rank > 1 && axis == rank - 1 { 0xFFFE } else { 1u16 << axis })
+}
+
+/// An operand rank outside `1..=MAX_RANK` has no `reduce_axes` word (§6.19-0050).
+fn check_rank(rank: usize) -> Result<(), Decline> {
+    if (1..=MAX_RANK as usize).contains(&rank) {
+        Ok(())
     } else {
-        1u16 << axis
+        Err(Decline::Unencodable { field: "rank" })
+    }
+}
+
+/// A non-zero accumulator is only defined for `sum` and `prod` (§6.19-0025, §6.19-0026).
+fn check_accumulator(monoid: Monoid, accumulator: u8) -> Result<(), Decline> {
+    if accumulator == ACCUMULATOR_COMPUTE_DTYPE || matches!(monoid, Monoid::Sum | Monoid::Prod) {
+        Ok(())
+    } else {
+        Err(Decline::Unencodable { field: "accumulator" })
     }
 }
 
@@ -99,13 +118,15 @@ fn push_u16_le(out: &mut Vec<u8>, v: u16) {
 
 /// A window-parameter vector (§6.19-0023): `u8` count then count × `u32` LE, in
 /// the given (ascending spatial-axis) order — never sorted.
-pub fn window_param_vector(elems: &[u32]) -> Vec<u8> {
-    assert!(elems.len() <= MAX_RANK as usize, "window vector longer than MAX_RANK");
+pub fn window_param_vector(elems: &[u32]) -> Result<Vec<u8>, Decline> {
+    if elems.len() > MAX_RANK as usize {
+        return Err(Decline::Unencodable { field: "window_vector_len" });
+    }
     let mut out = vec![elems.len() as u8];
     for &e in elems {
         out.extend_from_slice(&e.to_le_bytes());
     }
-    out
+    Ok(out)
 }
 
 // ---- §6.19.3 per-op schemas (canonical field order = ABI) -------------------
@@ -125,17 +146,14 @@ pub fn encode_reduce(
     keepdim: bool,
     accumulator: u8,
     fidelity: MathFidelityOrd,
-) -> Vec<u8> {
-    assert!(
-        accumulator == ACCUMULATOR_COMPUTE_DTYPE || matches!(monoid, Monoid::Sum | Monoid::Prod),
-        "§6.19-0025: accumulator MUST be 0x00 for max/min"
-    );
+) -> Result<Vec<u8>, Decline> {
+    check_accumulator(monoid, accumulator)?;
     let mut out = vec![monoid.ordinal()];
-    push_u16_le(&mut out, reduce_axes_reduction(reduced, rank));
+    push_u16_le(&mut out, reduce_axes_reduction(reduced, rank)?);
     out.push(keepdim as u8);
     out.push(accumulator);
     out.push(fidelity.ordinal());
-    out
+    Ok(out)
 }
 
 /// `matmul`: accumulator, math_fidelity, accuracy_kind, accuracy_value (§6.19-0049; board 426 6 "A", board 443).
@@ -202,17 +220,14 @@ pub fn encode_prefix_scan(
     excl: ScanExclusivity,
     accumulator: u8,
     fidelity: MathFidelityOrd,
-) -> Vec<u8> {
-    assert!(
-        accumulator == ACCUMULATOR_COMPUTE_DTYPE || matches!(monoid, Monoid::Sum | Monoid::Prod),
-        "§6.19-0026: accumulator MUST be 0x00 for max/min"
-    );
+) -> Result<Vec<u8>, Decline> {
+    check_accumulator(monoid, accumulator)?;
     let mut out = vec![monoid.ordinal()];
-    push_u16_le(&mut out, reduce_axes_scan(axis, rank));
+    push_u16_le(&mut out, reduce_axes_scan(axis, rank)?);
     out.push(excl.ordinal());
     out.push(accumulator);
     out.push(fidelity.ordinal());
-    out
+    Ok(out)
 }
 
 /// `gather`: axis, oob_policy, index_operand, index_dtype (§6.19-0027).
@@ -237,20 +252,20 @@ pub fn encode_sort_network(axis: u8, direction: SortDirection, stability: bool) 
 }
 
 /// `reduce_var` / `reduce_std`: reduce_axes, keepdim, bessel_correction (§6.19-0030).
-pub fn encode_reduce_var(reduced: &[usize], rank: usize, keepdim: bool, bessel: bool) -> Vec<u8> {
+pub fn encode_reduce_var(reduced: &[usize], rank: usize, keepdim: bool, bessel: bool) -> Result<Vec<u8>, Decline> {
     let mut out = Vec::new();
-    push_u16_le(&mut out, reduce_axes_reduction(reduced, rank));
+    push_u16_le(&mut out, reduce_axes_reduction(reduced, rank)?);
     out.push(keepdim as u8);
     out.push(bessel as u8);
-    out
+    Ok(out)
 }
 
 /// `reduce_mean` / `reduce_norm2` / `logsumexp` / `any` / `all`: reduce_axes, keepdim (§6.19-0043).
-pub fn encode_reduction_family(reduced: &[usize], rank: usize, keepdim: bool) -> Vec<u8> {
+pub fn encode_reduction_family(reduced: &[usize], rank: usize, keepdim: bool) -> Result<Vec<u8>, Decline> {
     let mut out = Vec::new();
-    push_u16_le(&mut out, reduce_axes_reduction(reduced, rank));
+    push_u16_le(&mut out, reduce_axes_reduction(reduced, rank)?);
     out.push(keepdim as u8);
-    out
+    Ok(out)
 }
 
 /// `argmax` / `argmin`: keepdim, tie_rule (§6.19-0044, §6.19-0045).
@@ -260,10 +275,10 @@ pub fn encode_arg_reduce(keepdim: bool, tie_rule: crate::structural::TieRule) ->
 
 /// `softmax` / `log_softmax` / `rms_norm` / `layer_norm`: `norm_axes`, the §6.19-0020 `reduce_axes` word
 /// for the normalized axis set of an operand of `rank` (§6.19-0031).
-pub fn encode_norm_axes(axes: &[usize], rank: usize) -> Vec<u8> {
+pub fn encode_norm_axes(axes: &[usize], rank: usize) -> Result<Vec<u8>, Decline> {
     let mut out = Vec::new();
-    push_u16_le(&mut out, reduce_axes_reduction(axes, rank));
-    out
+    push_u16_le(&mut out, reduce_axes_reduction(axes, rank)?);
+    Ok(out)
 }
 
 /// `index_select`: axis, index_operand, index_dtype (§6.19-0034).
@@ -288,11 +303,11 @@ pub fn encode_bitcast(target_dtype: u8) -> Vec<u8> {
 
 /// `iota`: `target_dtype` ordinal, the `extents` vector (§6.19-0023 encoding, one extent per output axis), `axis`
 /// (§6.19-0047).
-pub fn encode_iota(target_dtype: u8, extents: &[u32], axis: u8) -> Vec<u8> {
+pub fn encode_iota(target_dtype: u8, extents: &[u32], axis: u8) -> Result<Vec<u8>, Decline> {
     let mut out = vec![target_dtype];
-    out.extend(window_param_vector(extents));
+    out.extend(window_param_vector(extents)?);
     out.push(axis);
-    out
+    Ok(out)
 }
 
 /// `squeeze` / `unsqueeze`: the plain `u8` axes mask (§6.19-0046). `0x00` is reserved.
@@ -308,13 +323,13 @@ pub fn encode_avg_pool(
     padding_lo: &[u32],
     padding_hi: &[u32],
     count_include_pad: bool,
-) -> Vec<u8> {
+) -> Result<Vec<u8>, Decline> {
     let mut out = Vec::new();
     for v in [window, stride, dilation, padding_lo, padding_hi] {
-        out.extend(window_param_vector(v));
+        out.extend(window_param_vector(v)?);
     }
     out.push(count_include_pad as u8);
-    out
+    Ok(out)
 }
 
 /// `im2col`: window_size, stride, dilation, padding_lo, padding_hi, output_column_ordering (§6.19-0033).
@@ -325,13 +340,13 @@ pub fn encode_im2col(
     padding_lo: &[u32],
     padding_hi: &[u32],
     column_ordering: ColumnOrdering,
-) -> Vec<u8> {
+) -> Result<Vec<u8>, Decline> {
     let mut out = Vec::new();
     for v in [window, stride, dilation, padding_lo, padding_hi] {
-        out.extend(window_param_vector(v));
+        out.extend(window_param_vector(v)?);
     }
     out.push(column_ordering.ordinal());
-    out
+    Ok(out)
 }
 
 // ---- Reader side: a typed decline, never a panic (Conform §6.7) --------------
@@ -352,6 +367,9 @@ pub enum Decline {
     /// A `matmul` `accuracy_value` that its `accuracy_kind` forbids (§6.19-0049): non-zero under `none`, or NaN,
     /// infinite or negative under `max_relative` / `max_absolute`. `kind` is the wire ordinal.
     AccuracyValue { kind: u8 },
+    /// An encoder was asked for a blob it cannot write (§6.19-0050). `field` names the refused input.
+    /// Raised by the encoding side only; the names are this crate's, not a KISS decline-code set.
+    Unencodable { field: &'static str },
 }
 
 /// Read a window/permutation parameter vector (§6.19-0023): `u8` count then count x `u32` LE. A count

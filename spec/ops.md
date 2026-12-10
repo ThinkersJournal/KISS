@@ -2722,6 +2722,13 @@ by the embedding layer) selects the schema and the reader replays it positionall
   that `reduce` carries. *Draft change (**Breaking**; board 426 6 "A" gave the blob its three bytes at 0.17.0;
   CireSnave 2026-11-14, board 443 replaces `precision_tag` by `accuracy_kind` and `accuracy_value`, so every
   `matmul` blob changes from three bytes to eleven).* *Test:* `test_ops_opattrs_matmul_schema`.
+- **KISS-OPS-6.19-0050** — An OpAttrs **encoder** (whatever turns resolved attribute values into an OpAttrs
+  blob), given a request for which it produces no blob, MUST answer with a typed decline and no bytes, and MUST
+  NOT panic, abort, crash, hang, or read out of bounds. The never-panic rules elsewhere in the suite bind readers,
+  providers, consumers, lifters and emitters; this one binds the encoder, which is none of them. Which requests have
+  no conforming blob is stated by the range and schema rules of §6.19; this clause adds no range rule and names no
+  decline code. *Draft change (**Breaking**; KISS#433, ROADMAP R1.20).* *Test:*
+  `test_ops_opattrs_encoder_never_panics`.
 #### 6.19.4 Reconciliation with KISS-Classify `structure_key`
 
 The `reduce_axes` OpAttrs field and the KISS-Classify `structure_key` reduce-field
@@ -3370,6 +3377,7 @@ eligibility and is not restated as a free-standing KISS-Ops clause.
 | KISS-OPS-6.19-0047 | `test_ops_opattrs_iota_schema` |
 | KISS-OPS-6.19-0048 | `test_ops_opattrs_bitcast_schema` |
 | KISS-OPS-6.19-0049 | `test_ops_opattrs_matmul_schema` |
+| KISS-OPS-6.19-0050 | `test_ops_opattrs_encoder_never_panics` |
 | KISS-OPS-6.20-0001 | `test_shape_rule_exists_and_matches` |
 | KISS-OPS-6.20-0002 | `test_shape_expr_vocabulary_eval` |
 | KISS-OPS-6.20-0003 | `test_shape_expr_axis_and_floordiv` |
