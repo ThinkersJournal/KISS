@@ -15,6 +15,7 @@ use kiss_conformance::integer::*;
 // Backs[enforced]: KISS-OPS-6.4-0001 (§6.2-0002 wrapping) — `test_ops_add_sub_mul` (integer path):
 // wrapping two's-complement add/sub/mul, per width, never saturating, never UB.
 // Proven: KISS-OPS-6.4-0001 (subject: impl; ref: PROVEN_BATCH1.md)
+// Backs[enforced]: KISS-OPS-6.4-0001 [int-wrap]
 #[test]
 fn test_ops_add_sub_mul_wrapping() {
     // signed MAX+1 wraps to MIN (§6.2-0002); unsigned MAX+1 wraps to 0.

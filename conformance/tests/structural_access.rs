@@ -180,6 +180,7 @@ fn gather_preserves_read_datum_bits() {
 // ---- scatter: combine algebra + OOB skip (§6.11-0005/-0006/-0010) ------------
 
 // Backs[enforced]: KISS-OPS-6.11-0006 — assign: the write from the highest source index wins a same-destination tie
+// Backs[enforced]: KISS-OPS-6.11-0006 [assign-highest-index]
 #[test]
 fn scatter_assign_last_writer_in_iteration_order_wins() {
     // KISS-OPS-6.11-0006: pinned tie-break — the highest source (row-major) index wins.
@@ -215,6 +216,7 @@ fn scatter_atomic_max_min_nan_propagating() {
 }
 
 // Backs[enforced]: KISS-OPS-6.11-0006 — assign, atomic-max and atomic-min combines are deterministic (exact-byte class)
+// Backs[enforced]: KISS-OPS-6.11-0006 [assign-minmax-deterministic]
 #[test]
 fn scatter_deterministic_combines_are_exact_byte() {
     // KISS-OPS-6.11-0006: assign / atomic-max / atomic-min are deterministic (exact-byte).
@@ -226,6 +228,7 @@ fn scatter_deterministic_combines_are_exact_byte() {
 // ---- the ONE nondeterministic op: fp scatter atomic-add (§6.11-0006) ---------
 
 // Backs[enforced]: KISS-OPS-6.0-0004, KISS-OPS-6.11-0006
+// Backs[enforced]: KISS-OPS-6.11-0006 [fp-add-nondeterministic]
 #[test]
 fn scatter_fp_atomic_add_is_order_invariant_class() {
     // §6.11-0006 / §6.0-0004: the fp atomic-add combine is the one nondeterministic

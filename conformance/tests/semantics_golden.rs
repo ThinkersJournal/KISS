@@ -843,3 +843,18 @@ fn test_ops_default_nan_propagation() {
         "the default atom propagates where the fast-math form scrubs"
     );
 }
+
+// Backs[enforced]: KISS-OPS-6.4-0001 [float-ieee] — float add/sub/mul round to nearest
+// ties-to-even, overflow to infinity and give NaN for the invalid operations; none wraps or saturates.
+#[test]
+fn test_ops_add_sub_mul_float_ieee() {
+    let half_ulp = f32::from_bits(0x3380_0000); // 2^-24, half an ulp of 1.0
+    let one_up = f32::from_bits(0x3F80_0001);
+    assert!(bits_eq(add(1.0, half_ulp), 1.0), "a tie rounds to the even neighbour, down");
+    assert!(bits_eq(add(one_up, half_ulp), f32::from_bits(0x3F80_0002)), "and up");
+    assert!(bits_eq(add(f32::MAX, f32::MAX), f32::INFINITY));
+    assert!(bits_eq(sub(-f32::MAX, f32::MAX), f32::NEG_INFINITY));
+    assert!(bits_eq(mul(f32::MAX, -2.0), f32::NEG_INFINITY));
+    assert!(sub(f32::INFINITY, f32::INFINITY).is_nan());
+    assert!(mul(0.0, f32::INFINITY).is_nan());
+}
