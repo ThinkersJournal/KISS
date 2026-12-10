@@ -17,6 +17,12 @@ second number.
 - KISS#147: 26 comment lines in `conformance/src` respelled from retired dtype names.
 - No bytes, wire or corpus change.
 
+## 0.25.1 — conformance: the `cast` reference classifies the union batch 1 dtypes
+
+`cast::is_float_dtype` now includes `f128`, `f8e3m4` and `f8ue4m3`, and `cast::is_integer_dtype` includes `i128`, `u128`, `i256` and `u256`, so `check_cast` refuses a wrapping float-to-integer cast for them as KISS-OPS-6.21-0004 already requires. A test classifies every `DTYPES` token. No spec, corpus or stored byte change.
+
+The 0.24.7 heading below was never released as a version of its own; its change shipped in 0.25.0.
+
 ## 0.25.0 — union batch 2: reserved dtype `f8e4m3b15` (board 585)
 
 ### Breaking

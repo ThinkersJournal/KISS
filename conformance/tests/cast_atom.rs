@@ -214,3 +214,15 @@ fn test_shape_rule_cast_concat_no_view_ops() {
         assert!(!manifest.contains(absent), "{absent} must not be a manifest op");
     }
 }
+
+/// Every §6.1 token is exactly one of float, integer, or neither (`bool`, `b1` and the complex types), so a new
+/// dtype row cannot be left out of the lists `check_cast` reads.
+// harness-internal: completeness guard on the dtype lists `check_cast` reads, not a clause test
+#[test]
+fn every_dtype_is_classified_for_cast() {
+    for d in kiss_conformance::structure_key::DTYPES {
+        let neither = matches!(d, "bool" | "b1" | "c64" | "c128");
+        let classes = [cast::is_float_dtype(d), cast::is_integer_dtype(d), neither];
+        assert_eq!(classes.iter().filter(|c| **c).count(), 1, "{d}");
+    }
+}
