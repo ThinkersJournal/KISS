@@ -152,3 +152,11 @@ KISS-OPS-6.11-0025	counts-along-axis	iota's value is the coordinate along axis, 
 KISS-OPS-6.11-0025	dtype-declined	A target_dtype outside the integers, f16, bf16, f32 and f64 is a typed decline.
 KISS-OPS-6.11-0025	axis-declined	An axis at or above the rank is a typed decline.
 KISS-OPS-6.11-0025	unrepresentable-declined	A last count that target_dtype cannot hold exactly is a typed decline.
+KISS-OPS-6.20-0002	leaf-constructors	SameAs yields the operand's whole shape; Extent, Const and Param yield one dimension.
+KISS-OPS-6.20-0002	binary-operators	The binary operators are add, subtract, multiply, divide and max.
+KISS-OPS-6.20-0002	positional-operand	An operand reference is a positional operand index.
+KISS-OPS-6.20-0002	closed-tag-set	No constructor outside the vocabulary is read; the reserved Reduce tag is refused.
+KISS-OPS-6.20-0002	axis-non-negative	An axis is a non-negative index or the last sentinel; no signed axis appears.
+KISS-OPS-6.20-0002	reduce-not-emitted	A producer does not emit Reduce.
+KISS-OPS-6.20-0002	extensions-not-core	A producer does not emit WithDim or Dims as core.
+KISS-OPS-6.20-0002	extensions-need-registry	A producer does not emit WithDim or Dims before their registry entry is in force.
