@@ -781,9 +781,8 @@ cell class, or changing which structural fact a class requires, is a contract-sc
   op defines as applicable. *Test:* `test_contract_node_carries_opattrs`.
 - **KISS-CONTRACT-6.4-0004** — Each op node's per-node edge-case policy (NaN propagation,
   signed-zero behavior, raw-bit move) MUST be **resolved from** the KISS-Ops semantics of
-  that op and MUST NOT be restated or overridden by KISS-Contract; where a contract records
-  an edge-case policy field, it MUST equal the policy the node's KISS-Ops op pins. *Test:*
-  `test_contract_edge_case_from_ops`.
+  that op and MUST NOT be restated or overridden by KISS-Contract. No section or node schema
+  has an edge-case policy field. *Test:* `test_contract_edge_case_from_ops`.
 - **KISS-CONTRACT-6.4-0005** — Every non-primitive op node in the `op_dag` MUST be
   **resolvable** by acquiring that op's contract (via the KISS-Announce contract-query, §4)
   and reading its KISS-Ops reference decomposition into strictly-lower-level ops,
@@ -957,7 +956,9 @@ the runtime launch scalars in the single pinned order of §6.5-0004a.
   infer the index operand's dtype from operand-0's dtype. *Test:* `test_contract_index_operand_typed`.
 - **KISS-CONTRACT-6.5-0008** — The `count_unit` MUST be exactly one of `{elements,
   vectors_x<w>}`, where the `vectors_x<w>` spelling is the literal `vectors_x` immediately
-  followed by the decimal vector width with no delimiter (for example `vectors_x4`); the
+  followed by the vector width `<w>`, an integer of at least `1` in canonical decimal
+  (§6.11-0001), with no delimiter (for example `vectors_x4`; `vectors_x04` and `vectors_x0` are
+  typed declines); the
   count `n` in the signature MUST be interpreted in this `count_unit`, and an implementation
   MUST NOT leave `count_unit` unspecified where a vectorized/packed cell counts `w`-element
   vectors. *Test:* `test_contract_count_unit_enum`.
@@ -1457,8 +1458,7 @@ the runtime launch scalars in the single pinned order of §6.5-0004a.
   NOT be required otherwise (§6.2-0006). An implementation MUST NOT introduce a private op
   vocabulary in any section. *Test:* `test_contract_grammar_ops_seam_two_sections`.
 - **KISS-CONTRACT-6.10-0002** — Per-node **NaN / signed-zero / edge-case behavior** MUST be
-  resolved **from** the KISS-Ops op semantics and MUST NOT be restated in the contract; where a
-  contract records such a value, it MUST equal the value the node's KISS-Ops op **pins**
+  resolved **from** the KISS-Ops op semantics and MUST NOT be restated in the contract
   (§6.4-0004). This rule covers exactly the facts KISS-Ops pins. It does **not** cover the
   per-target **accuracy tier**: that is declared by the contract itself (§6.8-0002) and is the
   sole accuracy gate (KISS-OPS §6.8-0001), so there is no KISS-Ops-pinned value for it to be
@@ -1505,7 +1505,11 @@ renders the §2.5 `add` contract to its document bytes as the first golden docum
   the value), and MUST be encoded by its type as follows: a **string**/**enumerated token**
   value MUST be its verbatim UTF-8 bytes spanning to the line's LF (carrying the exact byte
   spelling its owning vocabulary pins, and MUST NOT contain an LF); an **integer** MUST be
-  decimal ASCII, a negative value carrying a leading `-` (two's-complement value); an **array**
+  **canonical decimal** ASCII: `0`, or a digit `1`-`9` followed by any number of digits, a
+  negative value carrying one leading `-` (two's-complement value); no leading zero, no `+` and
+  no `-0`. The same canonical form binds every other decimal number this document spells (the
+  header's `len=<N>`, a blob's `<n>`, the `<w>` of `vectors_x<w>`), and a reader MUST reject,
+  with a typed decline, any other spelling of one; an **array**
   MUST be `[` then the elements separated by `, ` (comma then one space) then `]`, in the pinned
   element order; an **opaque byte blob** MUST be `<n>:<hex>` where `<n>` is the decimal byte
   count and `<hex>` is exactly `2·n` lowercase hex digits (an empty blob is `0:`); and a

@@ -64,7 +64,8 @@ fn member_extent(stream: &[u8]) -> Result<usize, FrameError> {
     }
     let declared: usize = parts[3]
         .strip_prefix("len=")
-        .and_then(|s| s.parse().ok())
+        .and_then(crate::contract::parse_canonical_u64)
+        .and_then(|n| usize::try_from(n).ok())
         .ok_or(FrameError::MalformedLen)?;
     let header_len = lf + 1; // the header line through its LF
     // The member extent is header_len + declared body bytes. A declared length that overruns

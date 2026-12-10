@@ -3,6 +3,17 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.28.0 — one canonical decimal form in a contract document; the unreachable edge-case-field condition is removed (R1.17)
+
+### Breaking
+
+- KISS#451: every decimal number a contract document spells (integer values, `len=<N>`, a blob's `<n>`, the `<w>` of `vectors_x<w>`) is canonical: no leading zero, no `+`, no `-0`; a reader declines any other spelling (KISS-CONTRACT-6.11-0001). `<w>` is at least `1` (KISS-CONTRACT-6.5-0008). `read_document` and the bundle framer now decline `len=042` and `len=+42`.
+- This pins a spelling the Draft §6.11 left open; it is not a schema change under KISS-CONTRACT-8-0002 and `contract_version` stays `5`. No golden or corpus byte moves.
+
+### Other
+
+- KISS#454: KISS-CONTRACT-6.4-0004 and 6.10-0002 no longer say what an edge-case policy field must equal; no schema has such a field. The prohibition on restating the policy is unchanged.
+
 ## 0.27.0 — a decline vector is an input to reject, not an output to reproduce (R1.21)
 
 ### Breaking

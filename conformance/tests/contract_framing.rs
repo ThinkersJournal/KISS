@@ -208,6 +208,18 @@ fn test_contract_document_inner_length_and_crc() {
     assert_eq!(hdr.body_len, body.len(), "KISS-CONTRACT-6.11-0003: body_len must equal the actual body byte count");
     assert_eq!(hdr.crc32, crc32_ieee(&body), "KISS-CONTRACT-6.11-0003: crc32 must equal the body's computed CRC-32");
 
+    // Canonical decimal: the same length spelled with a leading zero or a `+` is
+    // a second byte string for one document, so the header is refused.
+    let text = String::from_utf8(good.clone()).expect("the Appendix C document is UTF-8");
+    for spelling in ["len=0", "len=+"] {
+        let respelled = text.replacen("len=", spelling, 1);
+        assert_eq!(
+            read_document(respelled.as_bytes()),
+            Err(ContractDecline::MalformedHeader),
+            "KISS-CONTRACT-6.11-0001: a non-canonical `{spelling}<N>` must decline"
+        );
+    }
+
     // Length integrity: append one stray byte so the body is one byte longer than
     // `len=<N>` declares. A reader trusting the declared length would still accept;
     // the actual-vs-declared check MUST decline with the exact overrun reported.

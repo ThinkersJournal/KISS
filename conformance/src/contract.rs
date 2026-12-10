@@ -400,8 +400,8 @@ pub fn read_document(doc: &[u8]) -> Result<ContractHeader, ContractDecline> {
     if version != "5" {
         return Err(ContractDecline::UnknownVersion { got: version.to_string() });
     }
-    // (5) `len=<N>` — decimal body byte count.
-    let declared_len: u64 = match parts[3].strip_prefix("len=").and_then(|s| s.parse().ok()) {
+    // (5) `len=<N>` — body byte count in canonical decimal (§6.11-0001).
+    let declared_len: u64 = match parts[3].strip_prefix("len=").and_then(parse_canonical_u64) {
         Some(n) => n,
         None => return Err(ContractDecline::MalformedHeader),
     };
@@ -852,6 +852,17 @@ pub fn check_record_consistency(doc: &[u8]) -> Result<(), RecordDecline> {
         return Err(RecordDecline::CostProvenanceMismatch { guarantees: a.into(), provenance: b.into() });
     }
     Ok(())
+}
+
+/// Parse an unsigned number in the §6.11-0001 canonical decimal form: `0`, or a
+/// non-zero digit followed by digits. A leading zero or a `+` is refused.
+pub(crate) fn parse_canonical_u64(s: &str) -> Option<u64> {
+    let digits = !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    if digits && (s == "0" || !s.starts_with('0')) {
+        s.parse().ok()
+    } else {
+        None
+    }
 }
 
 /// Parse exactly 8 lowercase-hex digits into a `u32` (the `crc32=` field form).
