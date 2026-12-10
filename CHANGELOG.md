@@ -3,6 +3,10 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.31.2 — three withdrawn credits repaid with behavioural tests (#458)
+
+- New `tests/contract_section_behaviour.rs`: KISS-CONTRACT-6.3-0001, -6.4-0001 and -6.6-0001 are tested against the reference reader and writer; harness coverage 543 -> 546. No spec, byte or library change.
+
 ## 0.31.1 — document-only test credits withdrawn (#458); more per-conjunct rows (#400)
 
 - New informative `docs/audit-458-document-bound-credits.md`: 58 of 578 test-backed clauses were `document:`, 35 of them binding an implementation.
