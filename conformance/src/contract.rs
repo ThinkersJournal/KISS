@@ -665,6 +665,8 @@ pub const CAPABILITIES_FIELDS: [&str; 8] = [
 pub const CAPABILITIES_OPTIONAL_FIELDS: [&str; 1] = ["requires_co_resident_launch"];
 /// The Guarantees section's optional trailing field (§6.8-0014), pinned after `cost_provenance`.
 pub const GUARANTEES_OPTIONAL_FIELDS: [&str; 1] = ["entry_exit_visibility"];
+/// The two values of the Guarantees `cost_provenance` (§6.8-0006).
+pub const COST_PROVENANCE_TOKENS: [&str; 2] = ["declared", "measured"];
 /// The two values of `entry_exit_visibility` (§6.8-0014); an absent field means the first.
 pub const ENTRY_EXIT_VISIBILITY_TOKENS: [&str; 2] = ["caller-ordered", "visible-at-exit"];
 /// The Provenance section's field schema (§6.9-0001), in the pinned §6.11-0005 order.
@@ -756,6 +758,12 @@ pub fn parse_identity_block(block: &[u8]) -> Result<Vec<(String, String)>, Secti
 /// Read + validate a Guarantees section block (§6.8-0001).
 pub fn parse_guarantees_block(block: &[u8]) -> Result<Vec<(String, String)>, SectionDecline> {
     let fields = parse_section_block(block, 6, "guarantees", &GUARANTEES_FIELDS, &GUARANTEES_OPTIONAL_FIELDS, &[])?;
+    // §6.8-0006: `cost_provenance` is one of the two pinned tokens.
+    if let Some((_, v)) = fields.iter().find(|(k, _)| k == "cost_provenance") {
+        if !COST_PROVENANCE_TOKENS.contains(&v.as_str()) {
+            return Err(SectionDecline::BadFieldValue { field: "cost_provenance", got: v.clone() });
+        }
+    }
     // §6.8-0014: the optional `entry_exit_visibility` is one of the two pinned tokens.
     if let Some((_, v)) = fields.iter().find(|(k, _)| k == "entry_exit_visibility") {
         if !ENTRY_EXIT_VISIBILITY_TOKENS.contains(&v.as_str()) {

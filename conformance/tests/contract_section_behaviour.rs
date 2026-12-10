@@ -239,3 +239,47 @@ fn test_contract_cost_single_home() {
         "KISS-CONTRACT-6.8-0007: a differing Provenance cost_provenance is declined"
     );
 }
+
+/// The written Guarantees block with its `cost_provenance` line replaced by `line` (None: dropped).
+fn guarantees_with_cost_provenance(line: Option<&str>) -> Result<Vec<(String, String)>, SectionDecline> {
+    let mut lines = lines_of(&appendix_c_guarantees_block());
+    let at = lines.iter().position(|l| l.starts_with("cost_provenance = ")).expect("field present");
+    match line {
+        Some(new) => lines[at] = new.to_string(),
+        None => {
+            lines.remove(at);
+        }
+    }
+    let refs: Vec<&str> = lines.iter().map(String::as_str).collect();
+    parse_guarantees_block(&block("[section:6:guarantees]", &refs))
+}
+
+// Backs[stated]: KISS-CONTRACT-6.8-0006
+#[test]
+fn test_contract_guarantees_cost_provenance() {
+    for value in ["declared", "measured"] {
+        assert!(
+            guarantees_with_cost_provenance(Some(&format!("cost_provenance = {value}"))).is_ok(),
+            "KISS-CONTRACT-6.8-0006: {value} is permitted"
+        );
+    }
+    for value in ["estimated", "Declared", "measured ", ""] {
+        assert_eq!(
+            guarantees_with_cost_provenance(Some(&format!("cost_provenance = {value}"))),
+            Err(SectionDecline::BadFieldValue { field: "cost_provenance", got: value.to_string() }),
+            "KISS-CONTRACT-6.8-0006: no value but the two: {value:?}"
+        );
+    }
+    assert_eq!(
+        guarantees_with_cost_provenance(None),
+        Err(SectionDecline::MissingField("cost_provenance".to_string())),
+        "KISS-CONTRACT-6.8-0006: it is not omitted"
+    );
+    let mut restated = appendix_c_guarantees_block();
+    restated.extend_from_slice(b"cost = O(n)\n");
+    assert_eq!(
+        parse_guarantees_block(&restated),
+        Err(SectionDecline::UnknownField("cost".to_string())),
+        "KISS-CONTRACT-6.8-0006: the cost itself is not restated in Guarantees"
+    );
+}
