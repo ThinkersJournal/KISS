@@ -705,3 +705,37 @@ fn test_ops_concat_semantics() {
     assert!(concat_f32(&[(&a, &[2, 3]), (&a, &[6])], 0).is_err());
     assert!(concat_f32(&[(&a, &[2, 3]), (&a, &[2, 3])], 2).is_err());
 }
+
+// ---- empty axis: the four non-reduce atoms (§6.11-0018) -----------------------
+
+// Backs[enforced]: KISS-OPS-6.11-0018 [scan-empty, gather-empty, scatter-empty, sort-empty]
+#[test]
+fn test_ops_structural_empty_axis() {
+    // (a) zero output positions: an exclusive scan must not emit its identity.
+    for monoid in [Monoid::Sum, Monoid::Prod, Monoid::Max, Monoid::Min] {
+        for kind in [ScanKind::Inclusive, ScanKind::Exclusive] {
+            assert!(prefix_scan_f32(&[], monoid, kind).is_empty(), "{monoid:?} {kind:?}");
+        }
+    }
+    // (b) an empty index operand gathers an empty axis, whatever the policy.
+    let data = [1.0f32, 2.0];
+    for policy in [OobRead::Skip, OobRead::Clamp, OobRead::ZeroFill] {
+        assert!(gather_f32(&data, &[], policy).is_empty(), "{policy:?}");
+    }
+    assert_eq!(gather_f32_reject(&data, &[]), Ok(Vec::new()));
+    // (c) no writes: `dest` keeps its bytes, a -0.0 and a NaN payload included.
+    let before = [-0.0f32, f32::from_bits(0x7FC0_1234), 3.0];
+    for combine in [Combine::Assign, Combine::AtomicAdd, Combine::AtomicMax, Combine::AtomicMin] {
+        let mut dest = before;
+        scatter_f32(&mut dest, &[], &[], combine);
+        assert_eq!(dest.map(f32::to_bits), before.map(f32::to_bits), "{combine:?}");
+        let mut ints = [-7i32, 0, 9];
+        scatter_i32(&mut ints, &[], &[], combine);
+        assert_eq!(ints, [-7, 0, 9], "{combine:?}");
+    }
+    // (d) an empty row sorts to an empty permutation and an empty index vector.
+    for direction in [SortDirection::Ascending, SortDirection::Descending] {
+        let (values, index) = sort_network(&[], direction);
+        assert!(values.is_empty() && index.is_empty(), "{direction:?}");
+    }
+}
