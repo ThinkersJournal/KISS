@@ -641,7 +641,9 @@ enum (§6.0). See umbrella §3 for the full statement.
   satisfies *present* while asserting nothing, so the arrays are required to carry content
   rather than merely to exist. **The obligation each array places is on a DIFFERENT party,
   and that split is normative**: a conformant **producer's** output MUST reproduce the
-  `positive_vectors` and `decline_vectors` entries **byte-exact per entry**, whereas
+  `positive_vectors` entries **byte-exact per entry**. A `decline_vectors` entry binds in
+  two directions: a conformant implementation that reads the entry's input MUST reach the
+  entry's pinned decline, and a conformant producer MUST NOT emit that input.
   `target_match_vectors` binds a conformant **matcher**, which MUST return each entry's
   pinned `expect_match` verdict for that entry's (`left`, `right`) pair (§6.8-0002). Its
   token pairs are matcher **inputs, not outputs a producer is required to emit** — an entry

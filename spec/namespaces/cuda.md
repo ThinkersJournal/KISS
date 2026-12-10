@@ -15,7 +15,7 @@
 **Reference implementation:** [`baracuda-cuda-vocab`](https://github.com/ciresnave/baracuda)
 — the dependency-free crate that derives the `structure_key` and emits `cuda:`
 tokens through the real codec. Per KISS-CLASSIFY-6.9-0003 it links no backend; the
-CUDA emitter that *consumes* these tokens lives separately (`unpopped-cuda`).
+CUDA emitter that *consumes* these tokens lives separately (`baracuda-cuda-emit`).
 
 ---
 
