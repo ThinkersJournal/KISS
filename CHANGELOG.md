@@ -3,6 +3,10 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.31.1 — audit: which test credits observe only the document (#458)
+
+- New informative `docs/audit-458-document-bound-credits.md`: 58 of 578 test-backed clauses are confirmed `document:`, 35 of them binding an implementation. No spec, ledger or floor change.
+
 ## 0.31.0 — a closed set of op-evaluation decline codes (R1.20)
 
 ### Breaking
