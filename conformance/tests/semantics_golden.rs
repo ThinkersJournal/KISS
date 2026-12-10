@@ -566,8 +566,8 @@ fn test_ops_decomposition_accuracy_refinement() {
 /// A plain ULP comparator cannot see a wrong sign of zero (ulp_distance(-0,+0)==1),
 /// so it PASSES a +0.0 result where -0.0 is pinned; the split comparator CATCHES
 /// it exact-bit. Teeth: this is the divergence between the two comparators.
-/// It exercises the IMAGINARY zero only (the real-zero sign is `test_conform_split_comparator`'s).
-/// Backs[enforced]: KISS-OPS-6.18-0017 [zero-sign-im, pi-endpoint, magnitude-ulp]
+/// Both zero lanes are exercised, each with the other lane ordinary.
+/// Backs[enforced]: KISS-OPS-6.18-0017 [zero-sign-re, zero-sign-im, pi-endpoint, magnitude-ulp]
 /// Backs[enforced]: KISS-CONFORM-6.8-0005 [zero-sign-im]
 #[test]
 fn test_ops_complex_branch_sign_exact() {
@@ -582,6 +582,12 @@ fn test_ops_complex_branch_sign_exact() {
     // the §6.18-0017 split comparator CATCHES it exact-bit ...
     assert!(compare_c32_transcendental(candidate, expected, 2).is_err(),
         "split comparator must reject a wrong sign of zero");
+    // The REAL lane likewise, in both directions, whatever the ULP bound.
+    for (got, want) in [(0.0f32, -0.0f32), (-0.0, 0.0)] {
+        assert!(compare_c32_transcendental([got, 1.0], [want, 1.0], u64::MAX).is_err(),
+            "split comparator must reject a wrong sign of a zero real component");
+        assert!(compare_c32_transcendental([want, 1.0], [want, 1.0], 0).is_ok());
+    }
     // ... while accepting a correct result within ULP tolerance on the real lane.
     let near = [1.0f32 + f32::from_bits(1.0f32.to_bits() + 1) - 1.0, -0.0];
     assert!(compare_c32_transcendental(near, expected, 2).is_ok());
