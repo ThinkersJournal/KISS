@@ -43,6 +43,7 @@ fn load() -> corpus::Corpus {
 
 // Backs[enforced]: KISS-OPS-6.2-0005 - a comparison yields a one-byte bool mask, strictly 0 or 1, for f32/i32/u32
 // operands, whatever the compute dtype.
+// Backs[enforced]: KISS-OPS-6.2-0005 [one-byte-mask, zero-or-one]
 #[test]
 fn test_ops_compare_result_zero_one() {
     let c = load();
@@ -83,6 +84,7 @@ fn test_ops_compare_result_zero_one() {
 
 // Backs[enforced]: KISS-OPS-6.2-0006 - a bool consumer reads any non-zero byte as true, and its result is
 // normalized to strictly 0 or 1.
+// Backs[enforced]: KISS-OPS-6.2-0006 [nonzero-is-true, result-normalized]
 #[test]
 fn test_ops_bool_normalization() {
     let c = load();

@@ -92,3 +92,12 @@ KISS-OPS-6.18-0004	zero-sign-per-lane	Signed zero is preserved per lane.
 KISS-OPS-6.20-0004	gap-not-decline	A symbolic extent resolves to a surfaced gap, not a decline.
 KISS-OPS-6.20-0004	gap-through-arithmetic	The gap propagates through arithmetic.
 KISS-OPS-6.20-0004	gap-through-same-as	The gap propagates through SameAs over a partly symbolic operand.
+KISS-OPS-6.2-0005	one-byte-mask	A comparison yields a one-byte mask whatever the compute dtype.
+KISS-OPS-6.2-0005	zero-or-one	The mask byte is 0 or 1 and no other value.
+KISS-OPS-6.2-0006	nonzero-is-true	A bool consumer reads any non-zero byte as true.
+KISS-OPS-6.2-0006	result-normalized	A bool result is strictly 0 or 1.
+KISS-OPS-6.18-0012	principal-value	cpow is the principal value exp(w log z).
+KISS-OPS-6.18-0012	zero-exponent	cpow(z, 0) is 1 + 0i for every z.
+KISS-OPS-6.18-0012	zero-base-positive	cpow(0, w) with Re w > 0 is 0 + 0i.
+KISS-OPS-6.18-0012	zero-base-negative	cpow(0, w) with Re w < 0 is a complex infinity.
+KISS-OPS-6.18-0012	zero-base-imaginary	cpow(0, w) with Re w = 0 and w not 0 has NaN components.

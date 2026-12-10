@@ -312,6 +312,8 @@ fn test_ops_csqrt_principal_branch() {
 /// TEETH: the exponent-zero rule holds for NaN, infinite and zero bases; the three zero-base rows;
 /// a finite principal value (8 and the cube root of −8); and the naive chain is shown to produce
 /// NaN on `cpow(0, 2)` where the clause pins `0 + i0`.
+// Backs[enforced]: KISS-OPS-6.18-0012 [principal-value, zero-exponent]
+// Backs[enforced]: KISS-OPS-6.18-0012 [zero-base-positive, zero-base-negative, zero-base-imaginary]
 #[test]
 fn test_ops_cpow_principal() {
     for z in [[NAN, NAN], [INF, 3.0], [0.0, 0.0], [2.0, 2.0], [-0.0, -0.0]] {
