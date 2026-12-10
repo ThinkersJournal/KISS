@@ -640,7 +640,8 @@ fn test_reference_artifact_normative_surface_is_declared() {
     use kiss_conformance::json::Json;
 
     // (a) VECTOR CONTENT — non-empty, and normative. The obligation differs by array:
-    // positives/declines bind a PRODUCER (reproduce byte-exact per entry);
+    // positives bind a PRODUCER (reproduce byte-exact per entry); declines bind a reader
+    // (reach the pinned decline) and a producer (never emit the input);
     // target_match_vectors binds a MATCHER (return each entry's pinned expect_match).
     const VECTOR_CONTENT: &[&str] =
         &["positive_vectors", "decline_vectors", "target_match_vectors"];
@@ -679,6 +680,17 @@ fn test_reference_artifact_normative_surface_is_declared() {
             n > 0,
             "KISS-CONFORM-6.3-0010(a): `{k}` is the normative vector content and must be \
              present and non-empty; found {n} entries"
+        );
+    }
+    // (a) a decline input is never a producer's output: no positive token may be one.
+    let declined: HashSet<String> = decline_vectors().into_iter().map(|d| d.token).collect();
+    for v in positive_vectors() {
+        assert!(
+            !declined.contains(v.token),
+            "KISS-CONFORM-6.3-0010(a): positive vector `{}` emits a token that is also a \
+             decline input: {}",
+            v.name,
+            v.token
         );
     }
     // (b) present — a consumer is entitled to rely on these.

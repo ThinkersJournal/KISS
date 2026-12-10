@@ -3,7 +3,7 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
-## 0.27.0 — one canonical decimal form in a contract document; the unreachable edge-case-field condition is removed (R1.17)
+## 0.28.0 — one canonical decimal form in a contract document; the unreachable edge-case-field condition is removed (R1.17)
 
 ### Breaking
 
@@ -13,6 +13,17 @@ second number.
 ### Other
 
 - KISS#454: KISS-CONTRACT-6.4-0004 and 6.10-0002 no longer say what an edge-case policy field must equal; no schema has such a field. The prohibition on restating the policy is unchanged.
+
+## 0.27.0 — a decline vector is an input to reject, not an output to reproduce (R1.21)
+
+### Breaking
+
+- KISS-CONFORM-6.3-0010(a): `decline_vectors` no longer require a producer to reproduce them. An implementation that reads an entry's input MUST reach its pinned decline, and a producer MUST NOT emit that input (KISS#395).
+
+### Other
+
+- `spec/namespaces/cuda.md` names `baracuda-cuda-emit` as the emitter; it named `unpopped-cuda`, which is not on crates.io (KISS#510).
+- No bytes, wire or corpus change.
 
 ## 0.26.0 — `dtype_token()` returns the §6.1 spellings (R3.19); three Ops wording defects closed (R1.18); comment hygiene (R3.12)
 
