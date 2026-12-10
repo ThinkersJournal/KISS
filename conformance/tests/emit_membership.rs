@@ -509,7 +509,12 @@ fn doc_lint_emit_infix_operators_gated_on_audit() {
         "§6.3-0004: the clause does not quantify the audit over (operator, dtype) pairs"
     );
 
-    let row = *a2_trace(&emit)
+    assert_a2_row_gates_infix_operator(&emit);
+}
+
+/// The Appendix-A.2 row must agree with the §6.3-0004 clause on all four properties.
+fn assert_a2_row_gates_infix_operator(emit: &str) {
+    let row = *a2_trace(emit)
         .get("6.3-0004")
         .expect("Appendix-A.2 trace has no row citing §6.3-0004");
     assert_eq!(
