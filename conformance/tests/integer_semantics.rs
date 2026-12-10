@@ -278,13 +278,13 @@ fn test_ops_narrow_int_promote_truncate_composition() {
 }
 
 // Backs[enforced]: KISS-OPS-6.16-0006 — dtype tokens for the pinned ordinary integer set. The set
-// now includes the 16-bit tokens `s16`/`u16` and 64-bit unsigned `u64` (the
+// now includes the 16-bit tokens `i16`/`u16` and 64-bit unsigned `u64` (the
 // former open question is resolved the other way: they are IN, made
 // compute-operable by the §6.16 bit layouts + §6.2-0002 wrapping arithmetic).
 #[test]
 fn test_ops_integer_dtype_tokens() {
-    assert_eq!(<i8 as IntDtype>::dtype_token(), "s8");
-    assert_eq!(<i16 as IntDtype>::dtype_token(), "s16");
+    assert_eq!(<i8 as IntDtype>::dtype_token(), "i8");
+    assert_eq!(<i16 as IntDtype>::dtype_token(), "i16");
     assert_eq!(<u8 as IntDtype>::dtype_token(), "u8");
     assert_eq!(<u16 as IntDtype>::dtype_token(), "u16");
     assert_eq!(<i32 as IntDtype>::dtype_token(), "i32");
@@ -297,7 +297,7 @@ fn test_ops_integer_dtype_tokens() {
     assert_eq!(<u16 as IntDtype>::BITS, 16);
     assert_eq!(<u64 as IntDtype>::BITS, 64);
     assert_eq!(<i64 as IntDtype>::BITS, 64);
-    // signedness selects the two's-complement (s16) vs plain-unsigned (u16/u64) path.
+    // signedness selects the two's-complement (i16) vs plain-unsigned (u16/u64) path.
     assert!(<i16 as IntDtype>::is_signed());
     assert!(!<u16 as IntDtype>::is_signed());
     assert!(!<u64 as IntDtype>::is_signed());

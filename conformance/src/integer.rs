@@ -50,7 +50,7 @@ pub trait IntDtype: Copy + Eq + core::fmt::Debug {
     const BITS: u32;
 
     /// The KISS-Ops §6.16-0006 dtype token for this Rust type (for stable
-    /// diagnostics): `"s8"`, `"s16"`, `"u8"`, `"u16"`, `"i32"`, `"u32"`, `"u64"`, `"i64"`.
+    /// diagnostics): `"i8"`, `"i16"`, `"u8"`, `"u16"`, `"i32"`, `"u32"`, `"u64"`, `"i64"`.
     fn dtype_token() -> &'static str;
 
     /// Whether this dtype is signed (selects arithmetic vs logical `shr`, and the
@@ -146,9 +146,9 @@ macro_rules! impl_unsigned_int {
     };
 }
 
-impl_signed_int!(i8, u8, "s8");
+impl_signed_int!(i8, u8, "i8");
 impl_unsigned_int!(u8, "u8");
-impl_signed_int!(i16, u16, "s16");
+impl_signed_int!(i16, u16, "i16");
 impl_unsigned_int!(u16, "u16");
 impl_signed_int!(i32, u32, "i32");
 impl_unsigned_int!(u32, "u32");
