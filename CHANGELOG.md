@@ -3,6 +3,10 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.33.1 — three UNBACKED notes that had gone stale
+
+- Behavioural tests for KISS-OPS-6.11-0009 (`gather` only), 6.12-0002 and 6.17-0006, whose ledger notes said `conformance/` had no subject to run. Per-conjunct rows list what stays uncited (#400).
+
 ## 0.33.0 — complex division: the sign of a zero in the denominator counts
 
 ### Breaking
