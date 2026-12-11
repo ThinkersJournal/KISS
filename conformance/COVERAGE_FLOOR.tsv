@@ -626,7 +626,8 @@
 # De-crediting under #458 (pm-kernels 2026-12-10): harness 578 -> 543, untested 381 -> 416. 35 clauses whose only test observes spec text, each read one by one, are now `decredited` with a `document:` note; ids in UNBACKED.tsv and docs/audit-458-document-bound-credits.md. lint and proven unmoved.
 # Repaying #458: harness 543 -> 550, untested 416 -> 409. KISS-CONTRACT-6.8-0004 runs the Guarantees reader. KISS-CONTRACT-6.7-0004 runs the record check (tests/contract_record_consistency.rs). KISS-CONTRACT-6.3-0001, 6.4-0001, 6.6-0001, 6.8-0006 and 6.8-0007 now run the reference reader (tests/contract_section_behaviour.rs). TOOL-DERIVED: `--ratchet --base-ref origin/main`. lint and proven unmoved.
 # Stale UNBACKED notes: harness 552 -> 555, untested 407 -> 404. KISS-OPS-6.11-0009, 6.12-0002 and 6.17-0006 (tests/ops_stale_rows.rs). TOOL-DERIVED: `--ratchet --base-ref origin/main`. lint and proven unmoved.
-harness	555
+# KISS-OPS-6.12-0003 (tests/ops_stale_rows.rs): harness 555 -> 556, untested 404 -> 403. TOOL-DERIVED: `--ratchet --base-ref origin/main`. lint and proven unmoved.
+harness	556
 lint	44
-untested	404
+untested	403
 proven	25

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! KISS-Ops clauses whose UNBACKED notes said conformance/ had no subject, after one had been added:
-//! the `Source` const codec (§6.12-0002), the reference mantissa rounding (§6.17-0006) and the
-//! `gather` OpAttrs reader (§6.11-0009).
+//! the `Source` const codec (§6.12-0002), the reference mantissa rounding (§6.17-0006), the
+//! `gather` OpAttrs reader (§6.11-0009) and the reference constant table (§6.12-0003).
 
 use kiss_conformance::fidelity::round_mantissa_rne;
 use kiss_conformance::grammar::{decode, encode, Node, ParsedNode, Region, SourceLeaf};
+use kiss_conformance::hp::{consts, round_to_f32, round_to_f64, BigFloat, Evaluated};
 use kiss_conformance::opattrs::{decode_gather, Decline, IndexDtype};
 
 /// Encode `add(Bind(0), const)` and return the const the reader hands back.
@@ -84,4 +85,22 @@ fn test_ops_index_dtype_set() {
         };
         assert_eq!(got, want, "KISS-OPS-6.11-0009: index_dtype byte {ordinal}");
     }
+}
+
+/// KISS-OPS-6.12-0003, the three names the reference constant table carries: each rounds to the
+/// nearest f32 and f64. `ln2` and `pi/2` round UP in f32, so a truncating reference fails.
+/// `ln10`, `sqrt(2/pi)` and `0.044715` have no table entry here.
+// Backs[enforced]: KISS-OPS-6.12-0003 [ln2-sqrt2-pi-over-2]
+#[test]
+fn test_ops_named_constant_bits() {
+    let check = |name: &str, (val, err_ulps): (BigFloat<8>, u128), f32_bits: u64, f64_value: f64| {
+        let ev = Evaluated { val, err_ulps };
+        let (single, double) = (round_to_f32(&ev), round_to_f64(&ev));
+        assert!(single.decided && double.decided, "KISS-OPS-6.12-0003: {name} rounding undecided");
+        assert_eq!(single.bits, f32_bits, "KISS-OPS-6.12-0003: {name} f32");
+        assert_eq!(double.bits, f64_value.to_bits(), "KISS-OPS-6.12-0003: {name} f64");
+    };
+    check("ln2", consts::ln2(), 0x3F31_7218, std::f64::consts::LN_2);
+    check("sqrt2", consts::sqrt2(), 0x3FB5_04F3, std::f64::consts::SQRT_2);
+    check("pi/2", consts::pi_over_2(), 0x3FC9_0FDB, std::f64::consts::FRAC_PI_2);
 }

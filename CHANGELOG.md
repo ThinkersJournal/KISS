@@ -3,9 +3,15 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
-## 0.33.1 — three UNBACKED notes that had gone stale
+## 0.34.0 — the variance of an empty reduction is NaN
 
-- Behavioural tests for KISS-OPS-6.11-0009 (`gather` only), 6.12-0002 and 6.17-0006, whose ledger notes said `conformance/` had no subject to run. Per-conjunct rows list what stays uncited (#400).
+### Breaking
+
+- KISS-OPS-6.13-0004 and 6.11-0027: `reduce_var` over an empty reduction (`reduced_count = 0`) is NaN with or without `bessel_correction`, so `reduce_std` is NaN too. With the correction the formula previously gave `-0`.
+
+### Coverage
+
+- Behavioural tests for KISS-OPS-6.11-0009 (`gather` only), 6.12-0002, 6.12-0003 (`ln2`, `sqrt2` and `pi/2` only) and 6.17-0006, whose ledger notes said `conformance/` had no subject to run. Per-conjunct rows list what stays uncited (#400).
 
 ## 0.33.0 — complex division: the sign of a zero in the denominator counts
 

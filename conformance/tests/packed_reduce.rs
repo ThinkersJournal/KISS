@@ -99,6 +99,7 @@ fn test_ops_welford_reduction() {
     assert_eq!(welford_variance(s, false), 1.25);
     assert!((welford_variance(s, true) - 5.0 / 3.0).abs() < 1e-6);
     assert!(welford_variance(WELFORD_IDENTITY, false).is_nan() && welford_variance(welford_elem(1.0), true).is_nan(), "empty and n = 1 Bessel are 0/0");
+    assert!(welford_variance(WELFORD_IDENTITY, true).is_nan(), "an empty state is NaN with the correction too");
     // NaN input: the count counts it, mean and M2 are NaN.
     let s = welford_fold(&[1.0, f32::NAN, 3.0]).unwrap();
     assert!(s.n == 3 && s.mean.is_nan() && s.m2.is_nan());

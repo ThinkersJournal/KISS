@@ -169,3 +169,6 @@ KISS-OPS-6.12-0002	literal-only	A const never denotes a shape-dependent or runti
 KISS-OPS-6.17-0006	bit-stable-unrounded	bit-stable applies no input rounding.
 KISS-OPS-6.17-0006	rne	The reduced-mantissa reference rounds to nearest, ties to even, never truncating.
 KISS-OPS-6.17-0006	carry	The reference rounding carries into the exponent.
+KISS-OPS-6.12-0003	ln2-sqrt2-pi-over-2	ln2, sqrt2 and pi/2 denote the nearest-even image of the exact real in the compute dtype.
+KISS-OPS-6.12-0003	other-irrationals	ln10 and sqrt(2/pi) denote the nearest-even image of the exact real in the compute dtype.
+KISS-OPS-6.12-0003	exact-decimals	0.5, 1, -1, 2, 3 and 0.044715 denote the nearest-even image of the exact decimal in the compute dtype.
