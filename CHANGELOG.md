@@ -3,6 +3,12 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.34.1 — two more untested clauses backed
+
+### Coverage
+
+- Behavioural tests for KISS-OPS-6.13-0004 (declared attributes and the `reduce_var` value rules) and 6.17-0008 (the float accumulator rule of `matmul` only). Per-conjunct rows list what stays uncited (#400).
+
 ## 0.34.0 — the variance of an empty reduction is NaN
 
 ### Breaking
