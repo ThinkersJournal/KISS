@@ -1359,9 +1359,10 @@ section-intro paragraph is an informative pointer to it):
   result is `B`, if `nB = 0` it is `A`; otherwise `n = nA + nB` (a count past the lane is a typed decline, never
   a wrap), `delta = meanB − meanA`, `mean = meanA + delta · (nB / n)` and
   `M2 = (M2A + M2B) + (delta · delta) · ((nA · nB) / n)`, the counts converted to the state dtype (round to
-  nearest even) and every operation rounded to the state dtype (Chan et al.). The **finalise** is the
-  population variance `M2 / n`, or with Bessel's correction `M2 / (n − 1)` (§6.13-0004's `bessel_correction`);
-  an empty or, with the correction, single-element state finalises to `0 / 0`, NaN. A NaN element gives a state
+  nearest even) and every operation rounded to the state dtype (Chan et al.). The **finalise** of an empty
+  state (`n = 0`) is NaN, with or without Bessel's correction; otherwise it is the population variance
+  `M2 / n`, or with the correction `M2 / (n − 1)` (§6.13-0004's `bessel_correction`), so a single-element
+  state with the correction finalises to `0 / 0`, NaN. A NaN element gives a state
   whose `mean` and `M2` are NaN and whose `n` still counts it. `M2` is non-negative by construction. *Test:*
   `test_ops_welford_reduction`.
 - **KISS-OPS-6.11-0028** — The `online_softmax` state MUST be `(m, l)` in trailing-axis order, both of the state
@@ -1535,7 +1536,8 @@ Operand-ordering conventions for parameterized ops (pinned as attributes per §6
   population form (divisor `reduced_count`) and MUST declare a Bessel correction as an
   attribute (`bessel_correction`, §6.19-0030) rather than changing the decomposition
   silently — with `bessel_correction` set the divisor of the final mean in the `reduce_var`
-  row is `reduced_count − 1`, evaluated as ordinary IEEE 754 division with no special case;
+  row is `reduced_count − 1`, evaluated as ordinary IEEE 754 division, except that an empty
+  reduction (`reduced_count = 0`) MUST yield NaN with or without the correction;
   a non-NaN `reduce_var` result MUST be `≥ +0` and `reduce_std` (`sqrt` of it) MUST NOT be NaN
   solely through cancellation; `softmax` / `log_softmax` MUST declare the
   normalization axes (`norm_axes`, §6.19-0031); `avg_pool`, `max_pool`, and `im2col` MUST declare the per-axis

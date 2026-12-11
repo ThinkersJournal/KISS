@@ -134,8 +134,11 @@ pub fn welford_fold(xs: &[f32]) -> Result<Welford, Decline> {
     xs.iter().try_fold(WELFORD_IDENTITY, |s, &x| welford_merge(s, welford_elem(x)))
 }
 
-/// The finalise: `M2 / n` (population) or `M2 / (n - 1)` (Bessel); an empty state is `0/0 = NaN`.
+/// The finalise: `M2 / n` (population) or `M2 / (n - 1)` (Bessel); an empty state is NaN either way.
 pub fn welford_variance(s: Welford, bessel: bool) -> f32 {
+    if s.n == 0 {
+        return f32::NAN;
+    }
     let d = if bessel { s.n as f32 - 1.0 } else { s.n as f32 };
     s.m2 / d
 }

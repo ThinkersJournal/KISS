@@ -160,3 +160,15 @@ KISS-OPS-6.20-0002	axis-non-negative	An axis is a non-negative index or the last
 KISS-OPS-6.20-0002	reduce-not-emitted	A producer does not emit Reduce.
 KISS-OPS-6.20-0002	extensions-not-core	A producer does not emit WithDim or Dims as core.
 KISS-OPS-6.20-0002	extensions-need-registry	A producer does not emit WithDim or Dims before their registry entry is in force.
+KISS-OPS-6.11-0009	gather-set	gather admits exactly u32, i32 and i64 and declines any other index_dtype.
+KISS-OPS-6.11-0009	other-ops-decline	scatter, index_select, embedding and scatter_add decline any other index_dtype.
+KISS-OPS-6.11-0009	other-positions	u32, i32 and i64 stay ordinary compute dtypes in every other operand position.
+KISS-OPS-6.12-0002	exact-bits	A const carries the exact bit pattern: NaN payload and signaling bit, subnormal, signed zero, infinity.
+KISS-OPS-6.12-0002	reader-returns-dtype	An op_dag reader returns the const's dtype and bits unchanged.
+KISS-OPS-6.12-0002	literal-only	A const never denotes a shape-dependent or runtime-derived quantity.
+KISS-OPS-6.17-0006	bit-stable-unrounded	bit-stable applies no input rounding.
+KISS-OPS-6.17-0006	rne	The reduced-mantissa reference rounds to nearest, ties to even, never truncating.
+KISS-OPS-6.17-0006	carry	The reference rounding carries into the exponent.
+KISS-OPS-6.12-0003	ln2-sqrt2-pi-over-2	ln2, sqrt2 and pi/2 denote the nearest-even image of the exact real in the compute dtype.
+KISS-OPS-6.12-0003	other-irrationals	ln10 and sqrt(2/pi) denote the nearest-even image of the exact real in the compute dtype.
+KISS-OPS-6.12-0003	exact-decimals	0.5, 1, -1, 2, 3 and 0.044715 denote the nearest-even image of the exact decimal in the compute dtype.
