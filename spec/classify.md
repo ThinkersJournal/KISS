@@ -782,7 +782,7 @@ where it fixes storage bytes.
   3 Mantissa bits; Range: [0:114688]; has_inf: false; has_NaN: true; has_denorm: true; Exponent bias
   (exp_bias): 15"; `isnan` is `storage == uint8_t(0xff)`), and `include/cutlass/exmy_base.h` (8 bits, 5
   exponent bits, 3 mantissa bits, `CANONICAL_ONLY` NaN, the signed flag false). These two files are one
-  source, and the bias comes from it alone. PTX ISA 9.5 §5.2.3 (read through a summarising fetch on
+  source, and the bias comes from it alone. PTX ISA 9.5 section 5.2.3 (read through a summarising fetch on
   2026-11-26) agrees on the field widths, no infinity and NaN `0xff`, and states no bias. Named for the
   Unpopped ROADMAP row U47. *Test:* `test_classify_ue5m3_format`.
 
