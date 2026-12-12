@@ -209,7 +209,7 @@ Sources are web pages read through a fetch tool that paraphrases and truncates; 
 | `ue4m3` | 7 | 4/3, unsigned | none (verbatim) | `0x7f` (verbatim) | `.b8`, MSB zero |
 | `ue5m3` | 8 | 5/3, unsigned | none | `0xff` | `.b8`; packed `.ue5m3x2` |
 
-At the 27-token set KISS named `f8e8m0` (= `ue8m0`) only. **0.24.0: `ue4m3` is now the token `f8ue4m3` (§6.1-0020, RESOLVED)**; `ue5m3` is still a **GAP** (single-source, PTX Table 53; a later batch). `ue4m3` has no packed type in Table 9.
+At the 27-token set KISS named `f8e8m0` (= `ue8m0`) only. **0.24.0: `ue4m3` is now the token `f8ue4m3` (§6.1-0020, RESOLVED)**; **0.35.0: `ue5m3` is now the token `f8ue5m3` (§6.1-0022, RESOLVED)**; its bias (15) is from CUTLASS `float8.h`. `ue4m3` has no packed type in Table 9.
 
 **5.3 `.b128` in instructions** (PTX ISA 8.4 page, archive 12.4; section numbers shift in 9.5). `ld` and `st`: `.b128` in the type list, PTX 8.3, `sm_70` or higher, `.sys` scope with `.b128` from PTX 8.4. `mov`: scalar `mov` has no `.b128`; the vector pack/unpack form takes `.b128`, PTX 8.3, `sm_70`. `atom`: **not read in any official page**; secondary sources show `atom...cas.b128` and `exch.b128` and one unverified report of `sm_90`. `red`: no `.b128` seen. The 9.5 page text cuts off before these sections.
 
@@ -223,10 +223,10 @@ Both sources were read verbatim (the PTX page as text, the header as a file), no
 | E4M3 / E5M2 | 0 / 1 | n/a | 0 / 1 (agrees) |
 | E2M3 / E3M2 | 3 / 4 | n/a | 3 / 4 (agrees) |
 | E2M1 | 5 | 1 | 5 in `MXF8F6F4Format`, 1 in `MXF4Format` (agrees with both tables) |
-| Scale type (bit 23 / bits 23-24) | `UE8M0 = 1` only | `.kind::mxf4`: `UE8M0 = 1`; `.kind::mxf4nvf4`: `UE4M3 = 0`, `UE8M0 = 1`, `UE5M3 = 2` | `ScaleFormat`: `UE4M3 = 0`, `UE8M0 = 1`; **no `UE5M3`** in the header read |
+| Scale type (bit 23 / bits 23-24) | `UE8M0 = 1` only | `.kind::mxf4`: `UE8M0 = 1`; `.kind::mxf4nvf4`: `UE4M3 = 0`, `UE8M0 = 1`, `UE5M3 = 2` | `ScaleFormat`: `UE4M3 = 0`, `UE8M0 = 1`; no `UE5M3` in the header read (`float8.h` does define `float_ue5m3_t`) |
 
 Findings, all facts about those two sources:
 
 - The code for E2M1 is **instruction-kind dependent** (5 under `mxf8f6f4`, 1 under `mxf4`/`mxf4nvf4`); a descriptor code is therefore not a dtype token, and KISS's `f4e2m1` names the storage type, not the code.
-- The mx scale `UE8M0` is `1` in every kind that carries it, and is KISS's `f8e8m0`. `UE4M3` and `UE5M3` appear only as `.kind::mxf4nvf4` scale types: the same two GAPs as section 5.2, now with the instruction that consumes them (0.24.0 closes `UE4M3` as `f8ue4m3`; `UE5M3` stays a GAP). The PTX Table 53 value `UE4M3 = 0` is this audit's own s6 read (PTX ISA 9.5, Tables 52/53, 2026-11-25); §6.1-0020 cites CUTLASS only and does not yet cite it. CUTLASS lacks `UE5M3` at `main` while PTX ISA 9.5 has it.
+- The mx scale `UE8M0` is `1` in every kind that carries it, and is KISS's `f8e8m0`. `UE4M3` and `UE5M3` appear only as `.kind::mxf4nvf4` scale types: the same two GAPs as section 5.2, now with the instruction that consumes them (0.24.0 closes `UE4M3` as `f8ue4m3`, 0.35.0 closes `UE5M3` as `f8ue5m3`). The PTX Table 53 value `UE4M3 = 0` is this audit's own s6 read (PTX ISA 9.5, Tables 52/53, 2026-11-25); §6.1-0020 cites CUTLASS only and does not yet cite it. CUTLASS has `UE5M3` too (`float_ue5m3_t`, `float8.h`; an earlier line here said it did not).
 - These codes are bits of a hardware instruction descriptor, i.e. kernel internals; under the KISS scope rule (outward inputs and outputs only) nothing here needs a KISS token, and the board-501 question stays only whether the block-scale storage formats are named.

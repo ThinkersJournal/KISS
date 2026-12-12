@@ -226,8 +226,8 @@ fn test_ops_opattrs_cast_concat_schema() {
     assert_eq!(opattrs::decode_cast(&[2, 1, 1]), Ok((2, R::NearestEven, S::None)));
     assert_eq!(opattrs::decode_concat(&[7]), Ok(7));
     // declines: a reserved or unknown dtype ordinal, a short blob, an out-of-range axis
-    assert_eq!(opattrs::decode_cast(&[15, 1, 1]), Err(Decline::FieldOutOfRange { field: "target_dtype", value: 15, max: 35 }), "f8e4m3fnuz is reserved");
-    assert_eq!(opattrs::decode_cast(&[36, 1, 1]), Err(Decline::FieldOutOfRange { field: "target_dtype", value: 36, max: 35 }));
+    assert_eq!(opattrs::decode_cast(&[15, 1, 1]), Err(Decline::FieldOutOfRange { field: "target_dtype", value: 15, max: 36 }), "f8e4m3fnuz is reserved");
+    assert_eq!(opattrs::decode_cast(&[37, 1, 1]), Err(Decline::FieldOutOfRange { field: "target_dtype", value: 37, max: 36 }));
     assert_eq!(opattrs::decode_cast(&[2, 1]), Err(Decline::TruncatedBlob { need: 3, got: 2 }));
     assert_eq!(opattrs::decode_concat(&[8]), Err(Decline::FieldOutOfRange { field: "axis", value: 8, max: 8 }));
     assert_eq!(opattrs::decode_concat(&[]), Err(Decline::TruncatedBlob { need: 1, got: 0 }));

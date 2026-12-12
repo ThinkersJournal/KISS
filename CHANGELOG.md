@@ -3,6 +3,16 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.35.0 — union batch 3: dtype `f8ue5m3` (CireSnave board 501 "A")
+
+### Breaking
+
+- **One dtype token, closed set 35 to 36 (32 usable, 4 reserved):** `f8ue5m3` (KISS-CLASSIFY-6.1-0022), the unsigned FP8 E5M3 scale: exponent 5, mantissa 3, bias 15, no infinity, single NaN `0xFF`, range [0, 114688]. A scale type, so not a valid operand-0 dtype (6.6-0021). Appended last: no earlier ordinal and no existing key byte moves; `sk8` stays. Source: NVIDIA/cutlass `float8.h` `float_ue5m3_t` at `4c307811`; the bias has that one source.
+
+### Fixed
+
+- Earlier text said CUTLASS has no UE5M3 (KISS-CLASSIFY-6.1-0020 provenance, the union batch 2 list, the dtype audit). That was wrong: `float_ue5m3_t` is in `float8.h` at `5c179ede`, the commit 6.1-0020 cites.
+
 ## 0.34.0 — the variance of an empty reduction is NaN
 
 ### Breaking
