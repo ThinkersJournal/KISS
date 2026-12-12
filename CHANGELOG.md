@@ -13,6 +13,12 @@ second number.
 
 - Earlier text said CUTLASS has no UE5M3 (KISS-CLASSIFY-6.1-0020 provenance, the union batch 2 list, the dtype audit). That was wrong: `float_ue5m3_t` is in `float8.h` at `5c179ede`, the commit 6.1-0020 cites.
 
+## 0.34.1 — two more untested clauses backed
+
+### Coverage
+
+- Behavioural tests for KISS-OPS-6.13-0004 (declared attributes and the `reduce_var` value rules) and 6.17-0008 (the float accumulator rule of `matmul` only). Per-conjunct rows list what stays uncited (#400).
+
 ## 0.34.0 — the variance of an empty reduction is NaN
 
 ### Breaking

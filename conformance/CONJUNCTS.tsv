@@ -172,3 +172,15 @@ KISS-OPS-6.17-0006	carry	The reference rounding carries into the exponent.
 KISS-OPS-6.12-0003	ln2-sqrt2-pi-over-2	ln2, sqrt2 and pi/2 denote the nearest-even image of the exact real in the compute dtype.
 KISS-OPS-6.12-0003	other-irrationals	ln10 and sqrt(2/pi) denote the nearest-even image of the exact real in the compute dtype.
 KISS-OPS-6.12-0003	exact-decimals	0.5, 1, -1, 2, 3 and 0.044715 denote the nearest-even image of the exact decimal in the compute dtype.
+KISS-OPS-6.13-0004	declared-attributes	reduce_var, reduce_std, softmax, log_softmax, avg_pool, max_pool and im2col declare their named attributes.
+KISS-OPS-6.13-0004	bessel-divisor	The divisor is reduced_count, or reduced_count - 1 with bessel_correction set.
+KISS-OPS-6.13-0004	empty-nan	An empty reduction yields NaN with or without the correction.
+KISS-OPS-6.13-0004	non-negative	A non-NaN reduce_var is at least +0 and reduce_std is not NaN through cancellation.
+KISS-OPS-6.13-0004	population-default	reduce_var and reduce_std default to the population form.
+KISS-OPS-6.13-0004	include-pad-divisor	count_include_pad selects the avg_pool divisor.
+KISS-OPS-6.13-0004	operand-ordering	rms_norm, layer_norm and matmul use the stated operand ordering.
+KISS-OPS-6.13-0004	window-view	The pooled window view is a structured gather that skips out-of-bounds taps.
+KISS-OPS-6.13-0004	no-unstated-attribute	No unstated attribute changes an op's pinned result.
+KISS-OPS-6.17-0008	float-accumulator-at-least-as-wide	A float compute dtype takes a float accumulator at least as wide.
+KISS-OPS-6.17-0008	cell-per-pair	Determinism class and tolerance are a function of (compute dtype, accumulator dtype).
+KISS-OPS-6.17-0008	distinct-reference	Each off-diagonal cell is compared against its own reference, never across widths.
