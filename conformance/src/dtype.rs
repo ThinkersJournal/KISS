@@ -439,6 +439,17 @@ pub fn f8e4m3b15_decode(byte: u8) -> f64 {
     if byte >> 7 == 1 { -mag } else { mag }
 }
 
+/// Decode one `f8ue5m3` byte from scratch (§6.1-0022): exponent 5, mantissa 3, bias 15, no sign, no
+/// infinity. `None` is the single NaN encoding `0xFF`.
+pub fn ue5m3_decode(byte: u8) -> Option<f64> {
+    if byte == 0xFF {
+        return None;
+    }
+    let exp = i32::from(byte >> 3);
+    let man = f64::from(byte & 7);
+    Some(if exp == 0 { 2f64.powi(1 - 15) * (man / 8.0) } else { 2f64.powi(exp - 15) * (1.0 + man / 8.0) })
+}
+
 /// The decoded value of an `f8ue4m3` byte (§6.1-0020).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Ue4m3 {

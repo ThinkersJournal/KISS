@@ -214,6 +214,12 @@
       "kind": "float",
       "storage_bits": 8,
       "reserved": true
+    },
+    {
+      "token": "f8ue5m3",
+      "kind": "float",
+      "storage_bits": 8,
+      "reserved": false
     }
   ],
   "all_dtypes": [
@@ -238,6 +244,7 @@
     "f8e6m2",
     "f8e8m0",
     "f8ue4m3",
+    "f8ue5m3",
     "i128",
     "i16",
     "i256",

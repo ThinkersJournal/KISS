@@ -7,10 +7,10 @@
 //! decoder under test, so the codec and the anchors can disagree.
 
 use kiss_conformance::dtype::{
-    f128_class, f8e3m4_decode, f8e4m3b15_decode, ue4m3_decode, wide_int_bounds, F128Class, F8Value, Ue4m3,
+    f128_class, f8e3m4_decode, f8e4m3b15_decode, ue4m3_decode, ue5m3_decode, wide_int_bounds, F128Class, F8Value, Ue4m3,
 };
 use kiss_conformance::grammar::dtype_storage_bits;
-use kiss_conformance::structure_key::{from_token, DTYPES, RESERVED_DTYPES, UNION_BATCH1_DTYPES};
+use kiss_conformance::structure_key::{from_token, DTYPES, RESERVED_DTYPES, SCALE_DTYPES, UNION_BATCH1_DTYPES};
 
 const FIRST_27: [&str; 27] = [
     "f16", "bf16", "f32", "f64", "i8", "i16", "u8", "u16", "i32", "i64", "u32", "u64", "bool",
@@ -22,12 +22,12 @@ const FIRST_27: [&str; 27] = [
 // ordinal order (so no §6.19-0025 accumulator ordinal moves) followed by the seven union-batch-1 tokens.
 #[test]
 fn test_classify_union_tokens_closed_set() {
-    assert_eq!(DTYPES.len(), 35);
+    assert_eq!(DTYPES.len(), 36);
     assert_eq!(&DTYPES[..27], &FIRST_27[..], "no earlier token moves");
     assert_eq!(&DTYPES[27..34], &["f128", "i128", "u128", "i256", "u256", "f8e3m4", "f8ue4m3"]);
     assert_eq!(UNION_BATCH1_DTYPES, ["f128", "i128", "u128", "i256", "u256", "f8e3m4", "f8ue4m3"]);
     assert!(UNION_BATCH1_DTYPES.iter().all(|t| !RESERVED_DTYPES.contains(t)), "none of the seven is reserved");
-    assert_eq!(&DTYPES[34..], &["f8e4m3b15"]);
+    assert_eq!(&DTYPES[34..], &["f8e4m3b15", "f8ue5m3"]);
     assert_eq!(RESERVED_DTYPES.len(), 4);
 }
 
@@ -218,4 +218,20 @@ fn test_classify_f8e4m3b15_format() {
     assert!((0..=255u8).all(|b| f8e4m3b15_decode(b).is_finite()));
     assert_eq!(dtype_storage_bits("f8e4m3b15"), Some(8));
     assert!(RESERVED_DTYPES.contains(&"f8e4m3b15"));
+}
+
+// Backs[enforced]: KISS-CLASSIFY-6.1-0022 — `f8ue5m3` is the unsigned scale: exponent 5, mantissa 3, bias 15,
+// no sign, no infinity, one NaN, usable. Range end points are CUTLASS `float_ue5m3_t`'s "[0:114688]".
+#[test]
+fn test_classify_ue5m3_format() {
+    assert_eq!(ue5m3_decode(0x00), Some(0.0));
+    assert_eq!(ue5m3_decode(0x01), Some(1.0 / 131072.0), "min subnormal 2^-17");
+    assert_eq!(ue5m3_decode(0x08), Some(1.0 / 16384.0), "min normal 2^-14");
+    assert_eq!(ue5m3_decode(0x78), Some(1.0), "exponent field 15 = bias");
+    assert_eq!(ue5m3_decode(0x80), Some(2.0), "bit 7 is an exponent bit, not a sign");
+    assert_eq!(ue5m3_decode(0xFE), Some(114688.0), "max finite");
+    assert_eq!(ue5m3_decode(0xFF), None, "the single NaN");
+    assert!((0..0xFFu8).all(|b| ue5m3_decode(b).is_some_and(|v| v.is_finite() && v >= 0.0)));
+    assert_eq!(dtype_storage_bits("f8ue5m3"), Some(8));
+    assert!(SCALE_DTYPES.contains(&"f8ue5m3") && !RESERVED_DTYPES.contains(&"f8ue5m3"));
 }
