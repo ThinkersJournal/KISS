@@ -92,6 +92,14 @@ asked. **Nothing in the rule constructs that set, and an implementor who is neve
 not agreed** — an omission is invisible, which is the same failure direction that made this
 rule worth writing down at all.
 
+**Build the set from what each party's code emits or parses, measured, never from its name**
+(KISS#484). For the bytes, fields or section blocks the change touches, find who writes them and
+who reads them, by search or by running the code. A party that only frames them as an opaque body,
+or only calls someone who emits them, is not in the set on that ground. A label such as "the
+KISS-Contract implementer" is not a measurement: clause `§`-numbers repeat across sub-standards
+(Classify and Contract both have a §6.8), and one field name can mean different things on different
+surfaces (the KISC envelope version and a document's `contract_version`).
+
 Affectedness is usually **testable rather than judged**, so ask a question whose answer is a
 measurement and record it. Ask it **per clause, scoped to that clause's behaviour** — the two
 narrow-float clauses that first used this process needed two different questions, and the
