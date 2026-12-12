@@ -3,6 +3,12 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.35.1 — the affected set is built from emit and parse (#484)
+
+### Changed
+
+- `CONTRIBUTING.md`: the affected set of a normative change is built from what each party's code emits or parses, measured, not from its name or a clause number. Docs only: no spec text, code or bytes change.
+
 ## 0.35.0 — union batch 3: dtype `f8ue5m3` (CireSnave board 501 "A")
 
 ### Breaking
