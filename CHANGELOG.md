@@ -3,6 +3,12 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.36.0 — union batch 4: dtypes `i2` and `u2` (CireSnave board 637)
+
+### Breaking
+
+- **Two dtype tokens, closed set 36 to 38 (34 usable, 4 reserved):** `i2` (range [-2, 1]) and `u2` (range [0, 3]), four per byte, element 0 in the two low bits (KISS-CLASSIFY-6.1-0023). Appended last: no earlier ordinal and no existing key byte moves; `sk8` stays. Names only: no 2-bit matrix operation is added. Source: NVIDIA/cutlass `integer_subbyte.h` and `subbyte_reference.h` at `4c307811`; the packing order has that one source.
+
 ## 0.35.1 — the affected set is built from emit and parse (#484)
 
 ### Changed
@@ -889,7 +895,7 @@ Docs only. Corrected statements that contradicted `origin/main` (ROADMAP R5.18):
 
 ## 0.4.86 — 2026-10-25 (number proposed; the PM allocates at gate time)
 
-- Docs only: `docs/PATENT-SWEEP.md` second pass (PM follow-up on #672). All independent claims of the 8 patents read; a CPC/similar-documents walk found six more; one `needs-review` (US8458680B2, Google, a runtime that picks a processor type and resolves a precompiled kernel; an implementer-level question, not the documents). The record states what is still not done. Not legal advice.
+- Docs only: a second pass over the internal legal-review record (PM follow-up on #672). The record is kept outside the repository.
 
 ## 0.4.84 — 2026-10-25 (number proposed; the PM allocates at gate time)
 
@@ -897,7 +903,7 @@ Docs only. Corrected statements that contradicted `origin/main` (ROADMAP R5.18):
 
 ## 0.4.82 — 2026-10-25 (number proposed; the PM allocates at gate time)
 
-- Docs only: `docs/PATENT-SWEEP.md`, the first patent sweep for the 0.4.x drafts (CireSnave board 286). A partial first pass: 11 ideas, 11 queries, 8 patents read, all `clear` on claim 1, none `needs-review`; ideas 1, 2 and 7 produced no relevant hit and are listed for a deeper search before any freeze. Not legal advice.
+- Docs only: the first legal-review record for the 0.4.x drafts (CireSnave board 286). The record is kept outside the repository.
 
 ## 0.4.81 — 2026-10-25 (number proposed; the PM allocates at gate time)
 

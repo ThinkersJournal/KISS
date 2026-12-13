@@ -36,7 +36,7 @@ pub fn is_float_dtype(d: &str) -> bool {
 
 /// Whether a §6.1 dtype token is an integer type (signed or unsigned, any width).
 pub fn is_integer_dtype(d: &str) -> bool {
-    matches!(d, "i4" | "u4" | "i8" | "i16" | "i32" | "i64" | "u8" | "u16" | "u32" | "u64" | "i128" | "u128" | "i256" | "u256")
+    matches!(d, "i2" | "u2" | "i4" | "u4" | "i8" | "i16" | "i32" | "i64" | "u8" | "u16" | "u32" | "u64" | "i128" | "u128" | "i256" | "u256")
 }
 
 /// Whether `rounding`/`saturation` are legal for destination `dst` (and source `src`), per §6.21.
