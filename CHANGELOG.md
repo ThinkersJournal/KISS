@@ -9,6 +9,7 @@ second number.
 
 - `tools/kiss_comparators.py` rejects a dimension of KISS-CONFORM-6.8-0012's admissibility declaration that states neither a token group nor "absent from the compared value entirely", and a declaration that no longer says it of the computation. The clause's informative note says so. No clause, code or wire bytes change.
 - KISS-OPS-6.17-0009: a `sum` reference-value evaluator (`conformance/src/reduction_reference.rs`) and its test back the reference-value half of the clause; coverage harness 560 to 561.
+- KISS-CONTRACT-6.5-0008: `parse_count_unit` (`conformance/src/contract.rs`), checked by `parse_interface_block`, declines any `count_unit` other than `elements` or `vectors_x<w>` with `w` at least 1 in canonical decimal; coverage harness 561 to 562.
 
 ## 0.36.0 — union batch 4: dtypes `i2` and `u2` (CireSnave board 637)
 

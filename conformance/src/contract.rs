@@ -576,6 +576,27 @@ pub fn in_place_names_an_input(ip: InPlace, n_inputs: usize) -> bool {
     }
 }
 
+/// The Interface `count_unit` value (§6.5-0008): elements, or vectors of width `w >= 1`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CountUnit {
+    Elements,
+    Vectors(u64),
+}
+
+/// Read a `count_unit` value: exactly `elements` or `vectors_x<w>`, `<w>` canonical decimal of at least 1 with no
+/// delimiter. Any other spelling (`vectors_x0`, `vectors_x04`, `vectors_x`, `vectors_x_4`) is a typed decline.
+pub fn parse_count_unit(value: &str) -> Result<CountUnit, SectionDecline> {
+    let bad = || SectionDecline::BadFieldValue { field: "count_unit", got: value.to_string() };
+    if value == "elements" {
+        return Ok(CountUnit::Elements);
+    }
+    let w = value.strip_prefix("vectors_x").ok_or_else(bad)?;
+    if w.is_empty() || !w.bytes().all(|b| b.is_ascii_digit()) || w.starts_with('0') {
+        return Err(bad());
+    }
+    w.parse::<u64>().map(CountUnit::Vectors).map_err(|_| bad())
+}
+
 /// Validate a single section block's field lines against a pinned schema: exactly `expected` keys,
 /// in that order, and none from `forbidden`. Line-anchored heading (a heading string inside a
 /// field value cannot false-open the block); stops at the next `[section:` heading if a whole body
@@ -687,6 +708,9 @@ pub fn parse_interface_block(block: &[u8]) -> Result<Vec<(String, String)>, Sect
     let fields = parse_section_block(block, 3, "interface", &INTERFACE_FIELDS, &INTERFACE_OPTIONAL_FIELDS, &["target"])?;
     if let Some((_, v)) = fields.iter().find(|(k, _)| k == "in_place") {
         parse_in_place(v)?;
+    }
+    if let Some((_, v)) = fields.iter().find(|(k, _)| k == "count_unit") {
+        parse_count_unit(v)?;
     }
     Ok(fields)
 }
