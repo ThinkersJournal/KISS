@@ -127,6 +127,7 @@ pub mod opattrs_axes;
 pub mod opattrs_value;
 pub mod packed_reduce;
 pub mod quant_block;
+pub mod reduction_reference;
 pub mod reference_vectors;
 pub mod semantics;
 pub mod shape_expr;

@@ -42,6 +42,8 @@ KISS-OPS-6.21-0004	ieee-overflow	Overflow into an IEEE float follows the directi
 KISS-OPS-6.21-0004	directed-ieee-allowed	A non-nearest rounding into bf16 or f16 is allowed.
 KISS-OPS-6.4-0005	neg-min-wraps	neg(INT_MIN) is INT_MIN for each signed width.
 KISS-OPS-6.4-0005	abs-min-wraps	abs(INT_MIN) is INT_MIN for each signed width.
+KISS-OPS-6.17-0009	reference-value	The reference is ascending-index evaluation: inputs rounded to S, accumulates to A, result to S.
+KISS-OPS-6.17-0009	tolerance-against-cell	A declared tolerance bounds reorder error against the per-cell reference, not a wider truth.
 KISS-OPS-6.5-0003	negzero-false	A -0.0 cond is false.
 KISS-OPS-6.5-0003	nan-true	Any NaN cond is true.
 KISS-OPS-6.6-0003	ne-nan-true	cmp_ne is true when either operand is NaN.
