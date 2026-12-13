@@ -240,3 +240,28 @@ fn test_contract_in_place_declared() {
     let doc = vectors.split("\"golden_document\"").nth(1).unwrap();
     assert!(doc.contains("69 6E 5F 70 6C 61 63 65 20 3D 20 6E 6F 6E 65"), "the golden says in_place = none");
 }
+
+// Backs[enforced]: KISS-CONTRACT-6.5-0008 — count_unit is exactly `elements` or `vectors_x<w>` (w canonical decimal of at least 1, no delimiter): `vectors_x0`, `vectors_x04`, `vectors_x`, `vectors_x_4` and any other spelling are typed declines, and the Interface block reader declines them
+#[test]
+fn test_contract_count_unit_enum() {
+    use kiss_conformance::contract::{parse_count_unit, CountUnit};
+    assert_eq!(parse_count_unit("elements"), Ok(CountUnit::Elements));
+    assert_eq!(parse_count_unit("vectors_x1"), Ok(CountUnit::Vectors(1)));
+    assert_eq!(parse_count_unit("vectors_x4"), Ok(CountUnit::Vectors(4)));
+    assert_eq!(parse_count_unit("vectors_x16"), Ok(CountUnit::Vectors(16)));
+    let bad = ["", "element", "Elements", "elements ", "vectors", "vectors_x", "vectors_x0", "vectors_x04",
+        "vectors_x_4", "vectors_x 4", "vectors_x+4", "vectors_x-1", "vectors_x4.0", "vectors_x0x4",
+        "vectors_x99999999999999999999999999", "bytes"];
+    let mk = |v: &str| {
+        block(3, "interface", &[
+            ("entry_point", "k"), ("rank", "2"), ("positional_signature", "[]"), ("launch_scalars", "[]"),
+            ("count_unit", v), ("in_place", "none"), ("alignment_bytes", "1"),
+        ])
+    };
+    for v in bad {
+        let want = Err(SectionDecline::BadFieldValue { field: "count_unit", got: v.to_string() });
+        assert_eq!(parse_count_unit(v), want, "{v:?}");
+        assert!(parse_interface_block(&mk(v)).is_err(), "the block reader must decline {v:?}");
+    }
+    assert!(parse_interface_block(&mk("vectors_x4")).is_ok());
+}

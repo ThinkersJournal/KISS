@@ -234,6 +234,70 @@ def unbound_dimensions(clause_body, path=BLINDNESS_TEST):
     return [g for g in dims if not set(g) & bound]
 
 
+# --- §6.8-0012 form: each dimension states what it collapses onto (#307's backstop) --------
+#
+# A dimension stating neither a token group nor "absent from the compared value entirely" is
+# invisible to `declared_dimensions`, so it was declared and never asked for an exhibit. This
+# reads the admissibility declaration's OWN list, item by item.
+#
+# KNOWN LIMITS: only that declaration (the other `Normalizes:` blocks name no token list);
+# a dimension written before the list beside `the computation`, or in a sentence after the
+# list's full stop, is not read. Both are left to review.
+ABSENT_PHRASE = "absent from the compared value entirely"
+LIST_LEAD = "collapses a range onto one token:"
+
+
+def list_items(text):
+    """The comma-separated items of `text`, up to its first full stop; commas and stops
+    inside parentheses do not count."""
+    items, depth, start = [], 0, 0
+    for i, ch in enumerate(text):
+        depth += {"(": 1, ")": -1}.get(ch, 0)
+        if depth or ch not in ",.":
+            continue
+        items.append(text[start:i])
+        start = i + 1
+        if ch == ".":
+            return [re.sub(r"^\s*(and )?", "", it) for it in items]
+    return []
+
+
+def unstated_dimensions(clause_body):
+    """Dimensions of the admissibility declaration in the forbidden form.
+
+    None when the declaration or its list cannot be found: unread is not clean.
+    """
+    m = RE_DECLARED.search(clause_body)
+    if not m:
+        return None
+    para = " ".join(clause_body[m.start():].split("\n\n")[0].split())
+    head, lead, tail = para.partition(LIST_LEAD)
+    items = list_items(tail)
+    if not lead or not items:
+        return None
+    bad = [it for it in items
+           if not RE_DIM_GROUP.search(it) and ABSENT_PHRASE not in it.lower()]
+    if "the computation" not in head or ABSENT_PHRASE not in head.lower():
+        bad.insert(0, "the computation (not declared %s)" % ABSENT_PHRASE)
+    return bad
+
+
+def report_unstated(unstated):
+    """Print the form verdict; True when it is a violation."""
+    if unstated == []:
+        return False
+    print("-" * 68)
+    if unstated is None:
+        print("  UNVERIFIED: the admissibility declaration's list could not be read, so the")
+        print("  form of its dimensions is unchecked. Refusing the green.")
+    else:
+        print("  FORBIDDEN FORM: §6.8-0012 requires each dimension to name the token group it")
+        print(f"  collapses onto, or to be declared {ABSENT_PHRASE}:")
+        for item in unstated:
+            print(f"          - {item}")
+    return True
+
+
 def clause_bodies(text):
     """(clause_id, body) for every clause.
 
@@ -301,6 +365,7 @@ def main():
     buckets = undeclared_buckets(_body)
     dims = declared_dimensions(_body)
     unbound = unbound_dimensions(_body)
+    unstated = unstated_dimensions(_body)
     print("KISS-Conform comparator-blindness lint  -  §6.8-0012")
     print("=" * 68)
     print(f"  {len(declared):3d} clause(s) declare what they normalize")
@@ -308,7 +373,7 @@ def main():
     print(f"  {len(undeclared):3d} name a comparison relation and declare NOTHING")
     print(f"  {len(dims):3d} dimension(s) declared by the admissibility match, each bound to an "
           f"exhibit or an `unexhibited` record")
-    bad = False
+    bad = report_unstated(unstated)
     if undeclared:
         bad = True
         print("-" * 68)

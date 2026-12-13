@@ -7,6 +7,8 @@ lint exists to catch, so it would be a poor joke to commit it here.
 
 Run: python tools/test_kiss_comparators.py
 """
+import contextlib
+import io
 import pathlib
 import re
 import sys
@@ -293,6 +295,42 @@ class DeclaredDimensionBindingTest(unittest.TestCase):
         body = next(b for c, b in kc.clause_bodies(doc) if c == "KISS-CONFORM-6.8-0012")
         self.assertEqual(len(kc.declared_dimensions(body)), 6)
         self.assertEqual(kc.unbound_dimensions(body), [])
+
+
+# --- §6.8-0012 form: a dimension stating neither form is rejected (#307's backstop) ------
+
+DECL_ABSENT = DECL_SIX.replace(
+    "the computation,",
+    "the computation -- ABSENT FROM THE COMPARED VALUE ENTIRELY --",
+)
+
+
+class DimensionFormTest(unittest.TestCase):
+    def test_both_permitted_forms_pass(self):
+        self.assertNotEqual(DECL_ABSENT, DECL_SIX, "the fixture seed did not apply")
+        self.assertEqual(kc.unstated_dimensions(DECL_ABSENT), [])
+
+    def test_a_dimension_stating_neither_is_caught(self):
+        seeded = DECL_ABSENT.replace("(`warp`/`block`/`grid`).",
+                                     "(`warp`/`block`/`grid`), and buffer age.")
+        self.assertNotEqual(seeded, DECL_ABSENT, "the dimension was not seeded")
+        self.assertEqual(kc.unstated_dimensions(seeded), ["buffer age"])
+
+    def test_the_computation_cannot_be_dropped_silently(self):
+        got = kc.unstated_dimensions(DECL_SIX)
+        self.assertEqual(len(got), 1)
+        self.assertIn("the computation", got[0])
+
+    def test_an_unreadable_list_fails_closed(self):
+        reworded = DECL_ABSENT.replace("onto one token:", "onto one token;")
+        self.assertIsNone(kc.unstated_dimensions(reworded))
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertTrue(kc.report_unstated(None))
+
+    def test_live_declaration_has_the_permitted_form(self):
+        doc = pathlib.Path(kc.DOC).read_text(encoding="utf-8")
+        body = next(b for c, b in kc.clause_bodies(doc) if c == "KISS-CONFORM-6.8-0012")
+        self.assertEqual(kc.unstated_dimensions(body), [])
 
 
 class SuiteIntegrityTest(unittest.TestCase):

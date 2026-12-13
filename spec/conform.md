@@ -1157,10 +1157,11 @@ enum (§6.0). See umbrella §3 for the full statement.
   > **ENFORCEMENT IS PARTIAL AND THAT IS RECORDED RATHER THAN DISCOVERED (#307).** The
   > declaration-to-exhibit binding is by **token group**, so a dimension declared as
   > *absent-entirely* is bound by the second form above and a dimension naming neither is now
-  > forbidden rather than merely unreachable. **The suite's lint does not yet reject the
-  > forbidden form** — it cannot see it, which is the defect this sentence closes at the clause
-  > level. Until it does, this requirement is **enforced by review, not by instrument**, and
-  > `#307` tracks the backstop. **The live instance that produced it: "the computation" is this
+  > forbidden rather than merely unreachable. **The suite's lint rejects the forbidden form in
+  > the admissibility match's declaration** (the items of its token list, and the computation's
+  > absent-entirely statement). A dimension written elsewhere in that paragraph, and every other
+  > `Normalizes:` declaration, is still **enforced by review, not by instrument**. **The live
+  > instance that produced the requirement: "the computation" is this
   > clause's own first enumerated dimension, and it was declared, unexhibited, and unrecorded** —
   > invisible to the binding because it names no token, and legitimately so, since it collapses
   > nothing onto anything.
