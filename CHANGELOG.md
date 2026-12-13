@@ -3,6 +3,12 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.36.1 — lint: the forbidden `Normalizes:` form is rejected (#307)
+
+### Changed
+
+- `tools/kiss_comparators.py` rejects a dimension of KISS-CONFORM-6.8-0012's admissibility declaration that states neither a token group nor "absent from the compared value entirely", and a declaration that no longer says it of the computation. The clause's informative note says so. No clause, code or wire bytes change.
+
 ## 0.36.0 — union batch 4: dtypes `i2` and `u2` (CireSnave board 637)
 
 ### Breaking
