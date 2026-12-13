@@ -143,7 +143,7 @@ impl DeriveDecline {
 }
 
 /// Storage bytes of a dtype for the §6.5-0009(c) byte cap: `None` for the sub-byte dtypes
-/// (`i4`, `u4`, `b1`), which derive `v1`. Mirrors the §6.1 table's storage widths.
+/// (`i2`, `u2`, `i4`, `u4`, `b1`), which derive `v1`. Mirrors the §6.1 table's storage widths.
 pub fn dtype_storage_bytes(dtype: &str) -> Option<Option<u32>> {
     Some(match dtype {
         "f16" | "bf16" | "i16" | "u16" => Some(2),
@@ -152,7 +152,7 @@ pub fn dtype_storage_bytes(dtype: &str) -> Option<Option<u32>> {
         "c128" | "f128" | "i128" | "u128" => Some(16),
         "i256" | "u256" => Some(32),
         "i8" | "u8" | "bool" | "f8e4m3fn" | "f8e4m3fnuz" | "f8e5m2" | "f8e5m2fnuz" | "f8e8m0" | "f8e6m2" | "f8e3m4" | "f8ue4m3" | "f8e4m3b15" | "f8ue5m3" => Some(1),
-        "i4" | "u4" | "b1" | "f4e2m1" | "f6e2m3" | "f6e3m2" => None,
+        "i2" | "u2" | "i4" | "u4" | "b1" | "f4e2m1" | "f6e2m3" | "f6e3m2" => None,
         _ => return Option::None,
     })
 }

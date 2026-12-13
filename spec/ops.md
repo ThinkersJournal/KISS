@@ -348,7 +348,7 @@ golden vectors are in Appendix E.
 ### 2.8 Terms are joined, not restated
 
 KISS-Ops references the **dtype** tokens (`f16 bf16 f32 f64 i8 i16 u8 u16 i32 i64
-u32 u64 bool f8e4m3fn f8e4m3fnuz f8e5m2 f8e5m2fnuz f8e8m0 f8e6m2 i4 u4 b1 c64 c128 f4e2m1 f6e2m3 f6e3m2 f128 i128 u128 i256 u256 f8e3m4 f8ue4m3 f8e4m3b15 f8ue5m3`), the **operand descriptor** field names (`rank`,
+u32 u64 bool f8e4m3fn f8e4m3fnuz f8e5m2 f8e5m2fnuz f8e8m0 f8e6m2 i4 u4 b1 c64 c128 f4e2m1 f6e2m3 f6e3m2 f128 i128 u128 i256 u256 f8e3m4 f8ue4m3 f8e4m3b15 f8ue5m3 i2 u2`), the **operand descriptor** field names (`rank`,
 `extents`, `strides`, `dtype`, `alignment`, `layout_tag`, `quant`,
 `symbolic_extent`), `structure_key`, the
 `target_capability` descriptor, and the pinned constants `MAX_RANK` / `MAX_OPERANDS`
@@ -1765,6 +1765,8 @@ shared naming convention spelled identically in both foundational vocabularies.
 | `f8ue4m3` | 8 | float | **unsigned** FP8 E4M3 scale (no sign bit, 4 exp, 3 mantissa), bias 7, no infinity, single NaN `0x7F`, finite range [0, 448] (**owned normatively by KISS-Classify §6.1-0020**); a scale type like `f8e8m0` |
 | `f8e4m3b15` | 8 | float | FP8 E4M3 bias 15 (1 sign, 4 exp, 3 mantissa), no infinity, no NaN, max finite ±1.875 (**owned normatively by KISS-Classify §6.1-0021**); reserved |
 | `f8ue5m3` | 8 | float | **unsigned** FP8 E5M3 scale (no sign bit, 5 exp, 3 mantissa), bias 15, no infinity, single NaN `0xFF`, finite range [0, 114688] (**owned normatively by KISS-Classify §6.1-0022**) |
+| `i2` | 2 | int | signed 2-bit, range [−2,+1]; four per byte, element `k` in bits `2(k mod 4)` and up, sign-extended on read (**owned normatively by KISS-Classify §6.1-0023**) |
+| `u2` | 2 | uint | unsigned 2-bit, range [0,3]; packed as `i2`, zero-extended on read (**owned normatively by KISS-Classify §6.1-0023**) |
 
 - **KISS-OPS-6.16-0001** — The dtype set to which KISS-Ops assigns numeric or structural
   meaning MUST be exactly the tokens in the table above, each with the bit width and
@@ -1793,7 +1795,8 @@ shared naming convention spelled identically in both foundational vocabularies.
   §6.2-0007; index-only-ness is an operand role, §6.11-0012); `bool` one byte normalized to
   `0`/`1`. The sub-byte **storage packing**
   conventions — `i4`/`u4` packed two-per-byte with the low nibble at the even logical
-  index (sign-extended for `i4`, zero-extended for `u4`), and `b1` packed 8-bits-per-byte
+  index (sign-extended for `i4`, zero-extended for `u4`), `i2`/`u2` packed four-per-byte with
+  element 0 in the two low bits (§6.1-0023), and `b1` packed 8-bits-per-byte
   LSB-first — are **restated here informatively and owned normatively by the sibling
   data-vocabulary sub-standard (its §6.1-0008/0009)**, which is the single normative home
   for sub-byte packing; KISS-Ops restates them only so this document is self-contained and

@@ -7,7 +7,7 @@
 //! decoder under test, so the codec and the anchors can disagree.
 
 use kiss_conformance::dtype::{
-    f128_class, f8e3m4_decode, f8e4m3b15_decode, ue4m3_decode, ue5m3_decode, wide_int_bounds, F128Class, F8Value, Ue4m3,
+    f128_class, f8e3m4_decode, f8e4m3b15_decode, s2_pack, s2_unpack, u2_pack, u2_unpack, ue4m3_decode, ue5m3_decode, wide_int_bounds, F128Class, F8Value, Ue4m3,
 };
 use kiss_conformance::grammar::dtype_storage_bits;
 use kiss_conformance::structure_key::{from_token, DTYPES, RESERVED_DTYPES, SCALE_DTYPES, UNION_BATCH1_DTYPES};
@@ -22,12 +22,12 @@ const FIRST_27: [&str; 27] = [
 // ordinal order (so no §6.19-0025 accumulator ordinal moves) followed by the seven union-batch-1 tokens.
 #[test]
 fn test_classify_union_tokens_closed_set() {
-    assert_eq!(DTYPES.len(), 36);
+    assert_eq!(DTYPES.len(), 38);
     assert_eq!(&DTYPES[..27], &FIRST_27[..], "no earlier token moves");
     assert_eq!(&DTYPES[27..34], &["f128", "i128", "u128", "i256", "u256", "f8e3m4", "f8ue4m3"]);
     assert_eq!(UNION_BATCH1_DTYPES, ["f128", "i128", "u128", "i256", "u256", "f8e3m4", "f8ue4m3"]);
     assert!(UNION_BATCH1_DTYPES.iter().all(|t| !RESERVED_DTYPES.contains(t)), "none of the seven is reserved");
-    assert_eq!(&DTYPES[34..], &["f8e4m3b15", "f8ue5m3"]);
+    assert_eq!(&DTYPES[34..], &["f8e4m3b15", "f8ue5m3", "i2", "u2"]);
     assert_eq!(RESERVED_DTYPES.len(), 4);
 }
 
@@ -234,4 +234,19 @@ fn test_classify_ue5m3_format() {
     assert!((0..0xFFu8).all(|b| ue5m3_decode(b).is_some_and(|v| v.is_finite() && v >= 0.0)));
     assert_eq!(dtype_storage_bits("f8ue5m3"), Some(8));
     assert!(SCALE_DTYPES.contains(&"f8ue5m3") && !RESERVED_DTYPES.contains(&"f8ue5m3"));
+}
+
+// Backs[enforced]: KISS-CLASSIFY-6.1-0023 — `i2`/`u2` are four per byte, element 0 in the two low bits.
+// The anchor 0xE4 is 0b11_10_01_00, written by hand, so an MSB-first packer disagrees.
+#[test]
+fn test_classify_i2_u2_packing() {
+    assert_eq!(u2_unpack(&[0xE4], 4), [0, 1, 2, 3]);
+    assert_eq!(s2_unpack(&[0xE4], 4), [0, 1, -2, -1], "sign-extended on read");
+    assert_eq!(u2_pack(&[0, 1, 2, 3]), [0xE4]);
+    assert_eq!(s2_pack(&[0, 1, -2, -1]), [0xE4]);
+    assert_eq!(u2_pack(&[3, 0, 0, 0, 2]), [0x03, 0x02], "element 4 opens byte 1; unused high bits are 0");
+    for t in ["i2", "u2"] {
+        assert_eq!(dtype_storage_bits(t), Some(2));
+        assert!(!RESERVED_DTYPES.contains(&t));
+    }
 }

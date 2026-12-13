@@ -96,6 +96,31 @@ pub fn u4_unpack(bytes: &[u8], count: usize) -> Vec<u8> {
 }
 
 // ---------------------------------------------------------------------------
+// §6.1-0023 — i2 / u2 packed four per byte, element 0 in the two low bits
+// ---------------------------------------------------------------------------
+
+/// Pack `i2` values (`-2..=1`) four per byte; each is truncated to its two's-complement 2-bit pattern.
+pub fn s2_pack(vals: &[i8]) -> Vec<u8> {
+    let codes: Vec<u8> = vals.iter().map(|&v| (v as u8) & 0x03).collect();
+    lsb_pack(&codes, 2)
+}
+
+/// Pack `u2` values (`0..=3`) four per byte.
+pub fn u2_pack(vals: &[u8]) -> Vec<u8> {
+    lsb_pack(vals, 2)
+}
+
+/// Read `count` `u2` values, zero-extended. Panics if `bytes` is too short.
+pub fn u2_unpack(bytes: &[u8], count: usize) -> Vec<u8> {
+    lsb_unpack(bytes, 2, count)
+}
+
+/// Read `count` `i2` values, sign-extended. Panics if `bytes` is too short.
+pub fn s2_unpack(bytes: &[u8], count: usize) -> Vec<i8> {
+    u2_unpack(bytes, count).into_iter().map(|c| ((c << 6) as i8) >> 6).collect()
+}
+
+// ---------------------------------------------------------------------------
 // §6.1-0009 — b1 packed-byte bit layout
 // ---------------------------------------------------------------------------
 //

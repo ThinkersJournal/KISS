@@ -3,6 +3,12 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.36.0 — union batch 4: dtypes `i2` and `u2` (CireSnave board 637)
+
+### Breaking
+
+- **Two dtype tokens, closed set 36 to 38 (34 usable, 4 reserved):** `i2` (range [-2, 1]) and `u2` (range [0, 3]), four per byte, element 0 in the two low bits (KISS-CLASSIFY-6.1-0023). Appended last: no earlier ordinal and no existing key byte moves; `sk8` stays. Names only: no 2-bit matrix operation is added. Source: NVIDIA/cutlass `integer_subbyte.h` and `subbyte_reference.h` at `4c307811`; the packing order has that one source.
+
 ## 0.35.1 — the affected set is built from emit and parse (#484)
 
 ### Changed

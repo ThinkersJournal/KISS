@@ -219,10 +219,12 @@ The complete pinned scalar dtype set (normative table in §6.1):
 | `f8ue4m3` | float | 8 | unsigned FP8 E4M3 **scale** (no sign bit, exp 4, mantissa 3, bias 7), no infinity, NaN `0x7F` (NVFP4 scale; §6.1-0020) |
 | `f8e4m3b15` | float | 8 | FP8 E4M3 with exponent bias 15 (sign 1, exp 4, mantissa 3), no infinity, no NaN; **reserved** (§6.1-0021) |
 | `f8ue5m3` | float | 8 | unsigned FP8 E5M3 **scale** (no sign bit, exp 5, mantissa 3, bias 15), no infinity, NaN `0xFF` (NVFP4 scale; §6.1-0022) |
+| `i2` | int | 2 | signed two's-complement, range [-2, 1], four per byte (§6.1-0023) |
+| `u2` | uint | 2 | unsigned, range [0, 3], four per byte (§6.1-0023) |
 
-Thirty-six recognized dtypes (thirty-two usable, four reserved; §6.1-0001), five numeric kinds (`float`, `int`, `uint`, `bool`, `complex`),
+Thirty-eight recognized dtypes (thirty-four usable, four reserved; §6.1-0001), five numeric kinds (`float`, `int`, `uint`, `bool`, `complex`),
 no "etc.". (sk4: the two 8-bit scale spellings `f8e8m0` (usable) and `f8e6m2` (reserved) are additive; the FP8/complex
-respellings and the `s`→`i` integer renames are covered by umbrella §3.1. The three MX **element** spellings `f4e2m1`, `f6e2m3` and `f6e3m2` are additive, usable, and appended after `c128` so no existing KISS-OPS §6.19-0025 ordinal moves. The seven union-batch-1 spellings `f128`, `i128`, `u128`, `i256`, `u256`, `f8e3m4` and `f8ue4m3` (§6.1-0017..-0020) are likewise additive, usable, and appended after `f6e3m2`. The reserved `f8e4m3b15` (§6.1-0021) is additive and appended after `f8ue4m3`.)
+respellings and the `s`→`i` integer renames are covered by umbrella §3.1. The three MX **element** spellings `f4e2m1`, `f6e2m3` and `f6e3m2` are additive, usable, and appended after `c128` so no existing KISS-OPS §6.19-0025 ordinal moves. The seven union-batch-1 spellings `f128`, `i128`, `u128`, `i256`, `u256`, `f8e3m4` and `f8ue4m3` (§6.1-0017..-0020) are likewise additive, usable, and appended after `f6e3m2`. The reserved `f8e4m3b15` (§6.1-0021) is additive and appended after `f8ue4m3`. `i2` and `u2` (§6.1-0023) are additive, usable, and appended after `f8ue5m3`.)
 
 ### 2.7 Readable catalog — the operand descriptor
 
@@ -498,12 +500,14 @@ where it fixes storage bytes.
 | `f8ue4m3` | float | 8 | **unsigned** FP8 E4M3 scale (no sign bit; exp 4, mantissa 3, bias 7); finite range `[0, 448]`; no infinity; single NaN `0x7F`; the NVFP4 per-16 scale, a scale type like `f8e8m0`, §6.1-0020. Additive (union batch 1) |
 | `f8e4m3b15` | float | 8 | FP8 E4M3 bias 15 (sign 1, exp 4, mantissa 3); every encoding finite, max ±1.875; no infinity, no NaN; **reserved** (recognized on parse; use typed-declines at this schema version), §6.1-0021. Additive (union batch 2) |
 | `f8ue5m3` | float | 8 | **unsigned** FP8 E5M3 scale (no sign bit; exp 5, mantissa 3, bias 15); finite range `[0, 114688]`; no infinity; single NaN `0xFF`; a scale type, §6.1-0022. Additive (union batch 3) |
+| `i2` | int | 2 | signed 2-bit two's-complement, range [-2, 1]; packed four per byte, element `k` in bits `2(k mod 4)` and up of byte `k/4`, §6.1-0023. Additive (union batch 4) |
+| `u2` | uint | 2 | unsigned 2-bit, range [0, 3]; packed as `i2`, §6.1-0023. Additive (union batch 4) |
 
 - **KISS-CLASSIFY-6.1-0001** — The scalar dtype set MUST be **exactly** the
-  thirty-six tokens in the table above (`f16`, `bf16`, `f32`, `f64`, `i8`, `i16`, `u8`,
+  thirty-eight tokens in the table above (`f16`, `bf16`, `f32`, `f64`, `i8`, `i16`, `u8`,
   `u16`, `i32`, `i64`, `u32`, `u64`, `bool`, `f8e4m3fn`, `f8e4m3fnuz`, `f8e5m2`, `f8e5m2fnuz`,
-  `f8e8m0`, `f8e6m2`, `i4`, `u4`, `b1`, `c64`, `c128`, `f4e2m1`, `f6e2m3`, `f6e3m2`, `f128`, `i128`, `u128`, `i256`, `u256`, `f8e3m4`, `f8ue4m3`, `f8e4m3b15`, `f8ue5m3`); an implementation MUST NOT recognize a
-  thirty-seventh dtype token at this schema version and MUST NOT omit any of the thirty-six. Of these thirty-six **recognized** tokens, thirty-two are **usable** and
+  `f8e8m0`, `f8e6m2`, `i4`, `u4`, `b1`, `c64`, `c128`, `f4e2m1`, `f6e2m3`, `f6e3m2`, `f128`, `i128`, `u128`, `i256`, `u256`, `f8e3m4`, `f8ue4m3`, `f8e4m3b15`, `f8ue5m3`, `i2`, `u2`); an implementation MUST NOT recognize a
+  thirty-ninth dtype token at this schema version and MUST NOT omit any of the thirty-eight. Of these thirty-eight **recognized** tokens, thirty-four are **usable** and
   four are **reserved** (`f8e4m3fnuz`, `f8e5m2fnuz`, `f8e6m2`, `f8e4m3b15`; see below). The FP8
   spellings are **width-prefixed and variant-explicit** (sk4): the `f8` width prefix (umbrella §3.1.2) plus,
   where a layout admits multiple variants, a mandatory variant suffix (umbrella §3.1.5) — `f8e4m3fn` (OCP)
@@ -534,18 +538,19 @@ where it fixes storage bytes.
   token's bytes. `f8e4m3b15` (§6.1-0021; union batch 2, CireSnave board 585) is **reserved**, is appended
   after `f8ue4m3`, and likewise changes no existing token's bytes. `f8ue5m3` (§6.1-0022; union batch 3,
   CireSnave board 501 "A") is **usable**, is appended after `f8e4m3b15`, and likewise changes no existing
-  token's bytes.
+  token's bytes. `i2` and `u2` (§6.1-0023; union batch 4, CireSnave board 637) are **usable**, are appended
+  after `f8ue5m3`, and likewise change no existing token's bytes.
   *Test:* `accepts_every_closed_cell_class_and_dtype`.
 - **KISS-CLASSIFY-6.1-0002** — Each dtype MUST have the exact storage bit width in
   the table above (`f16`/`bf16` = 16; `f32` = 32; `f64` = 64; `i8` = 8;
   `i16` = 16; `u8` = 8; `u16` = 16; `i32` = 32; `i64` = 64; `u32` = 32;
   `u64` = 64; `bool` = 8; `f8e4m3fn`/`f8e4m3fnuz`/`f8e5m2`/`f8e5m2fnuz` = 8;
-  `f8e8m0`/`f8e6m2` = 8; `i4`/`u4` = 4; `b1` = 1; `c64` = 64; `c128` = 128; `f4e2m1` = 4; `f6e2m3`/`f6e3m2` = 6; `f128`/`i128`/`u128` = 128; `i256`/`u256` = 256;
+  `f8e8m0`/`f8e6m2` = 8; `i4`/`u4` = 4; `b1` = 1; `c64` = 64; `c128` = 128; `i2`/`u2` = 2; `f4e2m1` = 4; `f6e2m3`/`f6e3m2` = 6; `f128`/`i128`/`u128` = 128; `i256`/`u256` = 256;
   `f8e3m4`/`f8ue4m3`/`f8e4m3b15`/`f8ue5m3` = 8). *Test:*
   `test_classify_dtype_bit_widths`.
 - **KISS-CLASSIFY-6.1-0003** — Each dtype MUST have the exact numeric kind in the
   table above (`float`: `f16`, `bf16`, `f32`, `f64`, `f8e4m3fn`, `f8e4m3fnuz`, `f8e5m2`,
-  `f8e5m2fnuz`, `f8e8m0`, `f8e6m2`, `f4e2m1`, `f6e2m3`, `f6e3m2`, `f128`, `f8e3m4`, `f8ue4m3`, `f8e4m3b15`, `f8ue5m3`; `int`: `i8`, `i16`, `i32`, `i64`, `i4`, `i128`, `i256`; `uint`: `u8`, `u16`, `u32`, `u64`, `u4`, `u128`, `u256`, `b1`;
+  `f8e5m2fnuz`, `f8e8m0`, `f8e6m2`, `f4e2m1`, `f6e2m3`, `f6e3m2`, `f128`, `f8e3m4`, `f8ue4m3`, `f8e4m3b15`, `f8ue5m3`; `int`: `i8`, `i16`, `i32`, `i64`, `i4`, `i128`, `i256`, `i2`; `uint`: `u8`, `u16`, `u32`, `u64`, `u4`, `u128`, `u256`, `b1`, `u2`;
   `bool`: `bool`; `complex`: `c64`, `c128`). The MX scale `f8e8m0` is kind `float`
   (an unsigned exponent-scale; the unsigned property is a packing fact of §6.1-0013, not a
   distinct kind), and the reserved `f8e6m2` is kind `float` by its table row alone (§6.1-0013). *Test:* `test_classify_dtype_numeric_kinds`.
@@ -558,7 +563,7 @@ where it fixes storage bytes.
   compute-precision or numeric-fidelity guarantee. In particular, `f32` MUST be a
   single IEEE-754 binary32 **storage** dtype, and a strict-precision (bit-stable,
   full-precision multiply-add) float variant MUST NOT exist as a distinct dtype
-  token; equivalently, the closed set of thirty-six recognized tokens (§6.1-0001) contains no such
+  token; equivalently, the closed set of thirty-eight recognized tokens (§6.1-0001) contains no such
   token and the dtype record carries no precision field. Compute precision — whether
   a computation must be bit-stable full-precision or may use a reduced-mantissa
   reduction — is a **KISS-Ops fidelity attribute** (a `MathFidelity`-style attribute
@@ -785,6 +790,16 @@ where it fixes storage bytes.
   source, and the bias comes from it alone. PTX ISA 9.5 section 5.2.3 (read through a summarising fetch on
   2026-11-26) agrees on the field widths, no infinity and NaN `0xff`, and states no bias. Named for the
   Unpopped ROADMAP row U47. *Test:* `test_classify_ue5m3_format`.
+- **KISS-CLASSIFY-6.1-0023** — `i2` and `u2` (additive; union batch 4) MUST be 2-bit integers packed **four
+  per byte**: logical element `k` occupies bits `2(k mod 4)` and `2(k mod 4) + 1` of byte `k/4` (element 0 in
+  the two least-significant bits). `i2` is two's-complement, range `[-2, 1]`, and MUST be sign-extended on read;
+  `u2` has range `[0, 3]` and MUST be zero-extended on read. A row that ends inside a byte zero-fills the unused
+  high bits. These tokens are storage names: they add no 2-bit matrix operation.
+  *Provenance:* NVIDIA/cutlass at `4c307811`: `include/cutlass/integer_subbyte.h` (`int2b_t` and `uint2b_t`,
+  sign extension on conversion to `int`) and `include/cutlass/subbyte_reference.h` (element `i` of a storage
+  unit is read at bit offset `i` times the element width). These two files are one source, and the packing
+  order comes from it alone; no other 2-bit layout was read. Named for the Unpopped union row CUTLASS 81.
+  *Test:* `test_classify_i2_u2_packing`.
 
 ### 6.2 Numeric-kind and special-value pinning
 
@@ -819,7 +834,7 @@ token (§6.7) is the sole normative wire form (§6.7-0011).
 | `rank` | u8 | `0 ..= MAX_RANK` (§6.4) |
 | `extents` | `i64[MAX_RANK]` | any i64; only `extents[0..rank]` meaningful; symbolic-axis entry is the capacity |
 | `strides` | `i64[MAX_RANK]` | any signed i64 (`0` = broadcast, `< 0` = reversed); element units; only `strides[0..rank]` meaningful |
-| `dtype` | dtype token | one of the thirty-six recognized tokens (§6.1; a reserved one typed-declines, §6.1-0001) |
+| `dtype` | dtype token | one of the thirty-eight recognized tokens (§6.1; a reserved one typed-declines, §6.1-0001) |
 | `alignment` | u32 | any unsigned 32-bit byte count (`0` and non-power-of-two permitted; §6.5-0009 pins the gating) |
 | `layout_tag` | enum | `{contiguous, inner-contiguous, strided, broadcast}` (§6.5-0001) |
 | `quant` | optional record | `{family, sub_byte_bits: u8, block_shape: u16[rank], scale_placement, dequant_form}` |
@@ -846,7 +861,7 @@ token (§6.7) is the sole normative wire form (§6.7-0011).
   **exact-modulo** alignment gate (a divisor test, not a power-of-two floor), with
   `alignment = 0` (unspecified base-pointer alignment) forcing `v1`. *Test:*
   `test_classify_alignment_is_bytes`.
-- **KISS-CLASSIFY-6.3-0006** — `dtype` MUST be exactly one of the thirty-six recognized tokens
+- **KISS-CLASSIFY-6.3-0006** — `dtype` MUST be exactly one of the thirty-eight recognized tokens
   of §6.1 (a reserved token is recognized and typed-declines, §6.1-0001). *Test:* `test_classify_operand_dtype_in_set`.
 - **KISS-CLASSIFY-6.3-0007** — `layout_tag` MUST be derived as a projection of
   `extents` and `strides` (§6.5-0002) and MUST NOT be an independently stored raw
@@ -1159,7 +1174,7 @@ its declared role hints; it is never a caller-chosen label and never an op famil
   and never diverged from the exact-modulo gate there.)
   An operand with `alignment = 0` (unspecified base-pointer
   alignment) cannot honor a packed load and MUST derive `v1`. A sub-byte dtype
-  (`i4`, `u4`, `b1`), whose storage is under one byte, MUST derive `v1`. An
+  (`i2`, `u2`, `i4`, `u4`, `b1`), whose storage is under one byte, MUST derive `v1`. An
   innermost active axis of extent `E = 0` MUST derive `v1`: the divisibility test
   is **vacuously** satisfied at `E = 0` (every `L` divides `0`), which would
   otherwise elect the largest `L` the byte cap and alignment allow — but a
@@ -2453,7 +2468,7 @@ separating a registered namespace from that namespace's capability-set token.
 
 - **KISS-CLASSIFY-7.1-0001** — The KISS-Classify **mandatory core** — which every
   conforming implementation MUST satisfy regardless of claimed options — MUST be:
-  the full thirty-six-recognized-dtype set (§6.1), the operand-descriptor field set (§6.3), the
+  the full thirty-eight-recognized-dtype set (§6.1), the operand-descriptor field set (§6.3), the
   pinned constants (§6.4), the enumerations and derivations (§6.5), the
   `structure_key` field layout and admissibility semantics (§6.6), the token codec
   (§6.7), and the target-capability grammar and byte-exact match (§6.8). An
@@ -2647,6 +2662,7 @@ registry listing, and is not restated as a free-standing Classify clause.
 | KISS-CLASSIFY-6.1-0020 | `test_classify_ue4m3_format` |
 | KISS-CLASSIFY-6.1-0021 | `test_classify_f8e4m3b15_format` |
 | KISS-CLASSIFY-6.1-0022 | `test_classify_ue5m3_format` |
+| KISS-CLASSIFY-6.1-0023 | `test_classify_i2_u2_packing` |
 | KISS-CLASSIFY-6.2-0001 | `test_classify_numeric_kind_set_closed` |
 | KISS-CLASSIFY-6.2-0002 | `test_classify_float_special_values_pinned` |
 | KISS-CLASSIFY-6.3-0001 | `test_classify_operand_rank_bounds` |
@@ -3017,7 +3033,7 @@ two colons
 separator (`cuda:sm|89`). Each yields a typed decline, never a panic (§6.7-0009,
 §6.8-0001, §7.1-0002).
 
-**A.3 Golden dtype table vector.** The thirty-six-row dtype table of §6.1 (token,
+**A.3 Golden dtype table vector.** The thirty-eight-row dtype table of §6.1 (token,
 kind, bit width, packing) is itself a golden vector: per the §8-0005 freeze gate a
 foreign reader reproduces every token spelling, bit width, and numeric kind
 byte-for-byte, and reproduces the `i4`/`u4` nibble order, the `b1` LSB-first bit
@@ -3046,7 +3062,7 @@ provenance and examples only; no normative clause names any project.
   by the namespace maintainer (e.g. `sm89`, `gfx942`, `apple9`).
 - **cell (specialization cell)** — one layout/dtype/target class a kernel is built
   for; named by exactly one `structure_key`.
-- **dtype** — a scalar element type from the thirty-six-token recognized set of §6.1; pure
+- **dtype** — a scalar element type from the thirty-eight-token recognized set of §6.1; pure
   storage (byte layout only), never a compute-precision guarantee.
 - **extent** — an axis's logical length (capacity for a symbolic axis).
 - **inner-contiguous** — a layout tag: the innermost non-unit axis has `|stride| ==
