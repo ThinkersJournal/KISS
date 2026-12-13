@@ -895,7 +895,7 @@ Docs only. Corrected statements that contradicted `origin/main` (ROADMAP R5.18):
 
 ## 0.4.86 — 2026-10-25 (number proposed; the PM allocates at gate time)
 
-- Docs only: `docs/PATENT-SWEEP.md` second pass (PM follow-up on #672). All independent claims of the 8 patents read; a CPC/similar-documents walk found six more; one `needs-review` (US8458680B2, Google, a runtime that picks a processor type and resolves a precompiled kernel; an implementer-level question, not the documents). The record states what is still not done. Not legal advice.
+- Docs only: a second pass over the internal legal-review record (PM follow-up on #672). The record is kept outside the repository.
 
 ## 0.4.84 — 2026-10-25 (number proposed; the PM allocates at gate time)
 
@@ -903,7 +903,7 @@ Docs only. Corrected statements that contradicted `origin/main` (ROADMAP R5.18):
 
 ## 0.4.82 — 2026-10-25 (number proposed; the PM allocates at gate time)
 
-- Docs only: `docs/PATENT-SWEEP.md`, the first patent sweep for the 0.4.x drafts (CireSnave board 286). A partial first pass: 11 ideas, 11 queries, 8 patents read, all `clear` on claim 1, none `needs-review`; ideas 1, 2 and 7 produced no relevant hit and are listed for a deeper search before any freeze. Not legal advice.
+- Docs only: the first legal-review record for the 0.4.x drafts (CireSnave board 286). The record is kept outside the repository.
 
 ## 0.4.81 — 2026-10-25 (number proposed; the PM allocates at gate time)
 
