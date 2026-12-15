@@ -262,3 +262,57 @@ impl Atom for Sin {
         Evaluated { val, err_ulps: base_err.saturating_add(red_err) }
     }
 }
+
+/// `atan(x)` for finite nonzero `x`. Zeros, infinities and `NaN` are the semantics front door.
+#[derive(Clone, Copy, Debug)]
+pub struct Atan {
+    pub x: f64,
+}
+
+/// Euler's series `atan(a) = a/(1+a²) · Σ c_n`, `c_0 = 1`, `c_n = c_{n-1}·z·2n/(2n+1)`,
+/// `z = a²/(1+a²)`, for `0 < a ≤ 1`. Every term is positive and `z ≤ ½`.
+fn atan_euler<const N: usize>(a: &BigFloat<N>) -> (BigFloat<N>, u128) {
+    let one = BigFloat::<N>::one();
+    let (a2, _) = a.mul(a);
+    let (den, _) = one.add(&a2);
+    let (z, _) = a2.div(&den);
+    let mut sum = one.clone();
+    let mut term = one;
+    let mut n: i64 = 1;
+    while !term.is_zero() && term.ebin() >= sum.exp2() - SERIES_GUARD {
+        let (t1, _) = term.mul(&z);
+        let (t2, _) = t1.mul_small_int(2 * n);
+        term = t2.div_small((2 * n + 1) as u64).0;
+        sum = sum.add(&term).0;
+        n += 1;
+    }
+    // Relative units of 2^(1-P). Term n carries at most 6n (three roundings per step plus
+    // z's three), and term_n ≤ 2^-n, so the terms give ≤ 12; each of the n additions gives
+    // ≤ 1 and the tail ≤ 1. The prefactor a/den and the last product add ≤ 4. One relative
+    // unit is ≤ 2 ULPs of the value.
+    let (p, _) = a.div(&den);
+    let (val, _) = p.mul(&sum);
+    (val, 2 * (n as u128 + 20))
+}
+
+impl Atom for Atan {
+    fn eval<const N: usize>(&self) -> Evaluated<N> {
+        let a = BigFloat::<N>::from_f64(self.x.abs());
+        let (val, err_ulps) = if self.x.abs() <= 1.0 {
+            atan_euler::<N>(&a)
+        } else {
+            // atan(a) = π/2 − atan(1/a). The rounding of 1/a moves the result by ≤ 1
+            // relative unit (2 ULPs), since |a·atan'(a)/atan(a)| ≤ 1.
+            let (inv, _) = BigFloat::<N>::one().div(&a);
+            let (low, low_err) = atan_euler::<N>(&inv);
+            let (half_pi, pi_err) = consts::pi_over_2::<N>();
+            let (val, e_sub) = half_pi.sub(&low);
+            let err = rescale_ulps(low_err + 2, low.exp2(), val.exp2())
+                .saturating_add(rescale_ulps(pi_err, half_pi.exp2(), val.exp2()))
+                .saturating_add(e_sub);
+            (val, err)
+        };
+        let val = if self.x.is_sign_negative() { val.neg() } else { val };
+        Evaluated { val, err_ulps }
+    }
+}

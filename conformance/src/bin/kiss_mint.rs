@@ -1118,10 +1118,11 @@ fn ulp_edge_doc() -> String {
 // WHY: §6.5-0008 requires every transcendental atom to carry vectors at its pinned edges, not only at
 // interior points. `exp`/`log`/`sin` had computed-NaN rows only and `cos`/`atan`/`erf`/`lgamma` had none.
 // EMITTED: signed zeros, infinities, the exact points (exp 0, log 1, lgamma 1 and 2, lgamma's poles),
-// the exp overflow boundary, the NaN rows, and interior `cos` points from the `hp` oracle. `exp`, `log`,
-// `sin` and `cos` expecteds come from the oracle; `atan`, `erf`, `lgamma` cells are only those whose
-// value is exact by mathematics (or is pi/2), since `hp` has no series for them yet.
-// NOT EMITTED: interior points of `atan`, `erf`, `lgamma`; `lgamma(-inf)` (a libm convention).
+// the exp overflow boundary, the NaN rows, and interior `cos` and `atan` points from the `hp` oracle.
+// `exp`, `log`, `sin` and `cos` expecteds come from the oracle; the zero and infinity cells of `atan`
+// and all `erf` and `lgamma` cells are those whose value is exact by mathematics (or is pi/2), since
+// `hp` has no `erf` or `lgamma` series yet.
+// NOT EMITTED: interior points of `erf`, `lgamma`; `lgamma(-inf)` (a libm convention).
 struct Edge {
     op: &'static str,
     /// `(input, expected)` bit patterns.
@@ -1137,6 +1138,7 @@ fn oracle_edge(op: &'static str, x32: u32, x64: u64, tag: &'static str) -> Edge 
         "log" => (semantics::log(a), semantics::log_f64(b)),
         "sin" => (semantics::sin(a), semantics::sin_f64(b)),
         "cos" => (semantics::cos(a), semantics::cos_f64(b)),
+        "atan" => (semantics::atan(a), semantics::atan_f64(b)),
         _ => panic!("no oracle atom for `{op}`"),
     };
     Edge { op, f32s: (x32, r32.to_bits()), f64s: (x64, r64.to_bits()), tag }
@@ -1149,6 +1151,9 @@ fn real(op: &'static str, x: f64, tag: &'static str) -> Edge {
 fn exact(op: &'static str, x: f64, y: f64, tag: &'static str) -> Edge {
     Edge { op, f32s: ((x as f32).to_bits(), (y as f32).to_bits()), f64s: (x.to_bits(), y.to_bits()), tag }
 }
+
+/// Both sides of the `|x| = 1` reduction, and a large argument.
+const ATAN_INTERIOR: [f64; 8] = [0.5, 1.0, -1.0, 2.0, 3.0, 10.0, -0.25, 1000.0];
 
 fn oracle_edges() -> Vec<Edge> {
     const INF: f64 = f64::INFINITY;
@@ -1171,6 +1176,9 @@ fn oracle_edges() -> Vec<Edge> {
     let pi = std::f64::consts::PI;
     for x in [0.5, 1.0, -1.0, 2.0, 3.0, 10.0, 100.0, pi / 2.0, pi] {
         e.push(real("cos", x, "interior"));
+    }
+    for x in ATAN_INTERIOR {
+        e.push(real("atan", x, "interior"));
     }
     e
 }
