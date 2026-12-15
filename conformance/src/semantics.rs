@@ -12,7 +12,7 @@
 //! `>=` / `<=` is `cmp_ge` / `cmp_le`; the branch structure mirrors the §6.15
 //! `select(...)` decomposition one-for-one.
 
-use crate::hp::{round_atom_to_f32, round_atom_to_f64, Exp, Log, Sin};
+use crate::hp::{round_atom_to_f32, round_atom_to_f64, Atan, Cos, Exp, Log, Sin};
 
 /// `max_prop` — NaN-**propagating** maximum (`torch.maximum`). §6.15:
 /// `select(cmp_ne(a,a), a, select(cmp_ne(b,b), b, select(cmp_ge(a,b), a, b)))`.
@@ -473,6 +473,50 @@ pub fn sin(x: f32) -> f32 {
     f32::from_bits(round_atom_to_f32(&Sin { x: x as f64 }).bits as u32)
 }
 
+/// `cos(x)` at f64, correctly rounded. `NaN → NaN`, `±Inf → NaN` (minted, as for `sin`).
+pub fn cos_f64(x: f64) -> f64 {
+    if x.is_nan() || x.is_infinite() {
+        return f64::NAN;
+    }
+    f64::from_bits(round_atom_to_f64(&Cos { x }).bits)
+}
+
+/// `cos(x)` at f32.
+pub fn cos(x: f32) -> f32 {
+    if x.is_nan() || x.is_infinite() {
+        return f32::NAN;
+    }
+    f32::from_bits(round_atom_to_f32(&Cos { x: x as f64 }).bits as u32)
+}
+
+/// `atan(x)` at f64, correctly rounded. `NaN → NaN`, `±0 → ±0`, `±Inf → ±π/2`.
+pub fn atan_f64(x: f64) -> f64 {
+    if x.is_nan() {
+        return f64::NAN;
+    }
+    if x == 0.0 {
+        return x;
+    }
+    if x.is_infinite() {
+        return std::f64::consts::FRAC_PI_2.copysign(x);
+    }
+    f64::from_bits(round_atom_to_f64(&Atan { x }).bits)
+}
+
+/// `atan(x)` at f32.
+pub fn atan(x: f32) -> f32 {
+    if x.is_nan() {
+        return f32::NAN;
+    }
+    if x == 0.0 {
+        return x;
+    }
+    if x.is_infinite() {
+        return std::f32::consts::FRAC_PI_2.copysign(x);
+    }
+    f32::from_bits(round_atom_to_f32(&Atan { x: x as f64 }).bits as u32)
+}
+
 // ---- §6.18 complex family beyond the algebraic four (c32 / `c64` storage) ----
 //
 // The reference decompositions of §6.18, transcribed, with the ISO C99/C11 Annex G special-value
@@ -628,3 +672,6 @@ pub fn cpow(z: C32, w: C32) -> C32 {
     }
     cexp(cmul(w, clog(z)))
 }
+
+/// The closed KISS-Ops operand-role set (KISS-OPS-6.11-0030), spelled as Ops spells it.
+pub const OPERAND_ROLES: [&str; 4] = ["data", "cond", "index", "address"];

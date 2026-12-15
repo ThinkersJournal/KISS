@@ -34,7 +34,7 @@
 //! failure THIS test guards. So "we never escalated" must NOT be read as "the
 //! escalation path is tested"; its uncoveredness by real inputs is documented here.
 
-use kiss_conformance::hp::{Atom, BigFloat, Exp, FpClass, Log, Sin};
+use kiss_conformance::hp::{Atan, Atom, BigFloat, Exp, FpClass, Log, Sin};
 
 type Ref = (f64, bool, i32, [u64; 4]); // (x, sign, ebin, 256-bit RNE mantissa MSW-first)
 
@@ -72,6 +72,16 @@ const SIN_CASES: &[Ref] = &[
     (1.0, false, -1, [0xD76AA47848677020, 0xC6E9E909C50F3C32, 0x89E511132F518B4D, 0xEFB6CA5FD6C649BE]),
     (100.0, true, -1, [0x81A12DBC626DC038, 0x47B0AAE841F590E3, 0x57892550CEA15742, 0x04D9F430294DF799]),
     (1e15, false, -1, [0xDBB7C409B675CE4A, 0x534230A93D64DF69, 0x729535AF86A3034E, 0x20C2296ED4DBDB28]),
+];
+
+// `atan` references: half-angle + Taylor series in 120-digit decimal, on both sides of `|x| = 1`.
+const ATAN_CASES: &[Ref] = &[
+    (1.0, false, -1, [0xC90FDAA22168C234, 0xC4C6628B80DC1CD1, 0x29024E088A67CC74, 0x020BBEA63B139B22]),
+    (-3.0, true, 0, [0x9FE0BB5BD42AFFEB, 0xBE5C42C0EF7CB1A9, 0x70062C660EBB1DFA, 0x39B9A50CD7E25F54]),
+    (0.5, false, -2, [0xED63382B0DDA7B45, 0x6FE445ECBC3A8D03, 0x6E141587261CDF00, 0xE2CF16E6E962470A]),
+    (1.0000000001, false, -1, [0xC90FDAA258628234, 0xB8F811E4728CCDD8, 0x1BEA36088A4FDA77, 0xECD0F6F4011EAC94]),
+    (1e-300, false, -997, [0xAB70FE17C79AC800, 0x0000000000000000, 0x0000000000000000, 0x0000000000000000]),
+    (1e300, false, 0, [0xC90FDAA22168C234, 0xC4C6628B80DC1CD1, 0x29024E088A67CC74, 0x020BBEA63B139B22]),
 ];
 
 /// The low 128 bits of a `[u64;4]` distance; the high two limbs must be zero (a
@@ -165,6 +175,15 @@ fn sin_err_ulps_is_sound() {
 /// which the small→large stress corpora above deliberately do NOT contain, and
 /// asserts none produces a saturated (vacuous) bound. Values are checked too, so a
 /// bound that is fine but a result that is wrong cannot pass.
+// harness-internal: unit test of the hp high-precision float library the oracle is built on; verifies no clause
+#[test]
+fn atan_err_ulps_is_sound() {
+    run("atan", ATAN_CASES, |x| {
+        let ev = Atan { x }.eval::<4>();
+        (ev.val, ev.err_ulps)
+    });
+}
+
 // harness-internal: unit test of the hp high-precision float library the oracle is built on; verifies no clause
 #[test]
 fn zero_intermediate_inputs_do_not_saturate_err() {

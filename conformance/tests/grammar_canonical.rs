@@ -466,4 +466,15 @@ fn test_grammar_dtype_role_wildcard_token() {
         "wildcard dtype token has length 1 (rejects 'any'/'??'/empty)");
     assert_eq!(wire[dtype_off + 2], 0x2A, "{_clause}: the wildcard byte is 0x2A ('*')");
     assert_eq!(&wire[dtype_off..dtype_off + 3], &[0x01, 0x00, 0x2A], "operand0 dtype token = u16-len-1 + '*'");
+
+    // Neither a Classify token nor `*`: an ad-hoc placeholder or an alternate casing (#373).
+    for bad in ["any", "?", "", "F32"] {
+        let role = RoleEntry { role: "index".into(), dtype: bad.into() };
+        let got = encode(&gather_region(Vec::new(), vec![data_star(), role]));
+        assert_eq!(got, Err(Decline::BadRoleDtype { dtype: bad.into() }), "{_clause}: encode");
+    }
+    // The reader declines it too: overwrite the wildcard byte on the wire.
+    let mut forged = wire.clone();
+    forged[dtype_off + 2] = b'?';
+    assert_eq!(decode(&forged), Err(DecodeDecline::BadRoleDtype { dtype: "?".into() }), "{_clause}: decode");
 }

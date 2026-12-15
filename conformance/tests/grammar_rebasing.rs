@@ -354,8 +354,8 @@ fn test_grammar_op_name_spelling() {
 /// EXACTLY as a KISS-Classify dtype token (`u8`, `u32`, `f32`, …) or as the
 /// dtype-role wildcard `*` (§6.6-0006); an impl MUST NOT substitute a synonym or
 /// alternate casing, nor spell a polymorphic role as anything but the pinned
-/// wildcard. Teeth: a `gather` role with dtype `u32` vs `U32` produces different
-/// wire bytes and decodes to distinct `RoleEntry.dtype` (no case fold); a real
+/// wildcard. Teeth: a `gather` role with dtype `U32` is declined by the encoder and,
+/// forged onto the wire, by the reader (no case fold, no verbatim pass-through); a real
 /// dtype `f32` is distinct from the wildcard `*` on the wire and after decode
 /// (they are not conflated). A dtype-token case-normalizer collapses `u32`/`U32`;
 /// an impl that treated a dtype token as the wildcard collapses `f32`/`*`.
@@ -368,10 +368,13 @@ fn test_grammar_operand_dtype_token_spelling() {
     // Casing: operand1 dtype `u32` vs `U32` (role fixed = index, so both entries
     // are non-default and the dtype token is the only varying byte run).
     let w_u32 = encode(&gather_region(vec![], vec![data_star(), entry("index", "u32")])).unwrap();
-    let w_upper_dt = encode(&gather_region(vec![], vec![data_star(), entry("index", "U32")])).unwrap();
-    assert_ne!(w_u32, w_upper_dt, "{_clause}: dtype token is case-sensitive on the wire");
+    let upper = encode(&gather_region(vec![], vec![data_star(), entry("index", "U32")]));
+    assert_eq!(upper, Err(Decline::BadRoleDtype { dtype: "U32".into() }), "{_clause}: casing is not a token");
     assert_eq!(root_op(&decode(&w_u32).unwrap()).2[1].dtype, "u32", "u32 round-trips verbatim");
-    assert_eq!(root_op(&decode(&w_upper_dt).unwrap()).2[1].dtype, "U32", "{_clause}: U32 preserves its case");
+    let mut forged = w_u32.clone();
+    let at = forged.windows(3).position(|w| w == b"u32").expect("the u32 token is on the wire");
+    forged[at] = b'U';
+    assert_eq!(decode(&forged), Err(DecodeDecline::BadRoleDtype { dtype: "U32".into() }), "{_clause}: reader");
 
     // A real dtype token vs the wildcard: `f32` and `*` are distinct.
     let w_f32 = encode(&gather_region(vec![], vec![data_star(), entry("index", "f32")])).unwrap();
@@ -519,4 +522,29 @@ fn test_grammar_determinism_class_exact_byte() {
     let diffs = first.iter().zip(other.iter()).filter(|(a, b)| a != b).count()
         + first.len().abs_diff(other.len());
     assert!(diffs >= 1, "at least one byte distinguishes distinct regions (no tolerance)");
+}
+
+/// Backs[enforced]: KISS-OPS-6.11-0030, KISS-GRAMMAR-6.6-0005 — the role set is the four Ops
+/// tokens, and the writer and the reader both decline any other.
+#[test]
+fn test_ops_operand_role_set_closed() {
+    let _clause = "KISS-OPS-6.11-0030";
+    assert_eq!(kiss_conformance::semantics::OPERAND_ROLES, ["data", "cond", "index", "address"], "{_clause}");
+}
+
+#[test]
+fn test_grammar_operand_role_token_vocabulary() {
+    let _clause = "KISS-GRAMMAR-6.6-0005";
+    for good in kiss_conformance::semantics::OPERAND_ROLES {
+        let region = gather_region(vec![], vec![data_star(), entry(good, "u32")]);
+        assert!(encode(&region).is_ok(), "{_clause}: {good} is a token");
+    }
+    for bad in ["Index", "idx", "mask", ""] {
+        let region = gather_region(vec![], vec![data_star(), entry(bad, "u32")]);
+        assert_eq!(encode(&region), Err(Decline::BadRoleToken { role: bad.into() }), "{_clause}: encode");
+    }
+    let mut wire = encode(&gather_region(vec![], vec![data_star(), entry("index", "u32")])).unwrap();
+    let at = wire.windows(5).position(|w| w == b"index").expect("the role token is on the wire");
+    wire[at] = b'I';
+    assert_eq!(decode(&wire), Err(DecodeDecline::BadRoleToken { role: "Index".into() }), "{_clause}: reader");
 }

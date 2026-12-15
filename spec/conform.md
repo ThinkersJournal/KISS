@@ -734,6 +734,13 @@ enum (§6.0). See umbrella §3 for the full statement.
   lowering-module manifest and each reference implementation's declared lowering-module
   manifest that MUST be empty; a non-empty intersection MUST fail the independence check.
   *Test:* `test_conform_oracle_independent`.
+
+  *(Informative: what the §6.5-0002 set-intersection does not show. An empty intersection of
+  lowering-module manifests is necessary for independence and is not sufficient for independence
+  of derivation. Two parties that share no module can both resolve a non-primitive from the same
+  KISS-Ops reference decomposition; their manifests intersect to nothing, and an error in that
+  table, or a shared reading of it, reaches both. Their agreement is therefore a strong check on
+  the primitive floor and a weak one on the decompositions themselves.)*
 - **KISS-CONFORM-6.5-0003** — Every conformance vector MUST carry a **derivation-provenance
   tag** naming the source of its expected output; a vector whose provenance tag is anything
   other than `oracle` (e.g. a value **derived from** a reference implementation's run) MUST be

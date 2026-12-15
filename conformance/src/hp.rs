@@ -39,7 +39,7 @@ pub mod atoms;
 pub mod consts;
 pub mod reduction;
 
-pub use atoms::{Exp, Log, Sin};
+pub use atoms::{Atan, Cos, Exp, Log, Sin};
 
 /// Floating-point class. Zero carries a sign; Inf/NaN only arise from the atom /
 /// semantics layer (they are canonicalized to an all-zero mantissa here).
