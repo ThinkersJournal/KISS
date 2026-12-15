@@ -43,6 +43,11 @@ struct Layout {
     single_nan_encoding: bool,
 }
 
+/// Total bit width of a float dtype, or `None` if this module does not know its layout.
+pub(crate) fn float_width(dtype: &str) -> Option<u32> {
+    layout(dtype).map(|l| l.width)
+}
+
 fn layout(dtype: &str) -> Option<Layout> {
     let l = match dtype {
         "f64" => Layout { width: 64, mant_bits: 52, single_nan_encoding: false },

@@ -106,6 +106,7 @@ pub mod bind;
 pub mod bind_vectors;
 pub mod expressibility;
 pub mod grammar;
+pub mod region_vectors;
 pub mod opattrs_schema;
 pub mod fidelity;
 pub mod fp;
@@ -195,6 +196,54 @@ pub fn comparator_for(op: &str, declared_class: DeterminismClass) -> Comparator 
         Comparator::OpNamedRefinement("split") // §6.8-0005
     } else {
         Comparator::ClassDefault(declared_class)
+    }
+}
+
+/// Compare one output value under the two comparator layers: §6.8-0008 precedence selects the
+/// comparator from `op` and `class`, then §6.8-0010 refines it for a NaN expected value according
+/// to how that NaN arose on THIS row (`nan`), whatever the class. `actual` and `expected` are the
+/// value's bytes, most significant first. A region has no single op name: pass `""`.
+pub fn compare_output(
+    op: &str,
+    class: DeterminismClass,
+    dtype: &str,
+    actual: &[u8],
+    expected: &[u8],
+    ulp_bound: u64,
+    nan: Option<nan_provenance::NanProvenance>,
+) -> Result<(), String> {
+    if let Some(prov) = nan {
+        return nan_provenance::compare_nan_output(dtype, actual, expected, prov);
+    }
+    if nan_provenance::is_nan(dtype, expected) {
+        return Err(format!("a NaN expected value needs its provenance (§6.8-0010, {dtype})"));
+    }
+    match comparator_for(op, class) {
+        Comparator::ClassDefault(DeterminismClass::UlpTolerance) => {
+            compare_ulp_bytes(dtype, actual, expected, ulp_bound)
+        }
+        Comparator::ClassDefault(class) => compare(class, actual, expected),
+        Comparator::OpNamedRefinement(name) => {
+            Err(format!("op `{op}` needs the `{name}` comparator, not a single-value compare"))
+        }
+    }
+}
+
+/// The ULP arm of [`compare_output`] on raw bytes: a NaN actual has no ULP key and is a mismatch.
+fn compare_ulp_bytes(dtype: &str, actual: &[u8], expected: &[u8], ulp_bound: u64) -> Result<(), String> {
+    let width = nan_provenance::float_width(dtype).ok_or_else(|| format!("unknown dtype `{dtype}`"))?;
+    if actual.len() != expected.len() || actual.len() as u32 * 8 != width {
+        return Err(format!("{dtype}: a value of the wrong width"));
+    }
+    if nan_provenance::is_nan(dtype, actual) {
+        return Err(format!("{dtype}: NaN where a non-NaN value is expected"));
+    }
+    let bits = |b: &[u8]| b.iter().fold(0u64, |acc, &x| (acc << 8) | u64::from(x));
+    let distance = ulp_key(width, bits(actual)).abs_diff(ulp_key(width, bits(expected)));
+    if distance <= ulp_bound {
+        Ok(())
+    } else {
+        Err(format!("{dtype}: ULP distance {distance} exceeds declared bound {ulp_bound}"))
     }
 }
 

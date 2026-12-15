@@ -39,7 +39,7 @@ pub struct Cell {
     pub nan_provenance: Option<crate::nan_provenance::NanProvenance>,
 }
 
-fn class_from_str(s: &str) -> Result<DeterminismClass, String> {
+pub(crate) fn class_from_str(s: &str) -> Result<DeterminismClass, String> {
     match s {
         "exact-byte" => Ok(DeterminismClass::ExactByte),
         "ULP" => Ok(DeterminismClass::UlpTolerance),
@@ -49,10 +49,10 @@ fn class_from_str(s: &str) -> Result<DeterminismClass, String> {
     }
 }
 
-fn field<'a>(o: &'a Json, k: &str) -> Result<&'a Json, String> {
+pub(crate) fn field<'a>(o: &'a Json, k: &str) -> Result<&'a Json, String> {
     o.get(k).ok_or_else(|| format!("missing field `{k}`"))
 }
-fn str_field(o: &Json, k: &str) -> Result<String, String> {
+pub(crate) fn str_field(o: &Json, k: &str) -> Result<String, String> {
     field(o, k)?.as_str().map(|s| s.to_string()).ok_or_else(|| format!("`{k}` is not a string"))
 }
 
@@ -75,34 +75,37 @@ pub const REQUIRED_TOP_FIELDS: &[&str] = &[
     "generator", "number_of_vectors", "ulp_metric", "vectors",
 ];
 
-pub fn load(json_text: &str) -> Result<Corpus, String> {
-    let root = parse(json_text)?;
+/// The envelope gate shared by both vector bundles: every required field present, a recognized
+/// `schema` and a recognized integer `schema_version`. `clause` names the rule in the decline.
+pub(crate) fn check_envelope(root: &Json, schemas: &[&str], clause: &str) -> Result<(String, u64), String> {
     // §6.5-0017: a reader MUST typed-decline a bundle missing ANY required field, not only the four
     // it happens to read for value below. Before this the loader checked presence only for those.
     for f in REQUIRED_TOP_FIELDS {
         if root.get(f).is_none() {
-            return Err(format!("missing required field `{f}` (§6.5-0017)"));
+            return Err(format!("missing required field `{f}` ({clause})"));
         }
     }
     // §6.5-0017: an unrecognized `schema` MUST typed-decline, never load-as-if-v1. Before this
     // clause the field was read and never validated — a `kiss-oracle-vectors-v99.json` ran as v1.
-    let schema = str_field(&root, "schema")?;
-    if !RECOGNIZED_SCHEMAS.contains(&schema.as_str()) {
-        return Err(format!(
-            "unrecognized `schema` `{schema}` (§6.5-0017); recognized: {RECOGNIZED_SCHEMAS:?}"
-        ));
+    let schema = str_field(root, "schema")?;
+    if !schemas.contains(&schema.as_str()) {
+        return Err(format!("unrecognized `schema` `{schema}` ({clause}); recognized: {schemas:?}"));
     }
     // §6.5-0017: `schema_version` MUST be READ and GATED — a corpus freezes at a version (§8), and
     // reading the field without gating on it does not satisfy the clause (cf. §6.8-0009). Before
     // this clause the field was never read at all, so a `schema_version: 999` bundle ran as v1.
-    let schema_version = field(&root, "schema_version")?
-        .as_u64()
-        .ok_or("`schema_version` is not an integer")?;
-    if !RECOGNIZED_VERSIONS.contains(&schema_version) {
+    let version = field(root, "schema_version")?.as_u64().ok_or("`schema_version` is not an integer")?;
+    if !RECOGNIZED_VERSIONS.contains(&version) {
         return Err(format!(
-            "unrecognized `schema_version` {schema_version} (§6.5-0017); recognized: {RECOGNIZED_VERSIONS:?}"
+            "unrecognized `schema_version` {version} ({clause}); recognized: {RECOGNIZED_VERSIONS:?}"
         ));
     }
+    Ok((schema, version))
+}
+
+pub fn load(json_text: &str) -> Result<Corpus, String> {
+    let root = parse(json_text)?;
+    let (schema, schema_version) = check_envelope(&root, RECOGNIZED_SCHEMAS, "§6.5-0017")?;
     let ulp_metric = str_field(&root, "ulp_metric")?;
     let raw = field(&root, "vectors")?.as_arr().ok_or("`vectors` is not an array")?;
     let mut vectors = Vec::with_capacity(raw.len());
@@ -110,6 +113,35 @@ pub fn load(json_text: &str) -> Result<Corpus, String> {
         vectors.push(load_cell(v).map_err(|e| format!("vector[{idx}]: {e}"))?);
     }
     Ok(Corpus { schema, schema_version, ulp_metric, vectors })
+}
+
+/// Per-row NaN-output provenance (§6.8-0010(a)/§6.16-0010), with its biconditional.
+pub(crate) fn row_nan_provenance(
+    v: &Json,
+    dtype: &str,
+    expected: &[u8],
+) -> Result<Option<crate::nan_provenance::NanProvenance>, String> {
+    let nan_provenance = match v.get("nan_provenance").and_then(|x| x.as_str()) {
+        None => None,
+        Some("moved") => Some(crate::nan_provenance::NanProvenance::Moved),
+        Some("computed") => Some(crate::nan_provenance::NanProvenance::Computed),
+        Some(other) => {
+            return Err(format!("`nan_provenance` must be \"moved\" or \"computed\", got `{other}`"));
+        }
+    };
+    // The BICONDITIONAL, both arms: a NaN `expected` MUST carry a provenance, and a
+    // non-NaN `expected` MUST NOT. An untested arm turns it into an implication; both
+    // together make "NaN output with unknown provenance" unrepresentable in any
+    // corpus that loads (§6.8-0010/§6.16-0010).
+    match (crate::nan_provenance::is_nan(dtype, expected), nan_provenance.is_some()) {
+        (true, false) => Err(
+            "a NaN `expected` output MUST carry `nan_provenance` (moved|computed) — §6.8-0010/§6.16-0010".into(),
+        ),
+        (false, true) => {
+            Err("`nan_provenance` is set on a non-NaN `expected` output, where it has no meaning".into())
+        }
+        _ => Ok(nan_provenance),
+    }
 }
 
 fn load_cell(v: &Json) -> Result<Cell, String> {
@@ -131,32 +163,7 @@ fn load_cell(v: &Json) -> Result<Cell, String> {
         .collect();
     let dtype = str_field(v, "dtype")?;
 
-    // Per-row NaN-output provenance (§6.8-0010(a)/§6.16-0010).
-    let nan_provenance = match v.get("nan_provenance").and_then(|x| x.as_str()) {
-        None => None,
-        Some("moved") => Some(crate::nan_provenance::NanProvenance::Moved),
-        Some("computed") => Some(crate::nan_provenance::NanProvenance::Computed),
-        Some(other) => {
-            return Err(format!("`nan_provenance` must be \"moved\" or \"computed\", got `{other}`"));
-        }
-    };
-    // The BICONDITIONAL, both arms: a NaN `expected` MUST carry a provenance, and a
-    // non-NaN `expected` MUST NOT. An untested arm turns it into an implication; both
-    // together make "NaN output with unknown provenance" unrepresentable in any
-    // corpus that loads (§6.8-0010/§6.16-0010).
-    match (crate::nan_provenance::is_nan(&dtype, &expected), nan_provenance.is_some()) {
-        (true, false) => {
-            return Err(
-                "a NaN `expected` output MUST carry `nan_provenance` (moved|computed) — §6.8-0010/§6.16-0010".into(),
-            );
-        }
-        (false, true) => {
-            return Err(
-                "`nan_provenance` is set on a non-NaN `expected` output, where it has no meaning".into(),
-            );
-        }
-        _ => {}
-    }
+    let nan_provenance = row_nan_provenance(v, &dtype, &expected)?;
 
     Ok(Cell {
         tc_id: field(v, "tcId")?.as_u64().ok_or("`tcId` is not an integer")?,
