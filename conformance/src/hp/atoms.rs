@@ -218,6 +218,25 @@ fn maclaurin_trig<const N: usize>(r: &BigFloat<N>, cos: bool) -> (BigFloat<N>, u
     (sum, op_err.saturating_add(1))
 }
 
+/// `cos(x)` for finite `x`. `NaN`/`±Inf` → `NaN` is the semantics front door.
+#[derive(Clone, Copy, Debug)]
+pub struct Cos {
+    pub x: f64,
+}
+
+impl Atom for Cos {
+    fn eval<const N: usize>(&self) -> Evaluated<N> {
+        // Same reduction as `Sin`; cos(oct·π/2 + r): q=0 → cos r, 1 → −sin r, 2 → −cos r,
+        // 3 → sin r. cos is even, so sign(x) plays no part.
+        let red = reduction::reduce_trig::<N>(self.x);
+        let q = red.octant % 4;
+        let (base, base_err) = maclaurin_trig::<N>(&red.r, q == 0 || q == 2);
+        let val = if q == 1 || q == 2 { base.neg() } else { base };
+        let red_err = rescale_ulps(2u128.saturating_mul(red.err_ulps), red.r.exp2(), val.exp2());
+        Evaluated { val, err_ulps: base_err.saturating_add(red_err) }
+    }
+}
+
 /// `sin(x)` for finite `x`. `NaN`/`±Inf` → `NaN` is the semantics front door (T6).
 #[derive(Clone, Copy, Debug)]
 pub struct Sin {

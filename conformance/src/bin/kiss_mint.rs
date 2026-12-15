@@ -1113,11 +1113,145 @@ fn ulp_edge_doc() -> String {
     bundle_doc("CONFORM", "KISS-CONFORM-6.8-0002b", &cells)
 }
 
+// ---- transcendental edge bundle (KISS-CONFORM-6.5-0008) -----------------------------------------
+//
+// WHY: §6.5-0008 requires every transcendental atom to carry vectors at its pinned edges, not only at
+// interior points. `exp`/`log`/`sin` had computed-NaN rows only and `cos`/`atan`/`erf`/`lgamma` had none.
+// EMITTED: signed zeros, infinities, the exact points (exp 0, log 1, lgamma 1 and 2, lgamma's poles),
+// the exp overflow boundary, the NaN rows, and interior `cos` points from the `hp` oracle. `exp`, `log`,
+// `sin` and `cos` expecteds come from the oracle; `atan`, `erf`, `lgamma` cells are only those whose
+// value is exact by mathematics (or is pi/2), since `hp` has no series for them yet.
+// NOT EMITTED: interior points of `atan`, `erf`, `lgamma`; `lgamma(-inf)` (a libm convention).
+struct Edge {
+    op: &'static str,
+    /// `(input, expected)` bit patterns.
+    f32s: (u32, u32),
+    f64s: (u64, u64),
+    tag: &'static str,
+}
+
+fn oracle_edge(op: &'static str, x32: u32, x64: u64, tag: &'static str) -> Edge {
+    let (a, b) = (f32::from_bits(x32), f64::from_bits(x64));
+    let (r32, r64) = match op {
+        "exp" => (semantics::exp(a), semantics::exp_f64(b)),
+        "log" => (semantics::log(a), semantics::log_f64(b)),
+        "sin" => (semantics::sin(a), semantics::sin_f64(b)),
+        "cos" => (semantics::cos(a), semantics::cos_f64(b)),
+        _ => panic!("no oracle atom for `{op}`"),
+    };
+    Edge { op, f32s: (x32, r32.to_bits()), f64s: (x64, r64.to_bits()), tag }
+}
+
+fn real(op: &'static str, x: f64, tag: &'static str) -> Edge {
+    oracle_edge(op, (x as f32).to_bits(), x.to_bits(), tag)
+}
+
+fn exact(op: &'static str, x: f64, y: f64, tag: &'static str) -> Edge {
+    Edge { op, f32s: ((x as f32).to_bits(), (y as f32).to_bits()), f64s: (x.to_bits(), y.to_bits()), tag }
+}
+
+fn oracle_edges() -> Vec<Edge> {
+    const INF: f64 = f64::INFINITY;
+    let mut e = vec![
+        real("exp", 0.0, "zero"),
+        real("exp", -0.0, "signed-zero"),
+        real("exp", INF, "inf"),
+        real("exp", -INF, "inf"),
+        oracle_edge("exp", 0x42B1_7217, 0x4086_2E42_FEFA_39EF, "overflow-last-finite"),
+        oracle_edge("exp", 0x42B1_7218, 0x4086_2E42_FEFA_39F0, "overflow-first-inf"),
+        real("log", 0.0, "pole"),
+        real("log", -0.0, "pole"),
+        real("log", 1.0, "exact"),
+        real("log", INF, "inf"),
+        real("sin", 0.0, "zero"),
+        real("sin", -0.0, "signed-zero"),
+        real("cos", 0.0, "zero"),
+        real("cos", -0.0, "signed-zero"),
+    ];
+    let pi = std::f64::consts::PI;
+    for x in [0.5, 1.0, -1.0, 2.0, 3.0, 10.0, 100.0, pi / 2.0, pi] {
+        e.push(real("cos", x, "interior"));
+    }
+    e
+}
+
+fn exact_edges() -> Vec<Edge> {
+    const INF: f64 = f64::INFINITY;
+    let half_pi = std::f64::consts::FRAC_PI_2;
+    let mut e = vec![
+        exact("atan", 0.0, 0.0, "zero"),
+        exact("atan", -0.0, -0.0, "signed-zero"),
+        exact("atan", INF, half_pi, "inf"),
+        exact("atan", -INF, -half_pi, "inf"),
+        exact("erf", 0.0, 0.0, "zero"),
+        exact("erf", -0.0, -0.0, "signed-zero"),
+        exact("erf", INF, 1.0, "inf"),
+        exact("erf", -INF, -1.0, "inf"),
+        exact("lgamma", 1.0, 0.0, "exact"),
+        exact("lgamma", 2.0, 0.0, "exact"),
+        exact("lgamma", INF, INF, "inf"),
+    ];
+    for x in [0.0, -0.0, -1.0, -2.0] {
+        e.push(exact("lgamma", x, INF, "pole"));
+    }
+    e
+}
+
+/// NaN rows: a quiet canonical NaN, computed (compare NaN-ness and quietness only).
+fn edge_nan_cells(first: usize) -> Vec<String> {
+    const SNAN32: u32 = 0x7F80_0001;
+    const SNAN64: u64 = 0x7FF0_0000_0000_0001;
+    let mut cells = Vec::new();
+    let mut push = |op: &str, x32: u32, x64: u64, tag: &str| {
+        let tags = format!("\"computed-nan\",\"{tag}\",\"6.5-0008\"");
+        let q32 = hex(&0x7FC0_0000u32.to_be_bytes());
+        let q64 = hex(&0x7FF8_0000_0000_0000u64.to_be_bytes());
+        cells.push(transc_nan_cell((first + cells.len()) as u32, op, "f32", &hex(&x32.to_be_bytes()), &q32, 24, &tags));
+        cells.push(transc_nan_cell((first + cells.len()) as u32, op, "f64", &hex(&x64.to_be_bytes()), &q64, 53, &tags));
+    };
+    for op in ["cos", "atan", "erf", "lgamma", "sqrt"] {
+        push(op, SNAN32, SNAN64, "snan-operand");
+    }
+    push("cos", f32::INFINITY.to_bits(), f64::INFINITY.to_bits(), "no-limit-at-infinity");
+    push("cos", f32::NEG_INFINITY.to_bits(), f64::NEG_INFINITY.to_bits(), "no-limit-at-infinity");
+    push("sqrt", (-1.0f32).to_bits(), (-1.0f64).to_bits(), "domain-error");
+    push("sqrt", f32::NEG_INFINITY.to_bits(), f64::NEG_INFINITY.to_bits(), "domain-error");
+    cells
+}
+
+fn edge_cell(tc: usize, e: &Edge, dtype: &str, x: &[u8], y: &[u8]) -> String {
+    let (ulp, prec) = (if e.op == "lgamma" { 8 } else { 4 }, if dtype == "f32" { 24 } else { 53 });
+    format!(
+        "    {{\"tcId\": {tc}, \"op\": \"{op}\", \"dtype\": \"{dtype}\", \"rounding\": \"roundTiesToEven\", \
+         \"inputs\": [{{\"role\":\"x\",\"dtype\":\"{dtype}\",\"bits\":\"{}\"}}], \
+         \"expected\": {{\"dtype\":\"{dtype}\",\"bits\":\"{}\"}}, \
+         \"class\": \"ULP\", \"ulp_bound\": {ulp}, \"provenance\": \"oracle\", \
+         \"tags\": [\"{tag}\",\"6.5-0008\"], \
+         \"certificate\": {{\"hardness_margin_bits\": 0, \"stabilized_precision_bits\": {prec}}}}}",
+        hex(x),
+        hex(y),
+        op = e.op,
+        tag = e.tag,
+    )
+}
+
+fn transcendental_edge_doc() -> String {
+    let mut cells = Vec::new();
+    for e in oracle_edges().into_iter().chain(exact_edges()) {
+        let tc = cells.len() + 1;
+        cells.push(edge_cell(tc, &e, "f32", &e.f32s.0.to_be_bytes(), &e.f32s.1.to_be_bytes()));
+        cells.push(edge_cell(tc + 1, &e, "f64", &e.f64s.0.to_be_bytes(), &e.f64s.1.to_be_bytes()));
+    }
+    let first = cells.len() + 1;
+    cells.extend(edge_nan_cells(first));
+    bundle_doc("OPS", "KISS-CONFORM-6.5-0008", &cells)
+}
+
 fn main() {
     let flags = kiss_conformance::cli::basics(
         "kiss_mint",
         "Mints the frozen oracle-vector corpus under conformance/corpus/.",
-        &[("--write", "write the fourteen bundles (nothing is written without it)")],
+        &[("--write", "write the fifteen bundles (nothing is written without it)")],
     );
     if flags.is_empty() {
         eprintln!("kiss_mint: nothing written; pass --write to mint the corpus (see --help)");
@@ -1137,4 +1271,5 @@ fn main() {
     write_bundle("/corpus/ops-move-wide-nan.json", &move_wide_doc());
     write_bundle("/corpus/ops-ulp-edge.json", &ulp_edge_doc());
     write_bundle("/corpus/region-select-exp-nan.json", &region_select_exp_doc());
+    write_bundle("/corpus/ops-transcendental-edges.json", &transcendental_edge_doc());
 }

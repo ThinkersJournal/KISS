@@ -47,6 +47,24 @@ fn test_conform_oracle_vector_coverage_complete() {
     for op in &declared {
         assert!(covered.contains(op), "§6.5-0008: declared op `{op}` has no oracle vectors");
     }
+    assert_every_atom_has_vectors(&manifest);
+}
+
+/// §6.5-0008 names "every transcendental atom", so the atom set the manifest derives from KISS-Ops is
+/// the domain here, not the declared set (#465). Vectors are looked for in the atom's edge bundle and
+/// the `sqrt`/`atan2` bundles. This checks presence; that each atom's edges are all there is
+/// `mint_transcendental_edges.rs`.
+fn assert_every_atom_has_vectors(manifest: &json::Json) {
+    let mut covered = std::collections::BTreeSet::new();
+    for file in ["ops-transcendental-edges.json", "ops-sqrt-rounding.json", "ops-atan2-quadrants.json"] {
+        let bundle = corpus::load(&read(&format!("corpus/{file}"))).unwrap();
+        covered.extend(bundle.vectors.into_iter().map(|c| c.op));
+    }
+    let atoms = manifest.get("transcendental_atoms").unwrap().as_arr().unwrap();
+    assert!(atoms.len() >= 9, "§6.8 names nine atoms; the manifest lists {}", atoms.len());
+    for atom in atoms.iter().filter_map(|j| j.as_str()) {
+        assert!(covered.contains(atom), "§6.5-0008: transcendental atom `{atom}` has no oracle vectors");
+    }
 }
 
 /// Bit width of the significand (including any implicit leading bit) for a dtype's
