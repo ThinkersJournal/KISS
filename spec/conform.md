@@ -888,6 +888,19 @@ enum (§6.0). See umbrella §3 for the full statement.
   > (a §6.4 Modality-1 golden-byte-vector clause cited by a §6.5 Modality-2 corpus), and
   > `ops-minmax-signed-zero.json` at a decomposition clause that defines no format; both are corrected
   > to §6.5-0008 in the same change that first gives the envelope a normative home.
+- **KISS-CONFORM-6.5-0018** — **Region vectors.** An oracle vector whose observable output is
+  produced by more than one op MUST be carried in a bundle whose `schema` is
+  `kiss-oracle-region-vectors-v1.json`, never in a `kiss-oracle-vectors-v1.json` bundle. The bundle
+  and its vectors carry the fields of §6.5-0017, except that each vector carries `region` in place
+  of `op`. A `region` node is either `{"input": i}`, the vector's input at index `i`, or
+  `{"op": name, "args": [node, ...]}`, a KISS-Ops op over its operands in KISS-Ops operand order.
+  The `region` states what the output computes; it pins nothing about how an implementation computes
+  it, and no intermediate value is stored or compared. `dtype`, `expected` and `class` are those of
+  the region's output, and `nan_provenance` states how the output's NaN arose on that row, so the
+  comparator of §6.8-0008 with the refinement of §6.8-0010 is applied per row. A reader MUST reject
+  with a **typed decline** a bundle missing a required field, an unrecognized `schema` or
+  `schema_version`, a vector carrying `op`, a `region` node that is neither form, and an `input`
+  index outside the vector's inputs. *Test:* `test_conform_region_vector_bundle`.
 
 ### 6.6 Modality 3 — the IR-DAG fuzzer emitting to every backend
 
@@ -1738,6 +1751,7 @@ the traceability lint.
 | KISS-CONFORM-6.5-0011 | `test_conform_harness_negative_controls` |
 | KISS-CONFORM-6.5-0016 | `test_conform_sweep_incompleteness_is_surfaced` |
 | KISS-CONFORM-6.5-0017 | `test_conform_oracle_vector_envelope` |
+| KISS-CONFORM-6.5-0018 | `test_conform_region_vector_bundle` |
 | KISS-CONFORM-6.6-0001 | `test_conform_fuzzer_generates_valid_dags` |
 | KISS-CONFORM-6.6-0002 | `test_conform_fuzzer_every_backend` |
 | KISS-CONFORM-6.6-0003 | `test_conform_fuzzer_cross_backend_agreement` |

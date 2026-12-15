@@ -906,6 +906,52 @@ fn bundle_doc_with_rule(substandard: &str, spec_clause: &str, rule: Option<&str>
     doc
 }
 
+// ---- region bundle (KISS-CONFORM-6.5-0018): a ULP-class output with a MOVED NaN ----
+
+/// `select(c, exp(x), a)` at f32 (#352): one region whose rows carry both NaN obligations.
+const SELECT_EXP: &str = "{\"op\":\"select\",\"args\":[{\"input\":0},{\"op\":\"exp\",\"args\":[{\"input\":1}]},{\"input\":2}]}";
+
+/// One row. The value is `exp(x)` when `c` is set and `a`'s own bits when it is not.
+fn select_exp_cell(tc: u32, c: bool, x: u32, a: u32, tags: &str) -> String {
+    let out = if c { semantics::exp(f32::from_bits(x)).to_bits() } else { a };
+    let prov = match (f32::from_bits(out).is_nan(), c) {
+        (true, true) => " \"nan_provenance\": \"computed\",",
+        (true, false) => " \"nan_provenance\": \"moved\",",
+        (false, _) => "",
+    };
+    let c = hex(&[u8::from(c)]);
+    let (x, a, out) = (hex(&x.to_be_bytes()), hex(&a.to_be_bytes()), hex(&out.to_be_bytes()));
+    format!(
+        "    {{\"tcId\": {tc}, \"region\": {SELECT_EXP}, \"dtype\": \"f32\", \"rounding\": \"roundTiesToEven\", \
+         \"inputs\": [{{\"role\":\"cond\",\"dtype\":\"bool\",\"bits\":\"{c}\"}}, \
+         {{\"role\":\"x\",\"dtype\":\"f32\",\"bits\":\"{x}\"}}, {{\"role\":\"a\",\"dtype\":\"f32\",\"bits\":\"{a}\"}}], \
+         \"expected\": {{\"dtype\":\"f32\",\"bits\":\"{out}\"}}, \"class\": \"ULP\", \"ulp_bound\": 2, \
+         \"provenance\": \"oracle\", \"tags\": [{tags}],{prov} \
+         \"certificate\": {{\"hardness_margin_bits\": 0, \"stabilized_precision_bits\": 24}}}}"
+    )
+}
+
+fn region_select_exp_doc() -> String {
+    const ONE: u32 = 0x3F80_0000;
+    const SNAN: u32 = 0x7F80_0001;
+    let rows: [(bool, u32, u32, &str); 7] = [
+        (true, SNAN, ONE, "\"computed-nan\",\"snan-operand\""),
+        (true, 0x7FC0_0123, ONE, "\"computed-nan\""),
+        (false, ONE, 0x7FC0_0123, "\"moved-nan\",\"payload\""),
+        (false, ONE, SNAN, "\"moved-nan\",\"snan\""),
+        (false, 0x7FC0_0000, 0xFFC0_0456, "\"moved-nan\",\"sign\",\"nan-on-unselected-arm\""),
+        (true, 0, SNAN, "\"finite\",\"nan-on-unselected-arm\""),
+        (false, SNAN, ONE, "\"finite\",\"nan-on-unselected-arm\""),
+    ];
+    let cells: Vec<String> = rows
+        .iter()
+        .enumerate()
+        .map(|(i, &(c, x, a, tags))| select_exp_cell(i as u32 + 1, c, x, a, tags))
+        .collect();
+    bundle_doc("OPS", "KISS-CONFORM-6.5-0018", &cells)
+        .replace("kiss-oracle-vectors-v1.json", "kiss-oracle-region-vectors-v1.json")
+}
+
 fn write_bundle(rel_path: &str, doc: &str) {
     let path = format!("{}{}", env!("CARGO_MANIFEST_DIR"), rel_path);
     std::fs::create_dir_all(std::path::Path::new(&path).parent().unwrap()).unwrap();
@@ -1071,7 +1117,7 @@ fn main() {
     let flags = kiss_conformance::cli::basics(
         "kiss_mint",
         "Mints the frozen oracle-vector corpus under conformance/corpus/.",
-        &[("--write", "write the thirteen bundles (nothing is written without it)")],
+        &[("--write", "write the fourteen bundles (nothing is written without it)")],
     );
     if flags.is_empty() {
         eprintln!("kiss_mint: nothing written; pass --write to mint the corpus (see --help)");
@@ -1090,4 +1136,5 @@ fn main() {
     write_bundle("/corpus/ops-minmax-nan.json", &minmax_nan_doc());
     write_bundle("/corpus/ops-move-wide-nan.json", &move_wide_doc());
     write_bundle("/corpus/ops-ulp-edge.json", &ulp_edge_doc());
+    write_bundle("/corpus/region-select-exp-nan.json", &region_select_exp_doc());
 }

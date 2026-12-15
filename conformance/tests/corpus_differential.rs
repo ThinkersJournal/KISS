@@ -8,7 +8,7 @@ use kiss_conformance::semantics::{
     fmax_ieee, fmax_ieee_f64, fmin_ieee, fmin_ieee_f64, max_prop, max_prop_f64, min_prop,
     min_prop_f64,
 };
-use kiss_conformance::{compare, comparator_for, Comparator, DeterminismClass};
+use kiss_conformance::{compare_output, DeterminismClass};
 
 fn bundle() -> Corpus {
     let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/corpus/ops-arith.json")).unwrap();
@@ -247,20 +247,8 @@ fn ordinary_minmax_bundle() -> Corpus {
 /// every `compare(cell.class, ..)` site in this file onto it, so no site selects by the
 /// declared class directly; it is correct the moment a §6.8-0005 refinement op is added.
 fn compare_under_precedence(cell: &Cell, actual: &[u8]) -> Result<(), String> {
-    // Per-row NaN-output provenance (§6.8-0010(a) MOVED / §6.16-0010 COMPUTED) takes
-    // precedence when the expected output is a NaN. The load-time biconditional
-    // guarantees `nan_provenance` is Some EXACTLY then, so a Some routes here — this
-    // is the wiring that makes a quietness violation FAIL a conformance run (before
-    // this, the comparator existed but nothing called it — #352 present-but-inert).
-    if let Some(prov) = cell.nan_provenance {
-        return kiss_conformance::nan_provenance::compare_nan_output(&cell.dtype, actual, &cell.expected, prov);
-    }
-    match comparator_for(&cell.op, cell.class) {
-        Comparator::ClassDefault(class) => compare(class, actual, &cell.expected),
-        Comparator::OpNamedRefinement(name) => {
-            Err(format!("op-named refinement `{name}` is not part of this slice"))
-        }
-    }
+    let (op, dtype) = (cell.op.as_str(), cell.dtype.as_str());
+    compare_output(op, cell.class, dtype, actual, &cell.expected, cell.ulp_bound, cell.nan_provenance)
 }
 
 /// END-TO-END wiring proof (architect step 4): a conformance RUN routed through
