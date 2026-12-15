@@ -251,6 +251,8 @@ pub enum Decline {
     SourceRoot,
     /// An extract record does not target a param leaf with a matching slot (§6.4-0014).
     BadExtract(ExtractFault),
+    /// An operand-role dtype that is neither a KISS-Classify dtype token nor `*` (§6.6-0006).
+    BadRoleDtype { dtype: String },
 }
 
 /// Why an extract record is not legal (§6.4-0014).
@@ -440,6 +442,23 @@ fn check_sources(node: &Node) -> Result<(), Decline> {
     }
 }
 
+/// §6.6-0006: a dtype role is a KISS-Classify dtype token (exact spelling) or the wildcard.
+fn role_dtype_legal(dtype: &str) -> bool {
+    dtype == WILDCARD || crate::structure_key::DTYPES.contains(&dtype)
+}
+
+fn check_roles(node: &Node) -> Result<(), Decline> {
+    match node {
+        Node::Bind(_) | Node::Source(_) => Ok(()),
+        Node::Op { roles, operands, .. } => {
+            if let Some(e) = roles.iter().find(|e| !role_dtype_legal(&e.dtype)) {
+                return Err(Decline::BadRoleDtype { dtype: e.dtype.clone() });
+            }
+            operands.iter().try_for_each(check_roles)
+        }
+    }
+}
+
 fn collect_binds(node: &Node, set: &mut BTreeSet<u32>) {
     match node {
         Node::Bind(i) => {
@@ -516,6 +535,7 @@ pub fn encode(region: &Region) -> Result<Vec<u8>, Decline> {
         return Err(Decline::SourceRoot);
     }
     check_sources(&region.root)?;
+    check_roles(&region.root)?;
     for e in &region.extracts {
         check_extract(&region.root, e).map_err(Decline::BadExtract)?;
     }
@@ -620,6 +640,8 @@ pub enum DecodeDecline {
     /// last-node-is-ROOT check alone (below) would silently admit such a forest, so
     /// this counts the ROOT-marked nodes and declines when there is more than one.
     MultipleRoots { count: usize },
+    /// An operand-role dtype that is neither a KISS-Classify dtype token nor `*` (§6.6-0006).
+    BadRoleDtype { dtype: String },
     TrailingBytes,
 }
 
@@ -721,6 +743,9 @@ pub fn decode(bytes: &[u8]) -> Result<ParsedRegion, DecodeDecline> {
                 for _ in 0..k {
                     let role = c.token()?;
                     let dtype = c.token()?;
+                    if !role_dtype_legal(&dtype) {
+                        return Err(DecodeDecline::BadRoleDtype { dtype });
+                    }
                     roles.push(RoleEntry { role, dtype });
                 }
                 let opc = c.u16()? as usize;
