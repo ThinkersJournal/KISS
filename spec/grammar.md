@@ -170,8 +170,8 @@ The **operand-role tuple** rides alongside: per-operand role + expected dtype ro
 mirroring the KISS-Ops index/address operand role, so a consumer matches the
 *mixed-dtype operand tuple* (the `u8` `cond` operand of `select`, the `u32` index
 operand of `gather`/`index_select`), not just operand-0's dtype. The operand-role
-token set (`data`, `cond`, `index`, `address`, …) is a KISS-Ops-owned closed set,
-used here by name (§6.6-0005). A polymorphic (any-dtype) operand carries the pinned
+token set (`data`, `cond`, `index`, `address`) is a KISS-Ops-owned closed set
+(KISS-OPS §6.11-0030), used here by name (§6.6-0005). A polymorphic (any-dtype) operand carries the pinned
 dtype-role **wildcard** token rather than a concrete dtype (§6.6-0006). The op's
 **level** (primitive-floor membership and decomposition level) is *inherited* from
 KISS-Ops and never re-declared by Grammar.
@@ -984,8 +984,8 @@ the full statement.
   the pinned version (there is no Grammar-local op vocabulary to fall back on); an
   unrecognized name MUST yield a typed decline. *Test:* `test_grammar_op_name_exists_in_ops`.
 - **KISS-GRAMMAR-6.6-0005** — Every operand **role token** in an `operand_role_tuple` MUST
-  be drawn from the **KISS-Ops-owned closed operand-role set** (e.g. `data`, `cond`,
-  `index`, `address` — spelled exactly as KISS-Ops spells them, owner = KISS-Ops); an
+  be drawn from the **KISS-Ops-owned closed operand-role set** (KISS-OPS §6.11-0030: `data`,
+  `cond`, `index`, `address` — spelled exactly as KISS-Ops spells them, owner = KISS-Ops); an
   implementation MUST NOT define a Grammar-local operand-role vocabulary, MUST NOT accept a
   role synonym or alternate casing, and MUST NOT use a role token absent from the KISS-Ops
   operand-role set of the pinned KISS-Ops version. *Test:*

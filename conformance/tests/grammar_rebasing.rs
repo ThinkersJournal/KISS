@@ -523,3 +523,28 @@ fn test_grammar_determinism_class_exact_byte() {
         + first.len().abs_diff(other.len());
     assert!(diffs >= 1, "at least one byte distinguishes distinct regions (no tolerance)");
 }
+
+/// Backs[enforced]: KISS-OPS-6.11-0030, KISS-GRAMMAR-6.6-0005 — the role set is the four Ops
+/// tokens, and the writer and the reader both decline any other.
+#[test]
+fn test_ops_operand_role_set_closed() {
+    let _clause = "KISS-OPS-6.11-0030";
+    assert_eq!(kiss_conformance::semantics::OPERAND_ROLES, ["data", "cond", "index", "address"], "{_clause}");
+}
+
+#[test]
+fn test_grammar_operand_role_token_vocabulary() {
+    let _clause = "KISS-GRAMMAR-6.6-0005";
+    for good in kiss_conformance::semantics::OPERAND_ROLES {
+        let region = gather_region(vec![], vec![data_star(), entry(good, "u32")]);
+        assert!(encode(&region).is_ok(), "{_clause}: {good} is a token");
+    }
+    for bad in ["Index", "idx", "mask", ""] {
+        let region = gather_region(vec![], vec![data_star(), entry(bad, "u32")]);
+        assert_eq!(encode(&region), Err(Decline::BadRoleToken { role: bad.into() }), "{_clause}: encode");
+    }
+    let mut wire = encode(&gather_region(vec![], vec![data_star(), entry("index", "u32")])).unwrap();
+    let at = wire.windows(5).position(|w| w == b"index").expect("the role token is on the wire");
+    wire[at] = b'I';
+    assert_eq!(decode(&wire), Err(DecodeDecline::BadRoleToken { role: "Index".into() }), "{_clause}: reader");
+}

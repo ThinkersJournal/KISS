@@ -672,3 +672,6 @@ pub fn cpow(z: C32, w: C32) -> C32 {
     }
     cexp(cmul(w, clog(z)))
 }
+
+/// The closed KISS-Ops operand-role set (KISS-OPS-6.11-0030), spelled as Ops spells it.
+pub const OPERAND_ROLES: [&str; 4] = ["data", "cond", "index", "address"];

@@ -253,6 +253,8 @@ pub enum Decline {
     BadExtract(ExtractFault),
     /// An operand-role dtype that is neither a KISS-Classify dtype token nor `*` (§6.6-0006).
     BadRoleDtype { dtype: String },
+    /// An operand-role token outside the KISS-Ops operand-role set (§6.6-0005).
+    BadRoleToken { role: String },
 }
 
 /// Why an extract record is not legal (§6.4-0014).
@@ -447,10 +449,18 @@ fn role_dtype_legal(dtype: &str) -> bool {
     dtype == WILDCARD || crate::structure_key::DTYPES.contains(&dtype)
 }
 
+/// §6.6-0005: a role token is a member of the KISS-Ops operand-role set (exact spelling).
+fn role_token_legal(role: &str) -> bool {
+    crate::semantics::OPERAND_ROLES.contains(&role)
+}
+
 fn check_roles(node: &Node) -> Result<(), Decline> {
     match node {
         Node::Bind(_) | Node::Source(_) => Ok(()),
         Node::Op { roles, operands, .. } => {
+            if let Some(e) = roles.iter().find(|e| !role_token_legal(&e.role)) {
+                return Err(Decline::BadRoleToken { role: e.role.clone() });
+            }
             if let Some(e) = roles.iter().find(|e| !role_dtype_legal(&e.dtype)) {
                 return Err(Decline::BadRoleDtype { dtype: e.dtype.clone() });
             }
@@ -642,6 +652,8 @@ pub enum DecodeDecline {
     MultipleRoots { count: usize },
     /// An operand-role dtype that is neither a KISS-Classify dtype token nor `*` (§6.6-0006).
     BadRoleDtype { dtype: String },
+    /// An operand-role token outside the KISS-Ops operand-role set (§6.6-0005).
+    BadRoleToken { role: String },
     TrailingBytes,
 }
 
@@ -743,6 +755,9 @@ pub fn decode(bytes: &[u8]) -> Result<ParsedRegion, DecodeDecline> {
                 for _ in 0..k {
                     let role = c.token()?;
                     let dtype = c.token()?;
+                    if !role_token_legal(&role) {
+                        return Err(DecodeDecline::BadRoleToken { role });
+                    }
                     if !role_dtype_legal(&dtype) {
                         return Err(DecodeDecline::BadRoleDtype { dtype });
                     }

@@ -1382,6 +1382,11 @@ section-intro paragraph is an informative pointer to it):
   maximum of a total order, so it is exact, associative and commutative: every grouping gives the same bits, the
   lowest-index NaN wins when any element is NaN, and the bits of the winning element are kept (`−0` wins over a
   later `+0`). The **finalise** is the index lane. *Test:* `test_ops_argmax_reduction`.
+- **KISS-OPS-6.11-0030** — The **operand-role set** MUST be exactly the closed set `data` (a value operand, the
+  default), `cond` (the condition operand of `select`), `index` (the index operand, §6.11-0012) and `address` (an
+  operand that supplies a location rather than a value). A role token outside this set, including a synonym or an
+  alternate casing, MUST be declined. Adding a token is a KISS-Ops version change. *Test:*
+  `test_ops_operand_role_set_closed`.
 
 ### 6.12 Scalar-source leaves
 
@@ -3313,6 +3318,7 @@ eligibility and is not restated as a free-standing KISS-Ops clause.
 | KISS-OPS-6.11-0027 | `test_ops_welford_reduction` |
 | KISS-OPS-6.11-0028 | `test_ops_online_softmax_reduction` |
 | KISS-OPS-6.11-0029 | `test_ops_argmax_reduction` |
+| KISS-OPS-6.11-0030 | `test_ops_operand_role_set_closed` |
 | KISS-OPS-6.12-0001 | `test_ops_scalar_source_leaves` |
 | KISS-OPS-6.12-0002 | `test_ops_const_leaf_bits` |
 | KISS-OPS-6.12-0003 | `test_ops_named_constant_bits` |
