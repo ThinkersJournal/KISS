@@ -549,6 +549,43 @@ pub(crate) fn canon_signed_zero(x: f32) -> f32 {
     }
 }
 
+/// The stage between a fold and the op's observable output (KISS-Ops §6.16-0011).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Epilogue {
+    /// The fold's value is the output.
+    Bare,
+    /// Only moves, with at most a sign-bit edit.
+    Move,
+    /// At least one arithmetic transformation.
+    Arithmetic,
+}
+
+/// Compare a fold followed by an epilogue. §6.16-0011 traces the whole path to the output, the
+/// fold included: `Sum`/`Prod` are arithmetic whatever follows, and a `Max`/`Min` is arithmetic
+/// only under an [`Epilogue::Arithmetic`]. A NaN on a path of moves compares exact-byte, one on a
+/// computed path by NaN-ness and quietness. `Max`/`Min` values ignore the sign of a zero, and
+/// `abs_tol`/`rel_tol` apply to `Sum`/`Prod` only.
+pub fn compare_fused_reduced_f32(
+    monoid: Monoid,
+    epilogue: Epilogue,
+    actual: f32,
+    expected: f32,
+    abs_tol: f32,
+    rel_tol: f32,
+) -> Result<(), String> {
+    let folds_arithmetically = matches!(monoid, Monoid::Sum | Monoid::Prod);
+    if actual.is_nan() || expected.is_nan() {
+        let provenance = if folds_arithmetically || epilogue == Epilogue::Arithmetic {
+            crate::nan_provenance::NanProvenance::Computed
+        } else {
+            crate::nan_provenance::NanProvenance::Moved
+        };
+        let (a, e) = (actual.to_be_bytes(), expected.to_be_bytes());
+        return crate::nan_provenance::compare_nan_output("f32", &a, &e, provenance);
+    }
+    compare_monoid_reduced_f32(monoid, actual, expected, abs_tol, rel_tol)
+}
+
 /// Compare a float `reduce`/`prefix_scan` monoid result under the monoid's
 /// determinism class — the entry the harness MUST select for a monoid fold (in
 /// preference to the raw class dispatch of [`compare_reduced_f32`], which cannot see

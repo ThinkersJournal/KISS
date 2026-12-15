@@ -31,7 +31,7 @@ use kiss_conformance::differential::{agree, corpus_f32, diff_binary};
 use kiss_conformance::determinism::{atom_determinism_class, TRANSCENDENTAL_ATOMS};
 use kiss_conformance::semantics::add;
 use kiss_conformance::structural::{
-    compare_monoid_reduced_f32, compare_order_invariant, compare_reduced_f32,
+    compare_fused_reduced_f32, compare_monoid_reduced_f32, compare_order_invariant, compare_reduced_f32, Epilogue,
     compare_scattered_f32, reassoc_bound_f32, Combine, Monoid,
 };
 use kiss_conformance::{
@@ -515,4 +515,19 @@ fn test_conform_oracle_differential_harness() {
     assert!(agree(f32::NAN, f32::from_bits(0x7FC0_1234)));
     // MUTATION: if `agree` returned true for everything, all three divergence sets
     // above would be empty → the two "MUST be caught" asserts fail.
+}
+
+// Backs[enforced]: KISS-OPS-6.16-0011 — a fold and its epilogue are classified together: a max under an arithmetic epilogue and a sum under a move epilogue compare a NaN as computed, a max under a move epilogue compares it exact-byte
+#[test]
+fn test_ops_move_attaches_to_observable_output() {
+    let expected = f32::from_bits(0x7FC0_0001);
+    let other_payload = f32::from_bits(0x7FC0_0002);
+    let verdict = |m, e| compare_fused_reduced_f32(m, e, other_payload, expected, 0.0, 0.0).is_ok();
+    assert!(!verdict(Monoid::Max, Epilogue::Bare), "a bare max moves its NaN");
+    assert!(!verdict(Monoid::Min, Epilogue::Move), "a min under a move epilogue moves its NaN");
+    assert!(verdict(Monoid::Max, Epilogue::Arithmetic), "an arithmetic epilogue computes it");
+    assert!(verdict(Monoid::Sum, Epilogue::Move), "a sum computes it, whatever follows");
+    let snan = f32::from_bits(0x7F80_0001);
+    let quiet = compare_fused_reduced_f32(Monoid::Max, Epilogue::Arithmetic, snan, expected, 0.0, 0.0);
+    assert!(quiet.is_err(), "a computed path still compares quietness");
 }

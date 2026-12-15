@@ -9,6 +9,7 @@ second number.
 
 - KISS-CONFORM-6.5-0018: a second bundle schema, `kiss-oracle-region-vectors-v1.json`, for a vector whose output is produced by more than one op. `kiss-oracle-vectors-v1.json` and its rows are unchanged, and a v1 reader declines the new schema.
 - `conformance/corpus/region-select-exp-nan.json`: `select(c, exp(x), a)` at f32, with moved and computed NaN rows under class `ULP`.
+- `compare_fused_reduced_f32` classifies a fold together with its epilogue (KISS-OPS-6.16-0011, #438).
 - `compare_output` applies §6.8-0008 precedence and then the §6.8-0010 per-row NaN refinement; `region_vectors::load` reads the new bundle.
 
 ## 0.36.1 — lint: the forbidden `Normalizes:` form is rejected (#307)
