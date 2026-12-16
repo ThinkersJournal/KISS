@@ -1118,14 +1118,17 @@ fn ulp_edge_doc() -> String {
 // WHY: §6.5-0008 requires every transcendental atom to carry vectors at its pinned edges, not only at
 // interior points. `exp`/`log`/`sin` had computed-NaN rows only and `cos`/`atan`/`erf`/`lgamma` had none.
 // EMITTED: signed zeros, infinities, the exact points (exp 0, log 1, lgamma 1 and 2, lgamma's poles),
-// the exp overflow boundary, the NaN rows, and interior `cos`, `atan` and `erf` points from the `hp` oracle.
+// the exp overflow boundary, the NaN rows, and interior `cos`, `atan`, `erf` and positive `lgamma` points from
+// the `hp` oracle.
 // `exp`, `log`, `sin`, `cos` and interior `erf` expecteds come from the oracle; the zero and infinity cells
-// of `atan`, the `erf` zero and infinity cells and all `lgamma` cells are those whose value is exact by
-// mathematics (or is pi/2), since `hp` has no `lgamma` series yet. The interior `erf` points were each
-// cross-checked against an independent decimal series and against libm (R3.5a, one author, two methods and
-// libm as a second opinion; libm is not correctly rounded, it is 1 ULP off at erf(5.9) in f64).
-// NOT EMITTED: interior points of `lgamma`; `erf` at |x| >= 6 (saturates to +-1, no interior point);
-// `lgamma(-inf)` (a libm convention).
+// of `atan`, the `erf` zero and infinity cells and the `lgamma` exact, pole and infinity cells are those whose
+// value is exact by mathematics (or is pi/2). The interior `erf` and `lgamma` points were each cross-checked
+// against an independent decimal method and against libm (R3.5a/R3.5b: one author, two methods, libm as a
+// second opinion; libm is not correctly rounded: 1 ULP off at erf(5.9) and up to 15 ULP off at lgamma(1.5)
+// in f64 on the box that minted these).
+// NOT EMITTED: interior points of `lgamma` at x < 0 (the reflection through sin(pi x) has no error proof
+// here) and at x > 2^30; `erf` at |x| >= 6 (saturates to +-1, no interior point); `lgamma(-inf)` (a libm
+// convention).
 struct Edge {
     op: &'static str,
     /// `(input, expected)` bit patterns.
@@ -1143,6 +1146,10 @@ fn oracle_edge(op: &'static str, x32: u32, x64: u64, tag: &'static str) -> Edge 
         "cos" => (semantics::cos(a), semantics::cos_f64(b)),
         "atan" => (semantics::atan(a), semantics::atan_f64(b)),
         "erf" => (semantics::erf(a), semantics::erf_f64(b)),
+        "lgamma" => (
+            semantics::lgamma_pos(a).expect("lgamma oracle domain"),
+            semantics::lgamma_pos_f64(b).expect("lgamma oracle domain"),
+        ),
         _ => panic!("no oracle atom for `{op}`"),
     };
     Edge { op, f32s: (x32, r32.to_bits()), f64s: (x64, r64.to_bits()), tag }
@@ -1191,9 +1198,18 @@ fn oracle_edges() -> Vec<Edge> {
     e
 }
 
+/// `lgamma` interior points, `x > 0` only: the small end, both sides of the shift boundary at 48, and a
+/// large argument; `1` and `2` are the exact zeros (already emitted) and are not repeated here.
+const LGAMMA_INTERIOR: [f64; 12] = [0.001, 0.25, 0.5, 1.5, 2.5, 3.0, 4.5, 10.0, 47.5, 48.0, 100.0, 1000.0];
+
 /// The interior `erf` cells. Emitted AFTER the NaN rows, so every earlier vector keeps its `tcId`.
 fn erf_interior_edges() -> Vec<Edge> {
     ERF_INTERIOR.iter().map(|&x| real("erf", x, "interior")).collect()
+}
+
+/// The interior `lgamma` cells, after the `erf` ones for the same reason (no earlier `tcId` moves).
+fn lgamma_interior_edges() -> Vec<Edge> {
+    LGAMMA_INTERIOR.iter().map(|&x| real("lgamma", x, "interior")).collect()
 }
 
 fn exact_edges() -> Vec<Edge> {
@@ -1265,7 +1281,7 @@ fn transcendental_edge_doc() -> String {
     }
     let first = cells.len() + 1;
     cells.extend(edge_nan_cells(first));
-    for e in erf_interior_edges() {
+    for e in erf_interior_edges().into_iter().chain(lgamma_interior_edges()) {
         let tc = cells.len() + 1;
         cells.push(edge_cell(tc, &e, "f32", &e.f32s.0.to_be_bytes(), &e.f32s.1.to_be_bytes()));
         cells.push(edge_cell(tc + 1, &e, "f64", &e.f64s.0.to_be_bytes(), &e.f64s.1.to_be_bytes()));
