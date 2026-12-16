@@ -3,6 +3,10 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.37.4 — additive
+
+New `Envelope::try_encode()` in `conformance/src/announce.rs`: the checked producer path. It returns `EncodeError::ProfilesOverCap { got }`, `ProfilesNotAscending` or `ZeroLiveProfile` for an envelope whose profile set breaks the 16-profile cap, the ordering or the `>= 1` rule, and otherwise serializes it with `encode`. `encode` is unchanged and no wire byte moves. It backs KISS-ANNOUNCE-7.1-0003; test `conformance/tests/announce_producer_cap.rs` (`test_announce_producer_never_exceeds_profile_cap`), written red first, green with the code. Ratchet harness 566 -> 567, untested 395 -> 394; the 7.1-0003 row left `conformance/UNBACKED.tsv`; `conformance/COVERAGE_FLOOR.tsv` and `conformance/README.md` moved together.
+
 ## 0.37.3 — docs
 
 `docs/design-fdx-phase-out.md` group B (FDX phase-out): -0007 and -0008 aligned to Fuel's shipped `check_v13_signed_stride_oob` (`fuel-ir/src/dlpack/validate.rs` at `fa883ac3f`, read by Fuel, not run) on four points (PM ruling A, 2026-12-16): unscaled byte offset, `ceil(bits/8)` byte width for sub-byte and quant operands, `ndim == 0` / null / no buffer unchecked, decline `StrideRangeOutOfBounds`. -0008 follows `check_v9_buffer_refs` (bytes, `<=`, `BufferRefOutOfRange`); -0009 is withdrawn (no alignment clause until Fuel enforces one) and -0010 is limited to bundle sub-views as Fuel's `check_v10_bundle` ships (PM ruling C, 2026-12-16), with one open question line for a pointer-pair rule and enforced 256-byte alignment. Design note only: no clause, vector or byte changes.

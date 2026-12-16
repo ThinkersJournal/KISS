@@ -444,7 +444,35 @@ impl DeclineResponse {
     }
 }
 
+/// A producer-side refusal from [`Envelope::try_encode`] (KISS-ANNOUNCE-7.1-0003): the envelope
+/// as supplied cannot be written as a conforming 56-byte frame.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EncodeError {
+    /// More profiles than the 16-profile cap (§6.1-0007); nothing is emitted, never truncated.
+    ProfilesOverCap { got: usize },
+    /// Profiles are not strictly ascending (§6.1-0009).
+    ProfilesNotAscending,
+    /// A live profile is `0` (§6.1-0008).
+    ZeroLiveProfile,
+}
+
 impl Envelope {
+    /// The checked producer path (KISS-ANNOUNCE-7.1-0003): refuses an envelope whose profile set
+    /// breaks the cap, ordering or the `>= 1` rule, in every build profile, then serializes it with
+    /// [`Envelope::encode`].
+    pub fn try_encode(&self) -> Result<Vec<u8>, EncodeError> {
+        if self.profiles.len() > MAX_PROFILES {
+            return Err(EncodeError::ProfilesOverCap { got: self.profiles.len() });
+        }
+        if self.profiles.iter().any(|&p| p == 0) {
+            return Err(EncodeError::ZeroLiveProfile);
+        }
+        if !self.profiles.windows(2).all(|w| w[0] < w[1]) {
+            return Err(EncodeError::ProfilesNotAscending);
+        }
+        Ok(self.encode())
+    }
+
     /// Serialize to exactly 56 bytes (§6.1-0002). The caller supplies a valid
     /// profile set (≤16, ascending, each ≥1); this is asserted in debug builds.
     pub fn encode(&self) -> Vec<u8> {
