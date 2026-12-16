@@ -32,9 +32,10 @@ FIELDS = ["schema", "cell_class", "dtype", "target", "index_width", "schedule", 
 CATEGORIES = ("undiscriminated", "unauthored")
 
 # Clauses this tool enforces (`--emit-coverage`, read by tools/kiss_trace.py for `lint:kiss_pairs`).
-# 6.14-0001 and 6.14-0004 are NOT declared: the ledger tolerates `unauthored` debt (field 8 reduce
-# today), so the tool does not make "every coordinate has a pair" or "a missing pair fails the build"
-# true outright; those two stay `untested` in conformance/UNBACKED.tsv with that reason.
+# 6.14-0001 and 6.14-0004 are NOT declared: the tool measures one vector file (the structure_key
+# tokens; no `unauthored` debt is left since the reduce pair), while the clauses bind every coordinate
+# a normative clause pins across the whole vector set; those two stay `untested` in
+# conformance/UNBACKED.tsv with that reason.
 COVERS = [
     ("KISS-CONFORM-6.14-0002", "a coordinate with no pair and no ledger row, or a stale row, fails the check"),
     ("KISS-CONFORM-6.14-0003", "pair existence is computed over the vector tokens, never read from an author assertion"),
