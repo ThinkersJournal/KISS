@@ -250,6 +250,22 @@
       "token": "sk8|rdc|f32|cuda:sm89|ix32|block|r4|co/00/v1/da/f/f32;co/0a/v1/da/f/f32|x0a"
     },
     {
+      "clause": "KISS-CLASSIFY-6.6-0009",
+      "name": "reduction_unit_frame_axis0",
+      "note": "unit frame [1,1], axis 0 reduced -> explicit x01 mask (a reduce-only pair with reduction_unit_frame_axis1)",
+      "target": "cuda:sm89",
+      "target_namespace": "cuda",
+      "token": "sk8|rdc|f32|cuda:sm89|ix32|warp|r2|co/00/v1/da/f/f32;co/00/v1/da/f/f32|x01"
+    },
+    {
+      "clause": "KISS-CLASSIFY-6.6-0009",
+      "name": "reduction_unit_frame_axis1",
+      "note": "unit frame [1,1], axis 1 (the innermost) reduced -> rlast",
+      "target": "cuda:sm89",
+      "target_namespace": "cuda",
+      "token": "sk8|rdc|f32|cuda:sm89|ix32|warp|r2|co/00/v1/da/f/f32;co/00/v1/da/f/f32|rlast"
+    },
+    {
       "clause": "KISS-CLASSIFY-6.7-0001",
       "name": "binary_two_operands",
       "note": "binary with two operands (no third)",

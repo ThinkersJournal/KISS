@@ -273,6 +273,24 @@ pub fn positive_vectors() -> Vec<PositiveVector> {
             key: key("rdc", "f32", "cuda:sm89", WorkClass::Block, 4, vec![co1_da(), red_out(0x0a)], Reduce::Subset(0x0a), None),
             token: "sk8|rdc|f32|cuda:sm89|ix32|block|r4|co/00/v1/da/f/f32;co/0a/v1/da/f/f32|x0a",
         },
+        // KISS-CONFORM-6.14 reduce pair (R3.2 field 8): on a unit frame [1,1] the reduced axis does not
+        // change an operand's keepdim mask (no axis is wider than 1), so axis 0 and axis 1 give the
+        // SAME operands and differ in the reduce field alone: x01 against rlast (derived by
+        // `derive_structure_key`, tools/kiss_pairs.py decides the pair).
+        PositiveVector {
+            name: "reduction_unit_frame_axis0",
+            clause: "KISS-CLASSIFY-6.6-0009",
+            note: "unit frame [1,1], axis 0 reduced -> explicit x01 mask (a reduce-only pair with reduction_unit_frame_axis1)",
+            key: key("rdc", "f32", "cuda:sm89", WorkClass::Warp, 2, vec![co1_da(), co1_da()], Reduce::Subset(0x01), None),
+            token: "sk8|rdc|f32|cuda:sm89|ix32|warp|r2|co/00/v1/da/f/f32;co/00/v1/da/f/f32|x01",
+        },
+        PositiveVector {
+            name: "reduction_unit_frame_axis1",
+            clause: "KISS-CLASSIFY-6.6-0009",
+            note: "unit frame [1,1], axis 1 (the innermost) reduced -> rlast",
+            key: key("rdc", "f32", "cuda:sm89", WorkClass::Warp, 2, vec![co1_da(), co1_da()], Reduce::Trailing, None),
+            token: "sk8|rdc|f32|cuda:sm89|ix32|warp|r2|co/00/v1/da/f/f32;co/00/v1/da/f/f32|rlast",
+        },
         PositiveVector {
             name: "binary_two_operands",
             clause: "KISS-CLASSIFY-6.7-0001",
