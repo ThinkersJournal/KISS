@@ -3,6 +3,10 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.37.9 — docs
+
+`ROADMAP.md` rows R1.9, R1.12, R1.13 and R1.19 brought to what `origin/main` 7be92d4e says, each with the evidence read: R1.9 done by #582 (math_fidelity ordinals pinned, `not_emitted` empty), R1.12 closed (KISS#298 is CLOSED), R1.13 done by #782 and #783 (Interface `output_layouts`), R1.19 answered by `squeeze` (KISS-OPS-6.11-0022). KISS#316 and #426 stay open until the filer confirms. R1.11 is unchanged: it is still a real wire decision. Roadmap text only: no spec, vector or byte change.
+
 ## 0.37.8 — docs
 
 Two options notes for the parked R3.7 normative items: `docs/options-165-unrecognized-value-is-not-a-pass.md` (KISS#165: what is already fixed at 6b406ae9, four options, a recommendation, questions for CireSnave) and `docs/options-155-conformance-claim-names-roles.md` (the RFC KISS#155: what KISS says today, four options, a recommendation, questions). No clause text, tool or byte changes.
