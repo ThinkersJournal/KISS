@@ -3,6 +3,10 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.37.10 — interior `erf` oracle vectors (R3.5a)
+
+`conformance/corpus/ops-transcendental-edges.json` gains 16 interior `erf` cells (eight points, f32 and f64: 0.0625, 0.5, 1, -1, 2, 3, 5, 5.9), appended after the existing cells so no earlier `tcId` moves. They come from a new rigorous `hp` atom, `Erf` in `conformance/src/hp/atoms.rs` (Maclaurin series; the cancellation of about `e^(x^2)` is charged into `err_ulps` term by term), with the constant `2/sqrt(pi)` as a 1152-bit table in `conformance/src/hp/consts.rs` that `conformance/tests/hp_consts.rs` recomputes in full from a raw big-integer Machin and `isqrt`. `semantics::erf` and `semantics::erf_f64` answer `|x| >= 6` as `+-1` (erfc(6) is under half the spacing below 1). Checked: `conformance/tests/hp_erf.rs` (the bound is sound against 256-bit references from a different method; the 256- and 1024-bit evaluations agree; dropping the term errors from the bound makes the soundness test fail with `UNSOUND`, erf(5)), and `conformance/tests/mint_transcendental_edges.rs` pins all 16 cells to an independent decimal series. Lineage, stated plainly: one author, two methods, with libm as a second opinion only; libm `math.erf` is not correctly rounded and differs by 1 ULP at f64 erf(0.0625) and erf(5.9). `lgamma` interior points are not minted yet. `conformance/corpus/PINS.sha256` is re-pinned for the edges file.
+
 ## 0.37.9 — docs
 
 `ROADMAP.md` rows R1.9, R1.12, R1.13 and R1.19 brought to what `origin/main` 7be92d4e says, each with the evidence read: R1.9 done by #582 (math_fidelity ordinals pinned, `not_emitted` empty), R1.12 closed (KISS#298 is CLOSED), R1.13 done by #782 and #783 (Interface `output_layouts`), R1.19 answered by `squeeze` (KISS-OPS-6.11-0022). KISS#316 and #426 stay open until the filer confirms. R1.11 is unchanged: it is still a real wire decision. Roadmap text only: no spec, vector or byte change.
