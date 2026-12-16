@@ -12,7 +12,7 @@
 //! `>=` / `<=` is `cmp_ge` / `cmp_le`; the branch structure mirrors the §6.15
 //! `select(...)` decomposition one-for-one.
 
-use crate::hp::{round_atom_to_f32, round_atom_to_f64, Atan, Cos, Exp, Log, Sin};
+use crate::hp::{round_atom_to_f32, round_atom_to_f64, Atan, Cos, Erf, Exp, Log, Sin, ERF_MAX_ARG};
 
 /// `max_prop` — NaN-**propagating** maximum (`torch.maximum`). §6.15:
 /// `select(cmp_ne(a,a), a, select(cmp_ne(b,b), b, select(cmp_ge(a,b), a, b)))`.
@@ -487,6 +487,35 @@ pub fn cos(x: f32) -> f32 {
         return f32::NAN;
     }
     f32::from_bits(round_atom_to_f32(&Cos { x: x as f64 }).bits as u32)
+}
+
+/// `erf(x)` at f64, correctly rounded. `NaN → NaN`, `±0 → ±0`, `±Inf → ±1`, and `|x| ≥ 6` is `±1`
+/// (`erfc(6) < 2^-55`, under half the spacing below 1, so the correctly rounded value is exactly 1).
+pub fn erf_f64(x: f64) -> f64 {
+    if x.is_nan() {
+        return f64::NAN;
+    }
+    if x == 0.0 {
+        return x;
+    }
+    if x.abs() >= ERF_MAX_ARG {
+        return 1.0f64.copysign(x);
+    }
+    f64::from_bits(round_atom_to_f64(&Erf { x }).bits)
+}
+
+/// `erf(x)` at f32.
+pub fn erf(x: f32) -> f32 {
+    if x.is_nan() {
+        return f32::NAN;
+    }
+    if x == 0.0 {
+        return x;
+    }
+    if (x as f64).abs() >= ERF_MAX_ARG {
+        return 1.0f32.copysign(x);
+    }
+    f32::from_bits(round_atom_to_f32(&Erf { x: x as f64 }).bits as u32)
 }
 
 /// `atan(x)` at f64, correctly rounded. `NaN → NaN`, `±0 → ±0`, `±Inf → ±π/2`.

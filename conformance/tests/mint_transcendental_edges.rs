@@ -32,6 +32,21 @@ const ATAN_REFERENCE: [(u64, u64, u64, u64); 8] = [
     (0x447A0000, 0x3FC8EF16, 0x408F400000000000, 0x3FF91DE2C0E658BD),
 ];
 
+/// (f32 input, f32 erf, f64 input, f64 erf): the correctly rounded value of a 140-digit decimal series
+/// (Kummer's `erf(x) = 2/sqrt(pi) e^(-x^2) sum 2^n x^(2n+1)/(2n+1)!!`, pi by Machin), NOT from `hp`.
+/// One author, two methods; libm (`math.erf`) is a second opinion only: it is not correctly rounded and
+/// differs by 1 ULP from this table at f64 `erf(0.0625)` and `erf(5.9)`.
+const ERF_REFERENCE: [(u64, u64, u64, u64); 8] = [
+    (0x3D800000, 0x3D903EA4, 0x3FB0000000000000, 0x3FB207D480E90658),
+    (0x3F000000, 0x3F053F7B, 0x3FE0000000000000, 0x3FE0A7EF5C18EDD2),
+    (0x3F800000, 0x3F57BB3D, 0x3FF0000000000000, 0x3FEAF767A741088B),
+    (0xBF800000, 0xBF57BB3D, 0xBFF0000000000000, 0xBFEAF767A741088B),
+    (0x40000000, 0x3F7ECD71, 0x4000000000000000, 0x3FEFD9AE142795E3),
+    (0x40400000, 0x3F7FFE8D, 0x4008000000000000, 0x3FEFFFD1AC4135F9),
+    (0x40A00000, 0x3F800000, 0x4014000000000000, 0x3FEFFFFFFFFFC9E8),
+    (0x40BCCCCD, 0x3F800000, 0x401799999999999A, 0x3FEFFFFFFFFFFFFF),
+];
+
 fn load() -> corpus::Corpus {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/corpus/ops-transcendental-edges.json");
     corpus::load(&std::fs::read_to_string(path).expect("run `cargo run --bin kiss_mint -- --write`"))
@@ -50,6 +65,21 @@ fn cos_and_atan_interior_cells_match_the_decimal_series() {
                 .find(|c| c.op == op && c.dtype == dtype && bits(&c.inputs[0]) == x)
                 .unwrap_or_else(|| panic!("no {op} {dtype} cell for {x:X}"));
             assert_eq!(bits(&c.expected), y, "{op} {dtype} {x:X}");
+        }
+    }
+}
+
+// harness-internal: checks frozen oracle cells against an independent decimal series
+#[test]
+fn erf_interior_cells_match_the_decimal_series() {
+    let cells = load().vectors;
+    for (x32, y32, x64, y64) in ERF_REFERENCE {
+        for (dtype, x, y) in [("f32", x32, y32), ("f64", x64, y64)] {
+            let c = cells
+                .iter()
+                .find(|c| c.op == "erf" && c.dtype == dtype && bits(&c.inputs[0]) == x && c.tags.iter().any(|t| t == "interior"))
+                .unwrap_or_else(|| panic!("no interior erf {dtype} cell for {x:X}"));
+            assert_eq!(bits(&c.expected), y, "erf {dtype} {x:X}");
         }
     }
 }

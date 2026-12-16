@@ -385,6 +385,19 @@ fn pi_over_2_full_width_recompute() {
     assert_bu_eq("PI_OVER_2 full width", &got, &want);
 }
 
+/// `2/√π ∈ [1,2)`: significand = `floor((2/√π)·2^1151) = floor(2^(1152+q) / isqrt(π_q·2^q))` with
+/// `π_q = floor(π·2^q)` from the raw Machin oracle above (a different algorithm and codebase from
+/// the generator that minted the table, which also used Python big integers).
+// harness-internal: unit test of the hp high-precision float library the oracle is built on; verifies no clause
+#[test]
+fn two_over_sqrt_pi_full_width_recompute() {
+    let sqrt_pi = isqrt(&shl(&pi_scaled(QPI), QPI)); // sqrt(pi)·2^QPI
+    let want = div(&pow2(1152 + QPI), &sqrt_pi);
+    let got = table_to_bu(&consts::TWO_OVER_SQRT_PI);
+    assert_eq!(bit_len(&want), 1152, "2/sqrt(pi) significand must be 1152 bits");
+    assert_bu_eq("TWO_OVER_SQRT_PI full width", &got, &want);
+}
+
 /// `sqrt2 ∈ [1,2)`: significand = `floor(sqrt2·2^1151) = isqrt(2^2303)` (exact).
 // harness-internal: unit test of the hp high-precision float library the oracle is built on; verifies no clause
 #[test]

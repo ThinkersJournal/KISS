@@ -59,6 +59,8 @@ pub const INV_LN2_BITS: usize = 1152;
 pub const PI_OVER_2_BITS: usize = 1152;
 /// Stored bits of the `√2` significand.
 pub const SQRT2_BITS: usize = 1152;
+/// Stored bits of the `2/√π` significand.
+pub const TWO_OVER_SQRT_PI_BITS: usize = 1152;
 /// Maximum escalation width in limbs (1024-bit ceiling); the tables are sized
 /// for this level.
 pub const MAX_L: usize = 16;
@@ -83,6 +85,9 @@ pub const SQRT2_EBIN: i32 = 0;
 /// MSRV-1.77-safe (`f64::from_bits` is only `const` since 1.83).
 pub const SQRT1_2: f64 = std::f64::consts::FRAC_1_SQRT_2;
 
+/// `2/√π ≈ 1.1284 ∈ [2^0, 2^1)`.
+pub const TWO_OVER_SQRT_PI_EBIN: i32 = 0;
+
 /// Number of words in each significand table.
 const SIG_WORDS: usize = 18;
 
@@ -92,6 +97,7 @@ const _: () = assert!(LN2.len() == SIG_WORDS && LN2.len() * 64 == LN2_BITS);
 const _: () = assert!(INV_LN2.len() == SIG_WORDS);
 const _: () = assert!(PI_OVER_2.len() == SIG_WORDS);
 const _: () = assert!(SQRT2.len() == SIG_WORDS);
+const _: () = assert!(TWO_OVER_SQRT_PI.len() == SIG_WORDS && TWO_OVER_SQRT_PI.len() * 64 == TWO_OVER_SQRT_PI_BITS);
 
 // ===========================================================================
 // The tables.
@@ -172,6 +178,20 @@ pub const SQRT2: [u64; 18] = [
     0xEAA4A0899040CA4A, 0x81394AB6D8FD0EFD, 0xF4D3A02CEBC93E0C,
 ];
 
+/// `2/√π` normalized significand (`ebin = 0`), `floor((2/√π)·2^1151)`; the constant of the
+/// `erf` series. Word0 anchor `0x906EBA8214DB688D` (`2/√π = 1.1283791670955126…`).
+/// Minted by integer arithmetic only (Machin `π`, integer `isqrt`, floor division, agreeing at two
+/// working precisions); re-derived in full by `tests/hp_consts.rs`
+/// (`two_over_sqrt_pi_full_width_recompute`), which is the check that counts.
+pub const TWO_OVER_SQRT_PI: [u64; 18] = [
+    0x906EBA8214DB688D, 0x71D48A7F6BFEC344, 0x1409A0EBAC3E7517,
+    0x39A15830CCE620B0, 0xC0759CF859270F11, 0x40C036096CC79AEB,
+    0xBD1F4EEE48E1CA78, 0x74F76F877FFEC251, 0x52561DCC244DC65E,
+    0x9C22F47F7B7FB57C, 0x9522F2F93E16B2A3, 0xD27A3282DADA7316,
+    0xEB9FEB2436F2F272, 0xAC2C88BBBA81B1C7, 0x50754B409E94D32D,
+    0x18D3E91ADCFF6C03, 0x9AD39CF866DD0962, 0x8CD2681847E75924,
+];
+
 // ===========================================================================
 // Readers — how a working width `N` obtains each constant. These are exactly
 // the accessors the reduction kernel (T4) calls.
@@ -206,6 +226,11 @@ pub fn pi_over_2<const N: usize>() -> (BigFloat<N>, u128) {
 /// `√2` at working width `N`, `ebin = 0`.
 pub fn sqrt2<const N: usize>() -> (BigFloat<N>, u128) {
     read_sig::<N>(&SQRT2, SQRT2_EBIN)
+}
+
+/// `2/√π` at working width `N`, `ebin = 0`.
+pub fn two_over_sqrt_pi<const N: usize>() -> (BigFloat<N>, u128) {
+    read_sig::<N>(&TWO_OVER_SQRT_PI, TWO_OVER_SQRT_PI_EBIN)
 }
 
 /// The `2/π` coefficient `p_i` (the bit weighting `2^-i`), `i ≥ 1`: bit
