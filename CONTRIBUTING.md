@@ -1039,6 +1039,23 @@ If you propose normative text, follow the house style so it stays testable:
   corresponding conformance test. **A MUST with no test fails the suite build.**
 - Pin values (byte offsets, magic constants, enumerations) exactly. No unquantified
   adjectives ("fast", "small", "reasonable") in normative text.
+- **One exception, decided by a test: a normative condition MAY be unquantified IFF the
+  obligation it serves is checkable by EFFECT without the quantity** (KISS#319, from kiss-ref
+  reviewing #318). The test is not "is the phrase vague" but **"is there a separate,
+  effect-checkable obligation?"** *Honest-vague:* the unquantified phrase is **mechanism**,
+  explaining why a naive approach fails, and a **separate effect-MUST** carries the teeth; a
+  reader can tell whether they comply by checking the effect, without knowing the quantity.
+  *Useless-vague:* the unquantified phrase is the **sole** constraint; no reader can tell whether
+  it is met, and compliance becomes an argument about a number nobody has verified. **Say which
+  is which, in the prose**: mark the effect-MUST as the obligation and the unquantified phrase as
+  mechanism that is not an additional requirement, because otherwise a later reader promotes the
+  mechanism into the enforceable slot and the project argues about an unverified constant instead
+  of checking an effect it can measure. *Worked instance:* `KISS-CONFORM-6.5-0009` says a vector
+  whose construction does not demonstrably meet the 0.5 ULP bar MUST NOT be recorded as meeting
+  it (checkable per vector by recomputing at higher precision) and marks the "sufficient guard
+  bits" sentence as MECHANISM; the bound is left unquantified because it has not been verified
+  at its source, so a number there would assert something nobody here has checked. The same
+  failure family as conventions 9 and 17: a sentence that reads as load-bearing and is not.
 - **Check a rule's own examples AGAINST the rule, as a separate pass — ideally by someone who
   did not write it.** A rule's illustrative material is written in the same pass, by the same
   person, in the same frame as the rule, **so it is the least likely part of the document to be
