@@ -31,6 +31,15 @@ FIELDS = ["schema", "cell_class", "dtype", "target", "index_width", "schedule", 
           "operands", "reduce", "contraction"]
 CATEGORIES = ("undiscriminated", "unauthored")
 
+# Clauses this tool enforces (`--emit-coverage`, read by tools/kiss_trace.py for `lint:kiss_pairs`).
+# 6.14-0001 and 6.14-0004 are NOT declared: the ledger tolerates `unauthored` debt (field 8 reduce
+# today), so the tool does not make "every coordinate has a pair" or "a missing pair fails the build"
+# true outright; those two stay `untested` in conformance/UNBACKED.tsv with that reason.
+COVERS = [
+    ("KISS-CONFORM-6.14-0002", "a coordinate with no pair and no ledger row, or a stale row, fails the check"),
+    ("KISS-CONFORM-6.14-0003", "pair existence is computed over the vector tokens, never read from an author assertion"),
+]
+
 
 def split(token):
     """Fields of a token, padded to the full grammar (the contraction trailer is optional)."""
@@ -88,6 +97,10 @@ def check(vector_file, tokens, rows):
 
 
 def main():
+    if "--emit-coverage" in sys.argv[1:]:
+        for cid, note in COVERS:
+            print(f"{cid}\t{note}")
+        return 0
     with open(os.path.join(ROOT, VECTORS), encoding="utf-8") as fh:
         tokens = [v["token"] for v in json.load(fh)["positive_vectors"]]
     with open(os.path.join(ROOT, LEDGER), encoding="utf-8") as fh:

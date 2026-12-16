@@ -3,6 +3,10 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.37.2 — ledger
+
+R3.2 tail: the five `untested` rows in `conformance/UNBACKED.tsv` with an empty reason now have one. `tools/kiss_pairs.py` declares KISS-CONFORM-6.14-0002 and -0003 through `--emit-coverage` and the ledger records them `lint:kiss_pairs`; KISS-CONFORM-6.14-0001 and -0004 stay `untested` with the reason that field 8 (reduce) of `conformance/corpus/structure_key_vectors.json` is recorded `unauthored` debt in `conformance/UNDISCRIMINATED.tsv`, so neither is met outright; KISS-SYNTH-6.4-0001f records what was searched. Floor `conformance/COVERAGE_FLOOR.tsv` lint 44 -> 46, untested 397 -> 395, `conformance/README.md` moved with it. No spec text, wire byte or test changed. Verified: `tools/kiss_trace.py --ratchet --base-ref origin/main` at the floor, `tools/kiss_readme_coverage.py` clean, `tools/test_kiss_pairs.py` OK, `tools/kiss_pairs.py` unchanged output.
+
 ## 0.37.1 — docs
 
 ROADMAP R3.7 (#239) status in `ROADMAP.md`: items 1-2 recorded done (#278 backing-vs-mention is already enforced by `tools/kiss_trace.py`, #187); item 3 has no decline subject; #165 clause and #155 RFC wait on CireSnave. Roadmap text only: no spec, tool or byte change. Verified with `tools/kiss_trace.py --ratchet`, `tools/kiss_readme_coverage.py`, `tools/kiss_sidecar.py --check` and `tools/kiss_ops.py`, all clean.
