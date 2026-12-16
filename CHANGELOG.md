@@ -3,6 +3,10 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.37.1 — docs
+
+ROADMAP R3.7 (#239) status in `ROADMAP.md`: items 1-2 recorded done (#278 backing-vs-mention is already enforced by `tools/kiss_trace.py`, #187); item 3 has no decline subject; #165 clause and #155 RFC wait on CireSnave. Roadmap text only: no spec, tool or byte change. Verified with `tools/kiss_trace.py --ratchet`, `tools/kiss_readme_coverage.py`, `tools/kiss_sidecar.py --check` and `tools/kiss_ops.py`, all clean.
+
 ## 0.37.0 — **BREAKING**: a closed operand-role set, atan and cos oracle vectors (#465, #373, #511, #875)
 
 ### Added
