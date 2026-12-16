@@ -3,6 +3,10 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.37.7 — docs
+
+New options note `docs/options-167-wire-identity-injectivity.md` for KISS#167 (injectivity of wire identities): what KISS states and checks today per wire identity (measured at 6b406ae9), four options, a recommendation and three questions for CireSnave. No clause text, test or byte changes.
+
 ## 0.37.6 — ledger
 
 R3.2 field 8: the `reduce` coordinate of `conformance/corpus/structure_key_vectors.json` now has a discriminating pair. On a unit frame `[1,1]` the reduced axis does not change an operand sub-key, so reducing axis 0 (`x01`) and axis 1 (`rlast`) give tokens equal in every field but the reduce field; both are derived by `derive_structure_key` and added as `reduction_unit_frame_axis0` and `reduction_unit_frame_axis1` in `conformance/src/reference_vectors.rs` (corpus regenerated with `emit_structure_key_vectors`: 36 -> 38 positive vectors, nothing else moved). `conformance/UNDISCRIMINATED.tsv` no longer lists field 8, so `tools/kiss_pairs.py` reports 0 `unauthored` debt. KISS-CONFORM-6.14-0001 and -0004 stay `untested`, with their reasons rewritten: the tool measures one vector file, the clauses bind the whole vector set. No spec text and no existing token changed.
