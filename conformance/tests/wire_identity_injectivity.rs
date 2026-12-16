@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
 //! KISS#167 (board 673 "B plus C"): wire IDENTITIES are injective, read over the PUBLISHED files.
 //!
 //! The shape of `test_published_declines_are_injective_by_token` (KISS-CONFORM-6.3-0006): the
