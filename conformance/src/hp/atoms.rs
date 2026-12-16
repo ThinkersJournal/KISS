@@ -316,3 +316,90 @@ impl Atom for Atan {
         Evaluated { val, err_ulps }
     }
 }
+
+/// Largest `|x|` the [`Erf`] atom accepts. At `|x| >= 6`, `1 - erf(|x|) = erfc(|x|) < 2.2e-17 < 2^-55`,
+/// which is under half the spacing below 1 in f64 (`2^-54`), so `erf` rounds to `±1` at both f32 and
+/// f64 and the semantics front door answers it without the atom.
+pub const ERF_MAX_ARG: f64 = 6.0;
+
+/// `erf(x)` for finite nonzero `x` with `|x| < ERF_MAX_ARG`. Zeros, infinities, `NaN` and the
+/// saturated range are the semantics front door.
+///
+/// `erf(a) = (2/√π) · a · Σ_{n≥0} (-1)^n c_n`, `c_n = a^(2n) / (n! · (2n+1))` (Maclaurin). The series
+/// alternates, so terms grow before they fall and the sum cancels: the largest term is about
+/// `e^(a²)` (< 2^52 for `a < 6`) times `S`. The running error is therefore kept as an absolute count
+/// of ULPs of the *sum*, and each term's own error is charged at the term's size, so the cancellation
+/// shows up in `err_ulps` (the Ziv driver then escalates the width) and is never hidden.
+///
+/// Error bookkeeping, all in units of an operation's returned rounding error (0 or 1 ULP, which is at
+/// most `2^(1-P)` relative): `m_n = m_{n-1}·x2 / n` costs a multiply and a small division per step, so
+/// `m_n` carries `R_n = R_{n-1} + e_mul + e_div + e_x2` such units; `c_n = m_n / (2n+1)` adds one more.
+/// A value `v` with `R` relative units is off by at most `2R` ULPs (`|v| < 2^(exp2+P)`). That count is
+/// rescaled up to the sum's ULP, each addition adds its own rounding error, and the alternating tail is
+/// smaller than the first omitted term, which is under one ULP of the sum once the loop stops
+/// (the stop also requires `n > a²`, where the terms are decreasing).
+#[derive(Clone, Copy, Debug)]
+pub struct Erf {
+    pub x: f64,
+}
+
+impl Atom for Erf {
+    fn eval<const N: usize>(&self) -> Evaluated<N> {
+        assert!(
+            self.x.is_finite() && self.x != 0.0 && self.x.abs() < ERF_MAX_ARG,
+            "Erf atom domain is finite nonzero |x| < {ERF_MAX_ARG}; got {}",
+            self.x
+        );
+        let a = BigFloat::<N>::from_f64(self.x.abs());
+        let (x2, e_x2) = a.mul(&a);
+        let a2_f64 = self.x * self.x;
+
+        let one = BigFloat::<N>::one();
+        let mut s = one.clone();
+        let mut m = one;
+        // Relative-error units of `m` (see the doc comment).
+        let mut r_units: u128 = 0;
+        let mut add_err: u128 = 0; // sum-add rounding errors, ULPs at `acc_exp`
+        let mut term_err: u128 = 0; // charged term errors, ULPs at `acc_exp`
+        let mut acc_exp = s.exp2();
+        let mut n: i64 = 1;
+        loop {
+            let (m_mul, e_mul) = m.mul(&x2);
+            let (m_div, e_div) = m_mul.div_small(n as u64);
+            m = m_div;
+            r_units = r_units.saturating_add(e_mul).saturating_add(e_div).saturating_add(e_x2);
+            let (c, e_c) = m.div_small((2 * n + 1) as u64);
+            let r_c = r_units.saturating_add(e_c);
+            let (s_new, e_add) = if n % 2 == 1 { s.sub(&c) } else { s.add(&c) };
+
+            if s_new.exp2() != acc_exp {
+                add_err = rescale_ulps(add_err, acc_exp, s_new.exp2());
+                term_err = rescale_ulps(term_err, acc_exp, s_new.exp2());
+                acc_exp = s_new.exp2();
+            }
+            // |c| < 2^(c.exp2 + P), so R relative units are at most 2R ULPs of `c`.
+            term_err = term_err.saturating_add(rescale_ulps(r_c.saturating_mul(2), c.exp2(), acc_exp));
+            add_err = add_err.saturating_add(e_add);
+            s = s_new;
+
+            if (n as f64) > a2_f64 && (c.is_zero() || c.ebin() < s.exp2() - SERIES_GUARD) {
+                break;
+            }
+            n += 1;
+        }
+        // The first omitted term is smaller than the last added one, so the tail is under one ULP.
+        let err_s = add_err.saturating_add(term_err).saturating_add(1);
+
+        // v = (s · a) · k, k = 2/√π. Absolute error of each factor propagates as the other factor
+        // (a < 2^(a.ebin+1), k < 2), converted to ULPs of v by shifting the source exponent.
+        let (p, e1) = s.mul(&a);
+        let (k, e_k) = consts::two_over_sqrt_pi::<N>();
+        let (v, e2) = p.mul(&k);
+        let err_ulps = rescale_ulps(err_s, s.exp2() + a.ebin() + 2, v.exp2())
+            .saturating_add(rescale_ulps(e1.saturating_mul(2), p.exp2(), v.exp2()))
+            .saturating_add(rescale_ulps(e_k, p.ebin() + 1 + k.exp2(), v.exp2()))
+            .saturating_add(e2);
+        let val = if self.x.is_sign_negative() { v.neg() } else { v };
+        Evaluated { val, err_ulps }
+    }
+}
