@@ -49,7 +49,7 @@ sentence describing two different measurements, agreeing with each other only be
 neither was checked.
 
 The remaining 512<!-- bound:unbacked_total --> are listed in [`UNBACKED.tsv`](UNBACKED.tsv), and they are not one
-population: **366<!-- bound:untested_rows --> genuinely untested**, 44 enforced by a
+population: **364<!-- bound:untested_rows --> genuinely untested**, 46 enforced by a
 document lint, 33 `blocked`, 14 `definitional`, 20 `attested`, 4 `untestable`, 31 `decredited`. The ledger is enforced as a
 ratchet by `tools/kiss_trace.py`, whose floor tracks the untested figure separately from
 the harness one for exactly this reason. Of this crate's 1010<!-- bound:test_fns --> test fns, **287<!-- bound:uncited_tests --> cite
