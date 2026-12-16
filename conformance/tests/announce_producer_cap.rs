@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! KISS-ANNOUNCE-7.1-0003: a producer MUST NOT emit an envelope whose `profiles_len` exceeds the
-//! 16-profile cap. `Envelope::encode` only `debug_assert`s the cap, so a release build wrote an
-//! over-cap envelope silently; `Envelope::try_encode` is the checked producer path and refuses.
+//! 16-profile cap. `Envelope::try_encode` is the checked producer path and refuses an over-cap
+//! envelope.
 
 use kiss_conformance::announce::*;
 

@@ -459,7 +459,7 @@ pub enum EncodeError {
 impl Envelope {
     /// The checked producer path (KISS-ANNOUNCE-7.1-0003): refuses an envelope whose profile set
     /// breaks the cap, ordering or the `>= 1` rule, in every build profile, then serializes it with
-    /// [`Envelope::encode`]. [`Envelope::encode`] only asserts these in debug builds.
+    /// [`Envelope::encode`].
     pub fn try_encode(&self) -> Result<Vec<u8>, EncodeError> {
         if self.profiles.len() > MAX_PROFILES {
             return Err(EncodeError::ProfilesOverCap { got: self.profiles.len() });
