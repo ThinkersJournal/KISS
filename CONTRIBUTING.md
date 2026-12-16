@@ -1031,6 +1031,26 @@ gone) and re-apply the same mutation: **the suite stays green while the constrai
 exists to keep is absent.** Note the invocation — `bun run test`, not bare `bun test`; Bun ignores
 `bunfig.toml`'s `[test] timeout` and the bare form fails on timeouts rather than on the property.
 
+**19. A lookup miss on a value the instrument extracted as an instance of the thing it checks is a
+finding, never a skip.** (KISS#165, decided by CireSnave 2026-12-16, board 674: *"674: B"*, as
+quoted by pm-kernels, who read it in the decided archive; a convention, not a clause.) When an
+instrument reads a value **as an instance of its subject** (a count word in a table, a key in the
+ratchet floor file, a token in a vector) and that value is not in the set the instrument knows, it
+MUST report a finding: routing the miss to `continue`, a skip or a silent branch turns "I could not
+evaluate this" into "this passes", and does it on exactly the input the instrument exists to catch
+(a taxonomy growing from four to five). The line is the extraction, not the syntax: a parser that
+tolerates an **optional** field never owed a verdict, so its miss is not an abstention; a value the
+instrument itself selected as a subject did. *The three instances on record, all fixed, read not run
+at `6b406ae9`:* the two count-word tables in `tools/kiss_tables.py` (an unknown word is now a
+violation, #159) and the ratchet floor parser in `tools/kiss_trace.py` (an unknown key is now a
+problem, KISS#271). The reasoning and the rejected options (a normative clause, a mechanized lint,
+nothing) are in `docs/options-165-unrecognized-value-is-not-a-pass.md`. **Revisit when a FOURTH
+instance is found, or when a cheap, low-noise detector exists** (a lint that flags a lookup miss
+routed to a skip in `tools/*.py`, with a positive control and a seeded miss; its false positives on
+optional syntax are the abstention question above): then decide on the lint, and on a normative
+clause for third-party instruments, which is CireSnave's. Until then this paragraph is the whole
+obligation, and no tool enforces it.
+
 If you propose normative text, follow the house style so it stays testable:
 
 - Use RFC 2119 / RFC 8174 keywords (MUST, SHOULD, MAY) with their exact meanings.
