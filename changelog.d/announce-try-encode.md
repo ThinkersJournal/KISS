@@ -1,3 +1,0 @@
-kind: additive
----
-New `Envelope::try_encode()` in `conformance/src/announce.rs`: the checked producer path. It returns `EncodeError::ProfilesOverCap { got }`, `ProfilesNotAscending` or `ZeroLiveProfile` for an envelope whose profile set breaks the 16-profile cap, the ordering or the `>= 1` rule, and otherwise serializes it with `encode`. `encode` is unchanged and no wire byte moves. It backs KISS-ANNOUNCE-7.1-0003; test `conformance/tests/announce_producer_cap.rs` (`test_announce_producer_never_exceeds_profile_cap`), written red first, green with the code. Ratchet harness 566 -> 567, untested 395 -> 394; the 7.1-0003 row left `conformance/UNBACKED.tsv`; `conformance/COVERAGE_FLOOR.tsv` and `conformance/README.md` moved together.
