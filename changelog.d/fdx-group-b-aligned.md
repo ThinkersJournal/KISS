@@ -1,0 +1,3 @@
+kind: docs
+---
+`docs/design-fdx-phase-out.md` group B (FDX phase-out): -0007 and -0008 aligned to Fuel's shipped `check_v13_signed_stride_oob` (`fuel-ir/src/dlpack/validate.rs` at `fa883ac3f`, read by Fuel, not run) on four points (PM ruling A, 2026-12-16): unscaled byte offset, `ceil(bits/8)` byte width for sub-byte and quant operands, `ndim == 0` / null / no buffer unchecked, decline `StrideRangeOutOfBounds`. -0008 follows `check_v9_buffer_refs` (bytes, `<=`, `BufferRefOutOfRange`); -0009 (Fuel pins `ALIGN = 256`, no offset, unwired) and -0010 (Fuel checks bundle sub-views only) are recorded as not matching, with a recommendation, for a PM pick. Design note only: no clause, vector or byte changes.
