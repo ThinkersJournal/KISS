@@ -3,6 +3,10 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.37.3 — docs
+
+`docs/design-fdx-phase-out.md` group B (FDX phase-out): -0007 and -0008 aligned to Fuel's shipped `check_v13_signed_stride_oob` (`fuel-ir/src/dlpack/validate.rs` at `fa883ac3f`, read by Fuel, not run) on four points (PM ruling A, 2026-12-16): unscaled byte offset, `ceil(bits/8)` byte width for sub-byte and quant operands, `ndim == 0` / null / no buffer unchecked, decline `StrideRangeOutOfBounds`. -0008 follows `check_v9_buffer_refs` (bytes, `<=`, `BufferRefOutOfRange`); -0009 is withdrawn (no alignment clause until Fuel enforces one) and -0010 is limited to bundle sub-views as Fuel's `check_v10_bundle` ships (PM ruling C, 2026-12-16), with one open question line for a pointer-pair rule and enforced 256-byte alignment. Design note only: no clause, vector or byte changes.
+
 ## 0.37.2 — ledger
 
 R3.2 tail: the five `untested` rows in `conformance/UNBACKED.tsv` with an empty reason now have one. `tools/kiss_pairs.py` declares KISS-CONFORM-6.14-0002 and -0003 through `--emit-coverage` and the ledger records them `lint:kiss_pairs`; KISS-CONFORM-6.14-0001 and -0004 stay `untested` with the reason that field 8 (reduce) of `conformance/corpus/structure_key_vectors.json` is recorded `unauthored` debt in `conformance/UNDISCRIMINATED.tsv`, so neither is met outright; KISS-SYNTH-6.4-0001f records what was searched. Floor `conformance/COVERAGE_FLOOR.tsv` lint 44 -> 46, untested 397 -> 395, `conformance/README.md` moved with it. No spec text, wire byte or test changed. Verified: `tools/kiss_trace.py --ratchet --base-ref origin/main` at the floor, `tools/kiss_readme_coverage.py` clean, `tools/test_kiss_pairs.py` OK, `tools/kiss_pairs.py` unchanged output.
