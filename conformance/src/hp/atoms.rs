@@ -97,6 +97,45 @@ impl Atom for Log {
     }
 }
 
+/// `atanh(t) = Σ_{j≥0} t^(2j+1)/(2j+1)` for a nonzero `t` (`|t| ≤ 0.172`) that carries `err_t` ULPs at `t.exp2()`:
+/// returns the sum and its `err_ulps` (series roundings, `err_t` propagated, one ULP of truncation tail).
+fn atanh_series<const N: usize>(t: &BigFloat<N>, err_t: u128) -> (BigFloat<N>, u128) {
+    let (t2, _e_t2) = t.mul(t); // t²; its rounding is folded via the series ops
+
+    // Σ_{j≥0} t^(2j+1)/(2j+1) = atanh(t). Truncate when a term's MSB falls
+    // GUARD bits below the sum's LSB (sub-precision; the tail is smaller still).
+    let mut sum = t.clone();
+    let mut pow = t.clone(); // t^(2j+1)
+    let mut op_err: u128 = 0;
+    let mut acc_exp = sum.exp2();
+    let mut j: i64 = 1;
+    loop {
+        let (p_new, e_pm) = pow.mul(&t2); // t^(2j+1)
+        pow = p_new;
+        let (term, e_td) = pow.div_small((2 * j + 1) as u64);
+        let (sum_new, e_sa) = sum.add(&term);
+        if sum_new.exp2() != acc_exp {
+            op_err = rescale_ulps(op_err, acc_exp, sum_new.exp2());
+            acc_exp = sum_new.exp2();
+        }
+        op_err = op_err
+            .saturating_add(rescale_ulps(e_pm, pow.exp2(), acc_exp))
+            .saturating_add(rescale_ulps(e_td, term.exp2(), acc_exp))
+            .saturating_add(e_sa);
+        sum = sum_new;
+        if term.is_zero() || term.ebin() < sum.exp2() - SERIES_GUARD {
+            break;
+        }
+        j += 1;
+    }
+    // atanh derivative 1/(1−t²) ≤ 1.04 propagates err_t onto the sum; factor 2
+    // covers it. Plus the truncation tail (1 sub-precision ULP).
+    let sum_err = op_err
+        .saturating_add(rescale_ulps(2u128.saturating_mul(err_t), t.exp2(), sum.exp2()))
+        .saturating_add(1);
+    (sum, sum_err)
+}
+
 /// `e·ln2 + ln(m)` for an EXACT `m ∈ [√2/2, √2)` (the part of `Log` after its argument reduction, shared
 /// with [`ln_bigfloat`] so `Lgamma` can take the logarithm of a `BigFloat`).
 fn ln_reduced<const N: usize>(m: &BigFloat<N>, e: i64) -> Evaluated<N> {
@@ -123,40 +162,7 @@ fn ln_reduced<const N: usize>(m: &BigFloat<N>, e: i64) -> Evaluated<N> {
             let err_t = e_t
                 .saturating_add(rescale_ulps(e_num, num.exp2(), t.exp2()))
                 .saturating_add(rescale_ulps(e_den, den.exp2(), t.exp2()));
-            let (t2, _e_t2) = t.mul(&t); // t²; its rounding is folded via the series ops
-
-            // Σ_{j≥0} t^(2j+1)/(2j+1) = atanh(t). Truncate when a term's MSB falls
-            // GUARD bits below the sum's LSB (sub-precision; the tail is smaller still).
-            let mut sum = t.clone();
-            let mut pow = t.clone(); // t^(2j+1)
-            let mut op_err: u128 = 0;
-            let mut acc_exp = sum.exp2();
-            let mut j: i64 = 1;
-            loop {
-                let (p_new, e_pm) = pow.mul(&t2); // t^(2j+1)
-                pow = p_new;
-                let (term, e_td) = pow.div_small((2 * j + 1) as u64);
-                let (sum_new, e_sa) = sum.add(&term);
-                if sum_new.exp2() != acc_exp {
-                    op_err = rescale_ulps(op_err, acc_exp, sum_new.exp2());
-                    acc_exp = sum_new.exp2();
-                }
-                op_err = op_err
-                    .saturating_add(rescale_ulps(e_pm, pow.exp2(), acc_exp))
-                    .saturating_add(rescale_ulps(e_td, term.exp2(), acc_exp))
-                    .saturating_add(e_sa);
-                sum = sum_new;
-                if term.is_zero() || term.ebin() < sum.exp2() - SERIES_GUARD {
-                    break;
-                }
-                j += 1;
-            }
-            // atanh derivative 1/(1−t²) ≤ 1.04 propagates err_t onto the sum; factor 2
-            // covers it. Plus the truncation tail (1 sub-precision ULP).
-            let sum_err = op_err
-                .saturating_add(rescale_ulps(2u128.saturating_mul(err_t), t.exp2(), sum.exp2()))
-                .saturating_add(1);
-            (sum, sum_err)
+            atanh_series::<N>(&t, err_t)
         };
 
         // log(m) = 2·sum: ldexp is EXACT (ULP-count preserved).
