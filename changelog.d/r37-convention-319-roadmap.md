@@ -1,3 +1,0 @@
-kind: docs
----
-`CONTRIBUTING.md` drafting rules gain the convention of KISS#319: a normative condition MAY be unquantified IFF the obligation it serves is checkable by effect without the quantity (the test is whether a separate effect-checkable obligation exists; say which is mechanism and which is the obligation; worked instance `KISS-CONFORM-6.5-0009`). `ROADMAP.md`: the open-issue count 139 -> 17 (at 6b406ae9, 2026-12-16), the R3.7 row records the reduce pair (#881), the written convention, and that #165, #155, #167, #319 and #409 were closed by the issue clock as scheduled, not done. Process text only: no spec clause, vector or byte changed.
