@@ -1168,6 +1168,17 @@ the full statement.
   stamped frozen-shape schema version it does not implement. *Test:*
   `test_grammar_wire_magic_and_schema_version`.
 
+- **KISS-GRAMMAR-6.8-0015** — **An op name is a wire identity, so the map from op name to tag is
+  injective, read over the published artifact.** Two advertisable ops whose `op_name` tokens
+  differ by any byte MUST have tag canonical serializations (§6.8-0012) that differ, and the
+  published op manifest `conformance/corpus/op_manifest.json` MUST list each op name exactly
+  once. The property is stated over that **file**, not over the enumeration that generated it
+  (the reasoning of KISS-CONFORM-6.3-0006): a reader that binds to the manifest relies on one
+  name meaning one op. *Informative:* this is an identity map, so injectivity is required; a
+  **classification** map (a consumer's `DType` to `ElementKind`) is a different thing and is NOT
+  required to be injective (CONTRIBUTING, convention 21). *Test:*
+  `test_grammar_op_tag_injective_over_published_manifest`.
+
 ---
 
 ## 7. Capability, Profile & Extension model
@@ -1343,6 +1354,7 @@ restated as a free-standing KISS-Grammar clause.
 | KISS-GRAMMAR-6.8-0012 | `test_grammar_tag_canonical_serialization` |
 | KISS-GRAMMAR-6.8-0013 | `test_grammar_wire_magic_and_schema_version` |
 | KISS-GRAMMAR-6.8-0014 | `test_grammar_wire_source_record_layout` |
+| KISS-GRAMMAR-6.8-0015 | `test_grammar_op_tag_injective_over_published_manifest` |
 | KISS-GRAMMAR-7.1-0001 | `test_grammar_mandatory_core_is_frozen_shape` |
 | KISS-GRAMMAR-7.1-0002 | `test_grammar_op_name_set_is_open_via_ops` |
 | KISS-GRAMMAR-7.1-0003 | `test_grammar_typed_decline_never_panic` |
