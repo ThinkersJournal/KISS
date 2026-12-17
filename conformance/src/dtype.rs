@@ -153,6 +153,47 @@ pub fn b1_unpack(bytes: &[u8], count: usize) -> Vec<u8> {
 }
 
 // ---------------------------------------------------------------------------
+// §6.1-0012 — complex storage: an interleaved (real, imag) pair
+// ---------------------------------------------------------------------------
+//
+// `c64` is a pair of `f32` (64 storage bits) and `c128` a pair of `f64` (128 storage bits); the
+// real component occupies the LOWER-addressed half. The clause fixes the pairing and the order, not the
+// byte order inside a component: this reference writes each component little-endian, as the host
+// formats the corpus is generated on do.
+
+/// Store a `c64` element: `real` in bytes 0..4, `imag` in bytes 4..8 (§6.1-0012).
+pub fn c64_pack(real: f32, imag: f32) -> [u8; 8] {
+    let mut out = [0u8; 8];
+    out[..4].copy_from_slice(&real.to_le_bytes());
+    out[4..].copy_from_slice(&imag.to_le_bytes());
+    out
+}
+
+/// Read a `c64` element back as `(real, imag)`; the lower-addressed half is the real part.
+pub fn c64_unpack(bytes: [u8; 8]) -> (f32, f32) {
+    let lo: [u8; 4] = [bytes[0], bytes[1], bytes[2], bytes[3]];
+    let hi: [u8; 4] = [bytes[4], bytes[5], bytes[6], bytes[7]];
+    (f32::from_le_bytes(lo), f32::from_le_bytes(hi))
+}
+
+/// Store a `c128` element: `real` in bytes 0..8, `imag` in bytes 8..16 (§6.1-0012).
+pub fn c128_pack(real: f64, imag: f64) -> [u8; 16] {
+    let mut out = [0u8; 16];
+    out[..8].copy_from_slice(&real.to_le_bytes());
+    out[8..].copy_from_slice(&imag.to_le_bytes());
+    out
+}
+
+/// Read a `c128` element back as `(real, imag)`; the lower-addressed half is the real part.
+pub fn c128_unpack(bytes: [u8; 16]) -> (f64, f64) {
+    let mut lo = [0u8; 8];
+    let mut hi = [0u8; 8];
+    lo.copy_from_slice(&bytes[..8]);
+    hi.copy_from_slice(&bytes[8..]);
+    (f64::from_le_bytes(lo), f64::from_le_bytes(hi))
+}
+
+// ---------------------------------------------------------------------------
 // §6.1-0010 — f8e4m3fn FP8 storage/decoding
 // ---------------------------------------------------------------------------
 //

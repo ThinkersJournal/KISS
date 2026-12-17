@@ -3,6 +3,10 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.37.14 — Classify tail: the complex interleaved layout is tested (6.1-0012), 6.0-0001 is definitional (0.37.14 proposed; the PM allocates)
+
+`dtype::c64_pack`/`c64_unpack` and `c128_pack`/`c128_unpack` store a complex element as an interleaved `(real, imag)` pair with the real part in the lower-addressed half (components little-endian, which the clause leaves open), and `tests/classify_complex_layout.rs` pins KISS-CLASSIFY-6.1-0012 against hand-written IEEE 754 literals for `(1.0, 2.0)`, so a swapped half fails it. KISS-CLASSIFY-6.0-0001 moves to `definitional` in `UNBACKED.tsv` and 6.8-0017's note names which half is backed (6.8-0008, -0010, -0011) and which is the external gate; no clause text or wire byte changes. ROADMAP R3.2 records the ruling (pm-kernels, 2026-12-17) and the blocker on 6.3-0004, -0009, -0010. Floor: harness 567 -> 568, untested 394 -> 392.
+
 ## 0.37.11 — CONTRIBUTING convention 19, a lookup miss is a finding (KISS#165, board 674 B)
 
 `CONTRIBUTING.md` gains evidence convention 19: a lookup miss on a value an instrument extracted as an instance of the thing it checks is a finding, never a skip. It records the three fixed instances (`tools/kiss_tables.py` twice, the `tools/kiss_trace.py` floor parser), points at `docs/options-165-unrecognized-value-is-not-a-pass.md` for the options, and carries its own revisit trigger (a fourth instance, or a low-noise detector). CONTRIBUTING only: no clause, no lint, no byte change.
