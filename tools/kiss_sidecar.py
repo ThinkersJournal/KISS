@@ -68,7 +68,7 @@ def build(stem):
             "keyword": kw,
             "normative": (kw in NORMATIVE) if kw else None,
             "section": section,
-            "status": "live",                 # no prose convention marks a retired clause yet
+            "status": "live",                 # a retired clause is recorded in the sidecar alone (drift())
         })
     return {
         "clauses": clauses,
@@ -106,6 +106,9 @@ def drift(stem, spec_dir=None):
     if doc.get("sub_standard_token") != "KISS-" + stem.upper():
         problems.append(f"sub_standard_token {doc.get('sub_standard_token')!r} != KISS-{stem.upper()}")
     side = {c["clause_id"]: c.get("keyword") for c in doc["clauses"]}
+    # 6.2-0003: a RETIRED id lives in the sidecar alone (Appendix E `status: retired`), with no prose
+    # definition; it is burned, so prose that defines it again is a re-mapping, which is drift.
+    retired = {c["clause_id"] for c in doc["clauses"] if c.get("status") == "retired"}
     if [c["clause_id"] for c in doc["clauses"]] != sorted(side):
         problems.append("clauses are not in ascending clause-ID order, or an ID repeats")
     for c in doc["clauses"]:
@@ -116,9 +119,11 @@ def drift(stem, spec_dir=None):
     prose = dict(prose_clauses(stem, spec_dir))
     for cid in sorted(set(prose) - set(side)):
         problems.append(f"{cid}: in the prose, not in the sidecar (the sidecar is authoritative: add it there)")
-    for cid in sorted(set(side) - set(prose)):
+    for cid in sorted(set(side) - set(prose) - retired):
         problems.append(f"{cid}: in the sidecar, not in the prose (retire it in the sidecar, or restore the prose)")
-    for cid in sorted(set(side) & set(prose)):
+    for cid in sorted(retired & set(prose)):
+        problems.append(f"{cid}: retired in the sidecar but defined again in the prose (a burned id is never re-mapped, 6.2-0003)")
+    for cid in sorted((set(side) & set(prose)) - retired):
         if side[cid] != prose[cid]:
             problems.append(f"{cid}: keyword sidecar={side[cid]!r} prose={prose[cid]!r}")
     return problems

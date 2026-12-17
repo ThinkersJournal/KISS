@@ -51,6 +51,22 @@ class SidecarDrift(unittest.TestCase):
         with self.seeded(doc):
             self.assertTrue(any("KISS-CONSUME-6.0-9999" in p and "not in the prose" in p for p in s.drift(STEM)))
 
+    def test_a_retired_clause_in_the_sidecar_alone_is_not_drift(self):
+        """6.2-0003 convention: `status: retired` with no prose definition is the burned-id record."""
+        doc = json.loads(s.dumps(self.doc))
+        doc["clauses"].append(dict(doc["clauses"][0], clause_id="KISS-CONSUME-6.0-9999", status="retired"))
+        doc["clauses"].sort(key=lambda c: c["clause_id"])
+        with self.seeded(doc):
+            self.assertEqual(s.drift(STEM), [])
+
+    def test_a_retired_id_defined_again_in_the_prose_is_drift(self):
+        """SEEDED: retiring a live prose clause in the sidecar without removing the prose is a re-mapping."""
+        doc = json.loads(s.dumps(self.doc))
+        doc["clauses"][0]["status"] = "retired"
+        burned = doc["clauses"][0]["clause_id"]
+        with self.seeded(doc):
+            self.assertTrue(any(burned in p and "defined again" in p for p in s.drift(STEM)))
+
     def test_a_keyword_change_is_drift(self):
         doc = json.loads(s.dumps(self.doc))
         doc["clauses"][0]["keyword"] = "MAY"
