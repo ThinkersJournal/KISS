@@ -35,7 +35,7 @@ pub struct DerivationVector {
 }
 
 fn op(usage: OperandUse, dtype: &'static str, extents: &[i64], strides: &[i64], alignment: u32) -> CellOperand {
-    CellOperand { usage, dtype, extents: extents.to_vec(), strides: strides.to_vec(), alignment, dequant: None, block_shape: vec![] }
+    CellOperand { usage, dtype, extents: extents.to_vec(), strides: strides.to_vec(), alignment, dequant: None, block_shape: vec![], quant_carried: None, symbolic_extent: None }
 }
 
 fn cell(target: &'static str, operands: Vec<CellOperand>) -> DerivationCell {

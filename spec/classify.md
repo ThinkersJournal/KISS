@@ -879,7 +879,9 @@ token (§6.7) is the sole normative wire form (§6.7-0011).
   vocabularies are owned by the external quantization-token registry, §4). Every field
   of the `quant` record MUST be carried for binding; every field **except
   `dequant_form`** MUST NOT be folded into the `structure_key` admissibility key
-  (`dequant_form` is keyed from `sk5`, §6.3-0009a). *Test:*
+  (`dequant_form` is keyed from `sk5`, §6.3-0009a), with one exception: from `sk8` the **product** of the
+  `block_shape` entries is keyed as the block length of a quantized dense-contraction cell (§6.6-0022a), and no
+  individual `block_shape` entry is. *Test:*
   `test_classify_quant_carried_not_keyed`.
 - **KISS-CLASSIFY-6.3-0009a** — `dequant_form` MUST be one of the closed set
   `{linear, codebook}`, owned and interpreted by KISS-Classify. `linear` means the stored
@@ -915,7 +917,8 @@ token (§6.7) is the sole normative wire form (§6.7-0011).
   an entry need not divide its axis extent, how a trailing partial block is scaled, and
   which shapes a `family` permits belong to the registry entry for that family (§4), and a
   reader MUST NOT infer them. `block_shape` is carried for binding and is **not** folded
-  into the `structure_key` admissibility key (§6.3-0009). *Test:*
+  into the `structure_key` admissibility key (§6.3-0009), except that from `sk8` the product of its entries is
+  keyed as the block length (§6.6-0022a). *Test:*
   `test_classify_quant_block_shape`.
 - **KISS-CLASSIFY-6.3-0010** — When present, the `symbolic_extent` record MUST
   carry `{axis (u8, `< rank`), kind ∈ {scalar, range, affine}}`. At this schema
