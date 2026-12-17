@@ -7,22 +7,26 @@
 //! consumer's `DType -> ElementKind`) are deliberately NOT tested for injectivity: they need not be.
 
 use kiss_conformance::grammar::encode_tag;
-use serde_json::Value;
+use kiss_conformance::json::{self, Json};
 use std::collections::{BTreeMap, BTreeSet};
 
-fn read_json(rel: &str) -> Value {
+fn read_json(rel: &str) -> Json {
     let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(rel);
     let s = std::fs::read_to_string(&p).unwrap_or_else(|e| panic!("cannot read {}: {e}", p.display()));
-    serde_json::from_str(&s).unwrap_or_else(|e| panic!("{} is not JSON: {e}", p.display()))
+    json::parse(&s).unwrap_or_else(|e| panic!("{} is not JSON: {e}", p.display()))
 }
 
-fn strings(v: &Value, out: &mut Vec<String>) {
+fn strings(v: &Json, out: &mut Vec<String>) {
     match v {
-        Value::String(s) => out.push(s.clone()),
-        Value::Array(a) => a.iter().for_each(|x| strings(x, out)),
-        Value::Object(o) => o.values().for_each(|x| strings(x, out)),
+        Json::Str(s) => out.push(s.clone()),
+        Json::Arr(a) => a.iter().for_each(|x| strings(x, out)),
+        Json::Obj(o) => o.iter().for_each(|(_, x)| strings(x, out)),
         _ => {}
     }
+}
+
+fn field<'a>(v: &'a Json, k: &str) -> &'a Json {
+    v.get(k).unwrap_or_else(|| panic!("missing `{k}`"))
 }
 
 /// KISS-GRAMMAR-6.8-0015: the published op manifest lists each op name once, and distinct names
@@ -31,7 +35,7 @@ fn strings(v: &Value, out: &mut Vec<String>) {
 #[test]
 fn test_grammar_op_tag_injective_over_published_manifest() {
     let m = read_json("corpus/op_manifest.json");
-    let ops: Vec<String> = m["all_ops"].as_array().expect("all_ops").iter().map(|x| x.as_str().unwrap().to_string()).collect();
+    let ops: Vec<String> = field(&m, "all_ops").as_arr().expect("all_ops").iter().map(|x| x.as_str().unwrap().to_string()).collect();
     // vacuity guard: a manifest read as empty would pass "distinct" trivially, and the control
     // names must be present so the reader is looking at the op list and not at another array.
     assert!(ops.len() > 100, "op manifest read as {} names", ops.len());
@@ -52,7 +56,7 @@ fn test_grammar_op_tag_injective_over_published_manifest() {
 fn test_classify_target_token_injective_across_namespaces() {
     let reg = read_json("registry/namespaces.json");
     let ns: Vec<String> =
-        reg["namespaces"].as_array().expect("namespaces").iter().map(|e| e["namespace"].as_str().unwrap().to_string()).collect();
+        field(&reg, "namespaces").as_arr().expect("namespaces").iter().map(|e| field(e, "namespace").as_str().unwrap().to_string()).collect();
     assert!(ns.len() >= 2 && ns.iter().any(|n| n == "cuda"), "registry read as {ns:?}");
     assert_eq!(ns.iter().collect::<BTreeSet<_>>().len(), ns.len(), "KISS-CLASSIFY-6.8-0019: a namespace is listed twice");
     assert!(ns.iter().all(|n| !n.is_empty() && !n.contains(':')), "KISS-CLASSIFY-6.8-0019: namespace with `:` or empty: {ns:?}");
@@ -87,7 +91,7 @@ fn test_classify_target_token_injective_across_namespaces() {
 #[test]
 fn test_dtype_manifest_tokens_are_a_set_of_38() {
     let m = read_json("corpus/dtype_manifest.json");
-    let toks: Vec<&str> = m["dtypes"].as_array().expect("dtypes").iter().map(|d| d["token"].as_str().unwrap()).collect();
+    let toks: Vec<&str> = field(&m, "dtypes").as_arr().expect("dtypes").iter().map(|d| field(d, "token").as_str().unwrap()).collect();
     assert_eq!(toks.len(), 38, "dtype manifest read as {} entries", toks.len());
     assert_eq!(toks.iter().collect::<BTreeSet<_>>().len(), 38, "two dtypes share one token");
     assert!(toks.contains(&"f16") && toks.contains(&"b1"), "control tokens missing");
