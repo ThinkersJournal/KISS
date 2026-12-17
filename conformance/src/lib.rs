@@ -332,7 +332,7 @@ pub fn compare_f32(class: DeterminismClass, actual: f32, expected: f32, ulp_boun
 /// either, because `ulp_distance_f32(-0.0, +0.0) == 1` (so any bound ≥ 1 accepts a
 /// wrong sign of zero) and it treats a ±π endpoint as an in-tolerance value.
 ///
-/// So each `c32` result component `[re, im]` is compared thus (§6.18-0017):
+/// So each `c64` (pair-of-`f32`) result component `[re, im]` is compared thus (§6.18-0017):
 ///   (a) a component whose **expected** value is zero MUST match its sign bit
 ///       **exactly** (a `+0.0` result where `-0.0` is pinned is a failure);
 ///   (b) a component whose expected magnitude is π (a ±π branch endpoint) MUST
