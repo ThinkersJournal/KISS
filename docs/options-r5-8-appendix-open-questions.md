@@ -19,4 +19,4 @@ Read at `origin/main` 51404ddf: `spec/conform.md` Appendix D items 1-7, `spec/co
 
 ## What this changes
 
-Nothing in the spec. It converts 12 open items into: 1 ruled and written, 6 PM-closable with one informative sentence each, 2 CireSnave rulings (D6, and any upgrade of D1 to MUST), 1 tied to 684, 1 emitter-lane audit, and 1 duplicate to merge. If the PM agrees, the follow-up is one doc-only PR that edits the appendices to say so.
+Nothing in the spec. It converts 12 open items into: 1 ruled and written (D5), 7 PM-closable with one informative sentence or one range each (D2, D3, D4, D7, Consume D2, D3, D4), 1 for CireSnave (D6), 1 whose decider depends on the answer (D1 and its Emit duplicate, CireSnave only if upgraded to MUST), 1 tied to 684 (Consume D5), 1 emitter-lane audit (Emit A.5(3)). If the PM agrees, the follow-up is one doc-only PR that edits the appendices to say so.
