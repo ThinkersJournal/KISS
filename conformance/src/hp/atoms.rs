@@ -13,7 +13,7 @@
 //! rounds UP, so every bound here is a rigorous over-estimate.
 
 use super::reduction::{self, rescale_ulps};
-use super::{consts, Atom, BigFloat, Evaluated};
+use super::{consts, Atom, BigFloat, Evaluated, FpClass};
 
 /// Precision-floor guard (bits below the working ULP a term must fall before the
 /// series is truncated). The tail past that term is `< term·|r|/(1−|r|) < term`.
@@ -93,14 +93,60 @@ impl Atom for Log {
     fn eval<const N: usize>(&self) -> Evaluated<N> {
         // x = 2^e · m, m ∈ [√2/2, √2) EXACT ⇒ log(x) = e·ln2 + log(m).
         let red = reduction::reduce_log::<N>(self.x);
+        ln_reduced::<N>(&red.m, i64::from(red.e))
+    }
+}
+
+/// `atanh(t) = Σ_{j≥0} t^(2j+1)/(2j+1)` for a nonzero `t` (`|t| ≤ 0.172`) that carries `err_t` ULPs at `t.exp2()`:
+/// returns the sum and its `err_ulps` (series roundings, `err_t` propagated, one ULP of truncation tail).
+fn atanh_series<const N: usize>(t: &BigFloat<N>, err_t: u128) -> (BigFloat<N>, u128) {
+    let (t2, _e_t2) = t.mul(t); // t²; its rounding is folded via the series ops
+
+    // Σ_{j≥0} t^(2j+1)/(2j+1) = atanh(t). Truncate when a term's MSB falls
+    // GUARD bits below the sum's LSB (sub-precision; the tail is smaller still).
+    let mut sum = t.clone();
+    let mut pow = t.clone(); // t^(2j+1)
+    let mut op_err: u128 = 0;
+    let mut acc_exp = sum.exp2();
+    let mut j: i64 = 1;
+    loop {
+        let (p_new, e_pm) = pow.mul(&t2); // t^(2j+1)
+        pow = p_new;
+        let (term, e_td) = pow.div_small((2 * j + 1) as u64);
+        let (sum_new, e_sa) = sum.add(&term);
+        if sum_new.exp2() != acc_exp {
+            op_err = rescale_ulps(op_err, acc_exp, sum_new.exp2());
+            acc_exp = sum_new.exp2();
+        }
+        op_err = op_err
+            .saturating_add(rescale_ulps(e_pm, pow.exp2(), acc_exp))
+            .saturating_add(rescale_ulps(e_td, term.exp2(), acc_exp))
+            .saturating_add(e_sa);
+        sum = sum_new;
+        if term.is_zero() || term.ebin() < sum.exp2() - SERIES_GUARD {
+            break;
+        }
+        j += 1;
+    }
+    // atanh derivative 1/(1−t²) ≤ 1.04 propagates err_t onto the sum; factor 2
+    // covers it. Plus the truncation tail (1 sub-precision ULP).
+    let sum_err = op_err
+        .saturating_add(rescale_ulps(2u128.saturating_mul(err_t), t.exp2(), sum.exp2()))
+        .saturating_add(1);
+    (sum, sum_err)
+}
+
+/// `e·ln2 + ln(m)` for an EXACT `m ∈ [√2/2, √2)` (the part of `Log` after its argument reduction, shared
+/// with [`ln_bigfloat`] so `Lgamma` can take the logarithm of a `BigFloat`).
+fn ln_reduced<const N: usize>(m: &BigFloat<N>, e: i64) -> Evaluated<N> {
         let one = BigFloat::<N>::one();
 
         // log(m) = 2·atanh(t), t = (m−1)/(m+1), |t| ≤ 0.172. m is EXACT, so t's
         // only errors are the sub/add rounding + the div. Bound the propagation
         // rigorously: |dt| ≤ |dnum|/|den| + |num|·|dden|/|den|² with |den| ≥ 1.7,
         // |num| ≤ 0.5 ⇒ each ≤ its own rescaled ULP-count (round-up).
-        let (num, e_num) = red.m.sub(&one);
-        let (den, e_den) = red.m.add(&one);
+        let (num, e_num) = m.sub(&one);
+        let (den, e_den) = m.add(&one);
         let (t, e_t) = num.div(&den);
 
         // m == 1 exactly (x is an exact power of two) ⇒ t == 0 ⇒ log(m) = 0 with NO
@@ -116,59 +162,26 @@ impl Atom for Log {
             let err_t = e_t
                 .saturating_add(rescale_ulps(e_num, num.exp2(), t.exp2()))
                 .saturating_add(rescale_ulps(e_den, den.exp2(), t.exp2()));
-            let (t2, _e_t2) = t.mul(&t); // t²; its rounding is folded via the series ops
-
-            // Σ_{j≥0} t^(2j+1)/(2j+1) = atanh(t). Truncate when a term's MSB falls
-            // GUARD bits below the sum's LSB (sub-precision; the tail is smaller still).
-            let mut sum = t.clone();
-            let mut pow = t.clone(); // t^(2j+1)
-            let mut op_err: u128 = 0;
-            let mut acc_exp = sum.exp2();
-            let mut j: i64 = 1;
-            loop {
-                let (p_new, e_pm) = pow.mul(&t2); // t^(2j+1)
-                pow = p_new;
-                let (term, e_td) = pow.div_small((2 * j + 1) as u64);
-                let (sum_new, e_sa) = sum.add(&term);
-                if sum_new.exp2() != acc_exp {
-                    op_err = rescale_ulps(op_err, acc_exp, sum_new.exp2());
-                    acc_exp = sum_new.exp2();
-                }
-                op_err = op_err
-                    .saturating_add(rescale_ulps(e_pm, pow.exp2(), acc_exp))
-                    .saturating_add(rescale_ulps(e_td, term.exp2(), acc_exp))
-                    .saturating_add(e_sa);
-                sum = sum_new;
-                if term.is_zero() || term.ebin() < sum.exp2() - SERIES_GUARD {
-                    break;
-                }
-                j += 1;
-            }
-            // atanh derivative 1/(1−t²) ≤ 1.04 propagates err_t onto the sum; factor 2
-            // covers it. Plus the truncation tail (1 sub-precision ULP).
-            let sum_err = op_err
-                .saturating_add(rescale_ulps(2u128.saturating_mul(err_t), t.exp2(), sum.exp2()))
-                .saturating_add(1);
-            (sum, sum_err)
+            atanh_series::<N>(&t, err_t)
         };
 
         // log(m) = 2·sum: ldexp is EXACT (ULP-count preserved).
         let logm = sum.ldexp(1);
 
-        if red.e == 0 {
+        if e == 0 {
             // x ∈ [√2/2, √2): no octave term, val = log(m) directly.
             return Evaluated { val: logm, err_ulps: sum_err };
         }
 
         // val = e·ln2 + log(m).
         let (l2, err_l2) = consts::ln2::<N>();
-        let (kl2, e_kl2) = l2.mul_small_int(red.e as i64);
+        let (kl2, e_kl2) = l2.mul_small_int(e);
         let (val, e_final) = kl2.add(&logm);
         // kl2's error: the mul rounding (e_kl2 @ kl2.exp2()) + the ln2 truncation
         // (|e|·err_l2 @ l2.exp2()), both rescaled to val.exp2(); plus log(m)'s
         // error and the final add, all onto val.exp2().
         let kl2_err = rescale_ulps(e_kl2, kl2.exp2(), val.exp2()).saturating_add(rescale_ulps(
-            (red.e.unsigned_abs() as u128).saturating_mul(err_l2),
+            (e.unsigned_abs() as u128).saturating_mul(err_l2),
             l2.exp2(),
             val.exp2(),
         ));
@@ -176,7 +189,6 @@ impl Atom for Log {
             .saturating_add(rescale_ulps(sum_err, logm.exp2(), val.exp2()))
             .saturating_add(e_final);
         Evaluated { val, err_ulps }
-    }
 }
 
 /// Maclaurin `sin(r)` (`cos = false`) or `cos(r)` (`cos = true`) on |r| ≤ π/4.
@@ -400,6 +412,156 @@ impl Atom for Erf {
             .saturating_add(rescale_ulps(e_k, p.ebin() + 1 + k.exp2(), v.exp2()))
             .saturating_add(e2);
         let val = if self.x.is_sign_negative() { v.neg() } else { v };
+        Evaluated { val, err_ulps }
+    }
+}
+
+/// `ln(a)` for a positive finite `BigFloat`, the argument taken as EXACT (a caller whose `a` carries an
+/// error charges `|da / a|` itself). `a = 2^e · m`, `m` folded into `[√2/2, √2)`.
+fn ln_bigfloat<const N: usize>(a: &BigFloat<N>) -> Evaluated<N> {
+    let mut e = i64::from(a.ebin());
+    let mut m = a.ldexp(-(e as i32)); // [1, 2)
+    let (d, _) = m.sub(&BigFloat::<N>::from_f64(std::f64::consts::SQRT_2));
+    if !d.is_zero() && !d.sign {
+        // m is above sqrt(2) (the f64 threshold is a hair above it, which only moves |t| from 0.1716
+        // to 0.1716…, inside the bound `ln_reduced` is analysed for): halve it, exactly.
+        m = m.ldexp(-1);
+        e += 1;
+    }
+    ln_reduced::<N>(&m, e)
+}
+
+/// Smallest argument and largest argument `Lgamma` accepts: `2^-30 <= x <= 2^30`. At these sizes the
+/// recurrence shift `x + m` and the factors `x + i` are exact in 256 bits (asserted at run time).
+pub const LGAMMA_MIN_ARG: f64 = 1.0 / 1_073_741_824.0;
+/// See [`LGAMMA_MIN_ARG`].
+pub const LGAMMA_MAX_ARG: f64 = 1_073_741_824.0;
+/// The argument is shifted up to `y >= LGAMMA_Y0` before Stirling's series is summed.
+const LGAMMA_Y0: i64 = 48;
+
+/// `lgamma(x) = ln Γ(x)` for `x` in `[LGAMMA_MIN_ARG, LGAMMA_MAX_ARG]`: POSITIVE arguments only (the
+/// reflection through `sin(πx)` needed for negative `x` has its own error proof and is not here).
+/// `lgamma(1)` and `lgamma(2)` are exactly `0` (the semantics front door); near them the result is tiny
+/// and `err_ulps` is large, so the Ziv driver escalates (and may stop at the table's accuracy, see below).
+///
+/// `x` is shifted up to `y = x + m >= 48` (`m = ceil(48 - x)` when `x < 48`), then
+/// `lnΓ(x) = lnΓ(y) − ln(x (x+1) … (x+m−1))` and, with `K = 70` terms,
+/// `lnΓ(y) = (y−½) ln y − y + ½ ln(2π) + Σ_{k=1..K} c_k / y^(2k−1) + R`, `c_k = B_{2k} / (2k (2k−1))`.
+/// For real `y > 0` the remainder `R` is smaller in magnitude than the first omitted term, so
+/// `|R| < c_{K+1} / y^(2K+1) < 2^-360` at `y >= 48`, which is charged in full (twice over).
+///
+/// ACCURACY FLOOR: the coefficients are stored to 256 bits, so every width reaches about `2^-250`
+/// relative accuracy of the SUM's terms and no more; at `N > 4` the bound does not keep shrinking and
+/// the Ziv driver would stop at that floor (panicking only on an unresolved straddle, as for any atom).
+/// That is far past what any f32 or f64 correct rounding needs (the table-maker's worst case is ~113 bits).
+///
+/// Error bookkeeping: every term is charged as an absolute error in a ledger of `(count, exponent)`
+/// pairs (a count of ULPs at `2^exponent`), converted to ULPs of the result at the end. Relative errors
+/// are counted in units of an operation's returned rounding error (0 or 1 ULP, at most `2^(1-P)`
+/// relative), and a value with `R` such units is off by at most `2R` ULPs of itself.
+#[derive(Clone, Copy, Debug)]
+pub struct Lgamma {
+    pub x: f64,
+}
+
+/// A Stirling coefficient as a `BigFloat<N>` (`N >= 4`: the 256-bit significand padded with zero limbs).
+fn stirling_coef<const N: usize>(k: usize) -> BigFloat<N> {
+    let (neg, ebin, limbs) = consts::STIRLING[k - 1];
+    let mut mant = [0u64; N];
+    mant[..4].copy_from_slice(&limbs);
+    BigFloat::<N>::from_limbs_ebin(neg, ebin, mant, FpClass::Normal)
+}
+
+impl Atom for Lgamma {
+    fn eval<const N: usize>(&self) -> Evaluated<N> {
+        assert!(N >= 4, "Lgamma needs at least 256 bits (its coefficient table is 256 bits)");
+        assert!(
+            self.x.is_finite() && (LGAMMA_MIN_ARG..=LGAMMA_MAX_ARG).contains(&self.x),
+            "Lgamma atom domain is 2^-30 <= x <= 2^30; got {}",
+            self.x
+        );
+        let mut ledger: Vec<(u128, i32)> = Vec::new(); // (count of ULPs, at 2^exponent)
+        let xb = BigFloat::<N>::from_f64(self.x);
+        let m: i64 = if self.x >= LGAMMA_Y0 as f64 { 0 } else { (LGAMMA_Y0 as f64 - self.x).ceil() as i64 };
+
+        // y = x + m, and p = x (x+1) … (x+m−1).
+        let (yb, e_y) = if m == 0 { (xb.clone(), 0) } else { xb.add(&BigFloat::<N>::from_i64(m)) };
+        assert_eq!(e_y, 0, "x + m must be exact at this width");
+        let mut p = BigFloat::<N>::one();
+        let mut p_units: u128 = 0;
+        for i in 0..m {
+            let (xi, e_a) = if i == 0 { (xb.clone(), 0) } else { xb.add(&BigFloat::<N>::from_i64(i)) };
+            assert_eq!(e_a, 0, "x + i must be exact at this width");
+            let (np, e_m) = p.mul(&xi);
+            p_units = p_units.saturating_add(e_m);
+            p = np;
+        }
+
+        // base = (y − ½)·ln y − y.
+        let lny = ln_bigfloat(&yb);
+        let (ym, e1) = yb.sub(&BigFloat::<N>::from_f64(0.5));
+        let (t1, e2) = ym.mul(&lny.val);
+        let (base, e3) = t1.sub(&yb);
+        ledger.push((e1.saturating_mul(32), ym.exp2())); // d/dy of base is below ln y < 32
+        ledger.push((e2, t1.exp2()));
+        ledger.push((lny.err_ulps, lny.val.exp2() + ym.ebin() + 1)); // ym < 2^(ebin+1)
+        ledger.push((e3, base.exp2()));
+
+        // H = ln(2π)/2 = (ln 2 + ln π)/2, with π = 2·(π/2) read from the table.
+        let (pi2, e_pi) = consts::pi_over_2::<N>();
+        let pi = pi2.ldexp(1);
+        let lnpi = ln_bigfloat(&pi);
+        let (l2, e_l2) = consts::ln2::<N>();
+        let (hsum, e_h) = l2.add(&lnpi.val);
+        let h = hsum.ldexp(-1); // exact; every error below is measured before the halving, so one bit lower
+        ledger.push((lnpi.err_ulps, lnpi.val.exp2() - 1));
+        ledger.push((e_pi, pi2.exp2() - pi2.ebin() - 1)); // relative error of π is the absolute error of ln π
+        ledger.push((e_l2, l2.exp2() - 1));
+        ledger.push((e_h, hsum.exp2() - 1));
+
+        // S = Σ c_k / y^(2k−1).
+        let (w, e_w) = BigFloat::<N>::one().div(&yb);
+        let (w2, e_w2) = w.mul(&w);
+        let r_w = e_w;
+        let r_w2 = r_w.saturating_mul(2).saturating_add(e_w2);
+        let mut pw = w.clone();
+        let mut r_pw = r_w;
+        let mut s = BigFloat::<N>::zero(false);
+        for k in 1..=consts::STIRLING_TERMS {
+            let (term, e_t) = stirling_coef::<N>(k).mul(&pw);
+            let r_t = r_pw.saturating_add(e_t);
+            ledger.push((r_t.saturating_mul(2), term.exp2())); // R units are at most 2R ULPs of the term
+            ledger.push((1, term.ebin() + 1 - 254)); // the coefficient's own rounding, below 2^-255 relative
+            let (s_new, e_s) = s.add(&term);
+            ledger.push((e_s, s_new.exp2()));
+            s = s_new;
+            let (np, e_p) = pw.mul(&w2);
+            r_pw = r_pw.saturating_add(r_w2).saturating_add(e_p);
+            pw = np;
+        }
+        // pw is now y^-(2K+1): the first omitted term bounds the remainder, charged at twice its size.
+        let (rem, _) = stirling_coef::<N>(consts::STIRLING_TERMS + 1).abs().mul(&pw);
+        ledger.push((4, rem.ebin()));
+
+        let (g1, e4) = base.add(&h);
+        let (g, e5) = g1.add(&s);
+        ledger.push((e4, g1.exp2()));
+        ledger.push((e5, g.exp2()));
+
+        // lnΓ(x) = lnΓ(y) − ln p.
+        let (val, e6) = if m == 0 {
+            (g, 0)
+        } else {
+            let lnp = ln_bigfloat(&p);
+            ledger.push((lnp.err_ulps, lnp.val.exp2()));
+            // p carries p_units relative units: |d ln p| <= 2 · p_units · 2^(1−P).
+            ledger.push((p_units.saturating_mul(2), p.exp2() - p.ebin()));
+            g.sub(&lnp.val)
+        };
+        let mut err_ulps = e6;
+        for (count, exp) in ledger {
+            err_ulps = err_ulps.saturating_add(rescale_ulps(count, exp, val.exp2()));
+        }
         Evaluated { val, err_ulps }
     }
 }
