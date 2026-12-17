@@ -1,6 +1,6 @@
 # Options: the `lift_residue` wire shape (KISS-CONSUME-6.3-0004/-0005/-0008, KISS-CONTRACT Semantics)
 
-Asked by pm-kernels 2026-12-17 after FireLine found 2 of the 18 owed Consume tests (6.3-0004, 6.3-0008) runnable once a reader can parse the field. **Proposal only: no spec text changes here; any option below is a wire change and goes to the PM and CireSnave.** Read at `origin/main` 51404ddf.
+Asked by pm-kernels 2026-12-17 after FireLine found 2 of the 18 owed Consume tests (6.3-0004, 6.3-0008) runnable once a reader can parse the field. **Boarded as 684 for CireSnave (pm-kernels 2026-12-17, recommending R-a with S-a); no implementation and no spec edit before his answer.** **Proposal only: no spec text changes here; any option below is a wire change and goes to the PM and CireSnave.** Read at `origin/main` 51404ddf.
 
 ## What the spec pins today
 
