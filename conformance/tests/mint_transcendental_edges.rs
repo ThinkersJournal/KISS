@@ -47,6 +47,25 @@ const ERF_REFERENCE: [(u64, u64, u64, u64); 8] = [
     (0x40BCCCCD, 0x3F800000, 0x401799999999999A, 0x3FEFFFFFFFFFFFFF),
 ];
 
+/// (f32 input, f32 lgamma, f64 input, f64 lgamma): the correctly rounded value of Spouge's formula in 420-digit
+/// decimal (`a = 170`, pi by Machin), NOT from `hp`'s Stirling series. One author, two methods; libm
+/// (`math.lgamma`) is a second opinion only and differs from this table by 1 to 15 ULP at nine of the twelve
+/// f64 points on the box that minted it (15 at 1.5, where the result is close to its zero at 1).
+const LGAMMA_REFERENCE: [(u64, u64, u64, u64); 12] = [
+    (0x3A83126F, 0x40DD079C, 0x3F50624DD2F1A9FC, 0x401BA0F3807161AC),
+    (0x3E800000, 0x3FA4DDEC, 0x3FD0000000000000, 0x3FF49BBD81C16EFB),
+    (0x3F000000, 0x3F128682, 0x3FE0000000000000, 0x3FE250D048E7A1BD),
+    (0x3FC00000, 0xBDF75CAE, 0x3FF8000000000000, 0xBFBEEB95B094C191),
+    (0x40200000, 0x3E91C1F4, 0x4004000000000000, 0x3FD2383E809A67E8),
+    (0x40400000, 0x3F317218, 0x4008000000000000, 0x3FE62E42FEFA39EF),
+    (0x40900000, 0x401D0A05, 0x4012000000000000, 0x4003A140A3A623CB),
+    (0x41200000, 0x414CD449, 0x4024000000000000, 0x40299A8921A7F7CF),
+    (0x423E0000, 0x4306DFFF, 0x4047C00000000000, 0x4060DBFFE99602B9),
+    (0x42400000, 0x4308CD7F, 0x4048000000000000, 0x406119AFE762626B),
+    (0x42C80000, 0x43B3912E, 0x4059000000000000, 0x40767225B4879462),
+    (0x447A0000, 0x45B889C3, 0x408F400000000000, 0x40B711386DA7CAB6),
+];
+
 fn load() -> corpus::Corpus {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/corpus/ops-transcendental-edges.json");
     corpus::load(&std::fs::read_to_string(path).expect("run `cargo run --bin kiss_mint -- --write`"))
@@ -80,6 +99,21 @@ fn erf_interior_cells_match_the_decimal_series() {
                 .find(|c| c.op == "erf" && c.dtype == dtype && bits(&c.inputs[0]) == x && c.tags.iter().any(|t| t == "interior"))
                 .unwrap_or_else(|| panic!("no interior erf {dtype} cell for {x:X}"));
             assert_eq!(bits(&c.expected), y, "erf {dtype} {x:X}");
+        }
+    }
+}
+
+// harness-internal: checks frozen oracle cells against an independent decimal method
+#[test]
+fn lgamma_interior_cells_match_the_spouge_reference() {
+    let cells = load().vectors;
+    for (x32, y32, x64, y64) in LGAMMA_REFERENCE {
+        for (dtype, x, y) in [("f32", x32, y32), ("f64", x64, y64)] {
+            let c = cells
+                .iter()
+                .find(|c| c.op == "lgamma" && c.dtype == dtype && bits(&c.inputs[0]) == x && c.tags.iter().any(|t| t == "interior"))
+                .unwrap_or_else(|| panic!("no interior lgamma {dtype} cell for {x:X}"));
+            assert_eq!(bits(&c.expected), y, "lgamma {dtype} {x:X}");
         }
     }
 }
