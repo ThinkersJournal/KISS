@@ -113,6 +113,20 @@ RE_TEST_LIST_CONT = re.compile(r"\s*(?:,|;|\+|&|/|and\b|or\b)\s*`[A-Za-z][A-Za-z
 # same way again. If the spec stops calling a clause a checklist gate, the category
 # disappears on the next --update-ledger with no one to remember to remove it.
 RE_CHECKLIST_GATE = re.compile(r"\(\s*checklist gate", re.I)
+# KISS-CONFORM-6.1-0005: coverage is measured over NORMATIVE clauses only -- uppercase MUST / MUST NOT /
+# SHALL. A clause whose block carries none of them (a SHOULD / MAY governance clause) is
+# CATALOGUED separately and is never build-gating, EXCEPT the consumer-verify SHOULD, which
+# Conform owns and ships an executable check for (section 6.12): a block naming
+# `consumer-verify` stays measured. Mirrors `kiss_sidecar.NORMATIVE` (MUST, MUST NOT, SHALL).
+RE_NORMATIVE = re.compile(r"\b(?:MUST|SHALL)\b")
+RE_GATING_EXCEPTION = re.compile(r"consumer-verify", re.I)
+
+
+def is_gating(block):
+    """True when a clause block is measured: normative, or the named consumer-verify exception."""
+    return bool(RE_NORMATIVE.search(block) or RE_GATING_EXCEPTION.search(block))
+
+
 RE_IDPART = re.compile(r"^KISS-([A-Z]+)-(\d+(?:\.\d+)?)-(\d{4}[a-z]?)$")
 
 # --- BACKING vs MENTION (#187) ---------------------------------------------------------
@@ -1524,6 +1538,7 @@ class DocResult:
         self.body = []       # (clause_id, line, [tests])
         self.terms = {}      # clause_id -> distinctive terms (#246)
         self.attested = set()   # clause_ids the spec declares CHECKLIST GATES (#505)
+        self.catalogued = set()  # defined but non-normative (6.1-0005): cited-resolvable, not measured
         self.matrix = []     # (clause_id, test, line)
         self.partial = []    # (clause_id, line): a *Test:* tag followed by a name list (#400)
         self.violations = []
@@ -1534,6 +1549,11 @@ class DocResult:
     @property
     def clause_ids(self):
         return {c for c, _, _ in self.body} | {c for c, _, _ in self.matrix}
+
+    @property
+    def defined_ids(self):
+        """Every id the document defines, measured or catalogued: what a citation may resolve to."""
+        return self.clause_ids | self.catalogued
 
 
 # ABOUTNESS SIGNAL (#246). Binding is by NAME in both directions and reads no assertion, so
@@ -1670,6 +1690,9 @@ def parse(path, res):
     for cid, pos in defs:
         end = next(b for b in boundaries if b > pos)
         block = text[pos:end]
+        if not is_gating(block):
+            res.catalogued.add(cid)
+            continue
         res.body.append((cid, lineno(pos), RE_TEST.findall(block)))
         for tm in RE_TEST.finditer(block):
             if RE_TEST_LIST_CONT.match(block, tm.end()):
@@ -1678,6 +1701,8 @@ def parse(path, res):
         if RE_CHECKLIST_GATE.search(block):
             res.attested.add(cid)
     for m in RE_MATRIX.finditer(text):
+        if m.group(1) in res.catalogued:
+            continue   # a catalogued governance clause has no section-9 row to reconcile
         res.matrix.append((m.group(1), m.group(2), lineno(m.start())))
 
 
@@ -2143,7 +2168,7 @@ def main():
     # blind spot #187's own scanner was built to close, reopened one layer down.
     all_clause_ids = set()
     for res in results:
-        all_clause_ids |= res.clause_ids
+        all_clause_ids |= res.defined_ids
     cited_all = defaultdict(set)
     for tname, info in harness.items():
         for cid in info["cited_raw"]:

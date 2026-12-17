@@ -326,6 +326,83 @@ fn test_conform_every_clause_has_test() {
 
 // ---- KISS-CONFORM-6.1-0005 — coverage measured on normative clauses only ---
 
+/// A fixture spec: the clean MUST clause plus one governance clause (`verb`), which carries
+/// no `*Test:*` tag and no section-9 row, as a catalogued clause must not need.
+fn spec_with_governance(verb: &str, extra: &str) -> String {
+    let mut s = clean_spec();
+    let gov = format!(
+        "- **{}** — A producer {verb} do a governance thing{extra}.\n\n",
+        fid("0043")
+    );
+    let at = s.find("## 9. Traceability").expect("fixture has a section 9");
+    s.insert_str(at, &gov);
+    s
+}
+
+/// KISS-CONFORM-6.1-0005 — coverage MUST be measured against normative clauses only; a
+/// SHOULD / MAY governance clause MUST be catalogued separately and MUST NOT be
+/// build-gating, with the single named exception of the consumer-verify SHOULD.
+///
+/// Run through the real gate over fixtures. The governance clause has no test and no
+/// section-9 row: a gate that measures it fails the build, a gate that catalogues it does not.
+/// Controls, in the same test: the SAME clause with MUST in place of SHOULD fails (so the
+/// keyword is what decides, not the shape of the fixture), and the named exception stays gated.
+#[test]
+fn test_conform_coverage_normative_only() {
+    assert_gate_accepts_a_wellformed_suite("ctl_normative");
+
+    // Control: a MUST clause lacking a test and a row IS gated.
+    let root = fixture("gov_must", &spec_with_governance("MUST", ""), clean_harness());
+    let (ok, out) = run_gate(&root);
+    assert!(
+        !ok && out.contains(&fid("0043")),
+        "control: the same clause with MUST MUST fail the build, naming it; otherwise the \
+         SHOULD assertion below proves nothing. Output:\n{out}"
+    );
+    let _ = std::fs::remove_dir_all(&root);
+
+    // The point: SHOULD and MAY are catalogued, not gated.
+    for verb in ["SHOULD", "MAY"] {
+        let root = fixture("gov", &spec_with_governance(verb, ""), clean_harness());
+        let (ok, out) = run_gate(&root);
+        assert!(
+            ok,
+            "KISS-CONFORM-6.1-0005: a {verb} governance clause MUST NOT be build-gating, \
+             but the gate failed on it:\n{out}"
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    // A catalogued id is still a defined id: citing it is not a dangling citation.
+    let cite = format!(
+        "// Backs: {}\n#[test]\nfn test_ops_fixture_probe() {{ assert!(true); }}\n",
+        fid("0043")
+    );
+    let root = fixture("gov_cited", &spec_with_governance("SHOULD", ""), &cite);
+    let (ok, out) = run_gate(&root);
+    assert!(
+        ok && !out.contains("DANGLING"),
+        "KISS-CONFORM-6.1-0005: citing a catalogued clause MUST NOT be reported as \
+         dangling; output:\n{out}"
+    );
+    let _ = std::fs::remove_dir_all(&root);
+
+    // The single named exception stays measured.
+    let root = fixture(
+        "gov_cv",
+        &spec_with_governance("SHOULD", " (the consumer-verify check)"),
+        clean_harness(),
+    );
+    let (ok, out) = run_gate(&root);
+    assert!(
+        !ok && out.contains(&fid("0043")),
+        "KISS-CONFORM-6.1-0005: the consumer-verify SHOULD is the named exception and \
+         MUST stay measured; the gate ignored it:\n{out}"
+    );
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+
 // harness-internal: document lint of KISS-CONFORM-6.1-0005; observes spec text only, so its credit is withdrawn (decredited, #458)
 /// KISS-CONFORM-6.1-0005 — coverage MUST be measured against normative clauses
 /// only (MUST / MUST NOT / SHALL); SHOULD / MAY governance clauses MUST be
