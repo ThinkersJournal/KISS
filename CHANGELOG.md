@@ -3,6 +3,10 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.37.14 — Classify tail: the complex interleaved layout is tested (6.1-0012), 6.0-0001 is definitional (0.37.14 proposed; the PM allocates)
+
+`dtype::c64_pack`/`c64_unpack` and `c128_pack`/`c128_unpack` store a complex element as an interleaved `(real, imag)` pair with the real part in the lower-addressed half (components little-endian, which the clause leaves open), and `tests/classify_complex_layout.rs` pins KISS-CLASSIFY-6.1-0012 against hand-written IEEE 754 literals for `(1.0, 2.0)`, so a swapped half fails it. KISS-CLASSIFY-6.0-0001 moves to `definitional` in `UNBACKED.tsv` and 6.8-0017's note names which half is backed (6.8-0008, -0010, -0011) and which is the external gate; no clause text or wire byte changes. ROADMAP R3.2 records the ruling (pm-kernels, 2026-12-17) and the blocker on 6.3-0004, -0009, -0010. Floor: harness 567 -> 568, untested 394 -> 392.
+
 ## 0.37.13 — two injectivity clauses and three conventions (KISS#167, board 673 B plus C)
 
 Adds `KISS-GRAMMAR-6.8-0015` (op names to tag serializations are injective, read over `conformance/corpus/op_manifest.json`) and `KISS-CLASSIFY-6.8-0019` (a `target_capability` token identifies one namespace and capability-set pair, and the namespaces in `conformance/registry/namespaces.json` are pairwise distinct), each with a test over the published file in `conformance/tests/wire_identity_injectivity.rs`. The dtype table gets only a set-cardinality test over its 38 tokens, no clause. `CONTRIBUTING.md` gains conventions 20 (identity maps are injective, checked over the published file), 21 (classification maps need not be) and 22 (the diagnostics ladder: comment, test, constructor). No wire field, vector or byte changes; capability bits and decline codes stay unstated.
