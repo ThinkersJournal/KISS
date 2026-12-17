@@ -1543,7 +1543,7 @@ node is reachable from the root by more than one sequence of canonical operand i
 extract record for that scalar param uses the **lexicographically-least** such path
 (§6.4-0007), and the region's extract records are emitted in ascending `param_slot` order
 (§6.8-0011). Drives `test_grammar_extract_channel_on_root`,
-`test_grammar_wire_extract_encoding`, and `test_grammar_wire_extract_record_order`. The scalar-bearing node of this vector is the **param leaf** (the `Source` node tagged `param`, §6.4-0013), and the extract record's `param_slot` equals that leaf's `index` (§6.4-0014).
+`test_grammar_wire_extract_encoding`, and `test_grammar_wire_extract_record_order`. The scalar-bearing node of this vector is the **param leaf** (the `Source` node tagged `param`, §6.4-0013), and the extract record's `param_slot` equals that leaf's `index` (§6.4-0014). The rendered G5 (`conformance/corpus/grammar_vectors.json`, built by `g5_region`) is `out = ((a0 * p0) + (a1 * p0)) + p1` with `n_inputs = 2`: the leaf `p0` is one node-table entry reached at `[0, 0, 1]` and `[0, 1, 1]` and extracted at `[0, 0, 1]`; `p1` is reached at `[1]`; the records are authored in descending slot order and emitted in ascending order.
 
 *Negative vectors.* A region binding a strict subset of `[0, n_inputs)` (`BindSetMismatch`,
 detectable only because `n_inputs` is declared, §6.4-0008), a region binding an index

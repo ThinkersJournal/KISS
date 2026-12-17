@@ -162,11 +162,11 @@ fn test_grammar_vectors_state_their_own_population() {
         );
     }
     assert!(
-        json.contains("\"rendered_vectors\": [\"G1\", \"G3\", \"G4\", \"S1\", \"S2\", \"S3\", \"S4\", \"S5\", \"S6\"]"),
+        json.contains("\"rendered_vectors\": [\"G1\", \"G3\", \"G4\", \"G5\", \"S1\", \"S2\", \"S3\", \"S4\", \"S5\", \"S6\"]"),
         "rendered set must be stated"
     );
     assert!(
-        json.contains("\"unrendered_vectors\": [\"G2\", \"G5\"]"),
+        json.contains("\"unrendered_vectors\": [\"G2\"]"),
         "the UNRENDERED vectors must be named — a quiet omission is the defect this closes"
     );
     // The note must say what the byte-match does NOT establish, not merely what it covers.
@@ -190,9 +190,9 @@ fn test_grammar_vectors_state_their_own_population() {
 #[test]
 fn test_grammar_golden_regions_are_singly_defined() {
     let regions = grammar::golden_regions();
-    assert_eq!(regions.len(), 8, "G1, G4 and the six Source vectors S1..S6 are the buildable Appendix A.1 vectors");
+    assert_eq!(regions.len(), 9, "G1, G4, G5 and the six Source vectors S1..S6 are the buildable Appendix A.1 vectors");
     let ids: Vec<&str> = regions.iter().map(|r| r.0).collect();
-    assert_eq!(ids, ["G1", "G4", "S1", "S2", "S3", "S4", "S5", "S6"]);
+    assert_eq!(ids, ["G1", "G4", "G5", "S1", "S2", "S3", "S4", "S5", "S6"]);
     // The canonical builder and the artifact agree by construction — encode the region here and
     // compare to what the generator emitted, so a divergence between the two paths reddens.
     let json = grammar::emit_grammar_vectors_json();

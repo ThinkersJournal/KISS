@@ -930,12 +930,12 @@ pub fn declared_appendix_vectors() -> Vec<String> {
 
 /// The golden region vectors this codec can render, as `(id, description, region)`.
 ///
-/// ⚠️ TWO OF THE FIVE, AND THE ARTIFACT SAYS SO RATHER THAN LEAVING IT TO BE DISCOVERED.
-/// `spec/grammar.md` Appendix A.1 declares G1..G5. G2 (the load-bearing `gather` of §2.4), G3
-/// (tag-equality / default-attribute) and G5 (DAG-shared-target extract) have **no builder
-/// anywhere in this crate** -- measured: zero references to `g2_region`/`g3_region`/`g5_region`
-/// and no `G2_/G3_/G5_GOLDEN` constant. Rendering them is a separate piece of work; claiming
-/// them here would be the defect this artifact exists to remove.
+/// ⚠️ G2 IS NOT HERE, AND THE ARTIFACT SAYS SO RATHER THAN LEAVING IT TO BE DISCOVERED.
+/// `spec/grammar.md` Appendix A.1 declares G1..G5. G2 (the load-bearing `gather` of §2.4) has no
+/// builder in this crate (it waits on the OpAttrs byte freeze, §8-0008) and is listed in
+/// `unrendered_vectors`; G3 is rendered as a `tag_vectors` entry; G5 is `g5_region` (the param-leaf
+/// model of §6.4-0014 made the scalar-bearing node definable). Claiming a vector without a builder
+/// would be the defect this artifact exists to remove.
 pub fn golden_regions() -> Vec<(&'static str, &'static str, Region)> {
     vec![
         (
@@ -948,6 +948,11 @@ pub fn golden_regions() -> Vec<(&'static str, &'static str, Region)> {
             "repeated-bind / structural dedup, out = a + a",
             g4_region(),
         ),
+        (
+            "G5",
+            "DAG-shared param leaf, out = ((a0 * p0) + (a1 * p0)) + p1; extracts p0 at least path [0,0,1], p1 at [1], emitted ascending",
+            g5_region(),
+        ),
         ("S1", "Source const: f32 quiet NaN with payload 0x7FC00001, out = a + c", source_region(SourceLeaf::Const { dtype: "f32".into(), bits: 0x7FC0_0001u32.to_le_bytes().to_vec() })),
         ("S2", "Source param(3), out = a + p3", source_region(SourceLeaf::Param(3))),
         ("S3", "Source coord(1), out = a + coord(1)", source_region(SourceLeaf::Coord(1))),
@@ -955,6 +960,39 @@ pub fn golden_regions() -> Vec<(&'static str, &'static str, Region)> {
         ("S5", "Source extent(0), out = a + extent(0)", source_region(SourceLeaf::Extent(0))),
         ("S6", "Source reduced_count, out = a + reduced_count", source_region(SourceLeaf::ReducedCount)),
     ]
+}
+
+/// Appendix A.1 vector **G5** — the DAG-shared-target extract vector (§6.4-0007, §6.8-0006, §6.8-0011, §6.4-0014).
+/// `out = ((a0 * p0) + (a1 * p0)) + p1`, `n_inputs = 2`: the param leaf `p0` is ONE node-table entry reached by two
+/// paths from the root, and `p1` is a second param. The extract records are authored in DESCENDING slot order, so
+/// the encoder's ascending-`param_slot` emission (§6.8-0011) is exercised.
+///
+/// Canonical operand order (§6.4-0010; kinds order `Bind` 0x00 < `Op` 0x01 < `Source` 0x02): the outer `add` is
+/// `[inner add, p1]`; the inner `add` is `[mul(a0, p0), mul(a1, p0)]` (the two `mul` keys agree up to the `Bind`
+/// index byte, `a0 < a1`); each `mul` is `[Bind, p0]`. So `p0` is at `[0, 0, 1]` and `[0, 1, 1]`, and the
+/// lexicographically-least is `[0, 0, 1]`; `p1` is at `[1]`.
+pub fn g5_region() -> Region {
+    let shared = Node::Source(SourceLeaf::Param(0));
+    let mut r = Region::new(
+        2,
+        "1",
+        "1",
+        Node::op(
+            "add",
+            vec![
+                Node::op(
+                    "add",
+                    vec![
+                        Node::op("mul", vec![Node::Bind(0), shared.clone()]),
+                        Node::op("mul", vec![Node::Bind(1), shared]),
+                    ],
+                ),
+                Node::Source(SourceLeaf::Param(1)),
+            ],
+        ),
+    );
+    r.extracts = vec![Extract { path: vec![1], param_slot: 1 }, Extract { path: vec![0, 0, 1], param_slot: 0 }];
+    r
 }
 
 /// `out = a + <leaf>`: the one-op region the Appendix A.1 `Source` vectors S1..S6 pin (§6.4-0013).
@@ -1158,15 +1196,15 @@ pub fn emit_grammar_vectors_json() -> String {
 /// The artifact's stated population. ⚠️ PARTIAL AND STATED, NOT LEFT TO BE DISCOVERED --
 /// the 16(d) principle, and the same discipline the `structure_key_vectors` coverage note uses.
 const COVERAGE_NOTE: &str = "This artifact carries the region WIRE FORM of the Appendix A.1 \
-golden vectors this codec can build: G1 and G4, plus the tag canonical serialization of G3 (`tag_vectors`). It is generated from conformance/src/grammar.rs, \
+golden vectors this codec can build: G1, G4 and G5, plus the tag canonical serialization of G3 (`tag_vectors`). It is generated from conformance/src/grammar.rs, \
 and conformance/tests/grammar_vectors.rs asserts (a) the committed file is byte-identical to a \
 fresh generation, so a stale artifact fails CI, and (b) the rendered bytes agree with the \
 hand-maintained hex in spec/grammar.md Appendix A.1 -- which is the binding that did not exist \
 before: the goldens were a Rust `const` with no tie to the spec, so the two could diverge \
 silently. WHAT THIS DOES NOT CARRY, each with a different reason so a reader knows what to do \
-next: (i) G2 and G5 are DECLARED in Appendix A.1 and have no builder in this crate, so they \
-are named in `unrendered_vectors` rather than omitted quietly -- rendering them needs the gather \
-region (gated on the OpAttrs byte freeze) and the extract shape built, not a wider corpus. (ii) The op vocabulary is NOT \
+next: (i) G2 is DECLARED in Appendix A.1 and has no builder in this crate, so it \
+is named in `unrendered_vectors` rather than omitted quietly -- rendering it needs the gather \
+region (gated on the OpAttrs byte freeze), not a wider corpus. (ii) The op vocabulary is NOT \
 exercised: G1 and G4 place `add`, `mul` and (via G2, absent) `gather`, so a divergence on any \
 other KISS-Ops op name is invisible to a byte-match against this set -- op-name agreement is a \
 different instrument's job. (iii) The declared KISS-Classify op-CATEGORY set has 24 members and \
