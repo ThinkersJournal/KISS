@@ -26,7 +26,59 @@ pub struct CellOperand {
     /// The operand's `quant.block_shape` (§6.3-0009b), empty iff it carries no `quant` record. The weight's
     /// product is the block length keyed from `sk8` (§6.6-0022).
     pub block_shape: Vec<u16>,
+    /// The `quant` record's fields the key does NOT consume (§6.3-0009): `family`, `sub_byte_bits`, `scale_placement`.
+    /// Carried for binding only; `None` iff the operand carries no `quant` record.
+    pub quant_carried: Option<QuantCarried>,
+    /// The operand's `symbolic_extent` record (§6.3-0010), carried for binding; it never reaches the key.
+    pub symbolic_extent: Option<SymbolicExtent>,
 }
+
+/// The `quant` record fields Classify carries but does not key (§6.3-0009): `family` and `scale_placement` are opaque
+/// tokens uninterpreted by Classify at this schema version, `sub_byte_bits` a pinned `u8`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QuantCarried {
+    pub family: String,
+    pub sub_byte_bits: u8,
+    pub scale_placement: String,
+}
+
+/// `kind` of a `symbolic_extent` record (§6.3-0010): an **uninterpreted tag** at this schema version; it carries
+/// no bounds, interval or affine coefficients.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SymbolicKind {
+    Scalar,
+    Range,
+    Affine,
+}
+
+impl SymbolicKind {
+    /// The tag for a spelled kind; anything outside `{scalar, range, affine}` is `None`.
+    pub fn from_token(t: &str) -> Option<Self> {
+        match t {
+            "scalar" => Some(Self::Scalar),
+            "range" => Some(Self::Range),
+            "affine" => Some(Self::Affine),
+            _ => None,
+        }
+    }
+}
+
+/// The `symbolic_extent` record (§6.3-0010): `{axis (u8, < rank), kind}` and nothing else. It flags that the named
+/// axis's LIVE length is dynamic while its capacity (`extents[axis]`) keys the strides and the index width.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SymbolicExtent {
+    pub axis: u8,
+    pub kind: SymbolicKind,
+}
+
+impl SymbolicExtent {
+    /// A record for an operand of `rank`; `None` iff `axis >= rank` (§6.3-0010: `axis` is `< rank`). The spec pins
+    /// no decline spelling for that case, so none is invented here.
+    pub fn new(axis: u8, kind: SymbolicKind, rank: usize) -> Option<Self> {
+        (usize::from(axis) < rank).then_some(Self { axis, kind })
+    }
+}
+
 
 /// A cell and the caller-declared facts (§6.6-0012).
 #[derive(Debug, Clone)]
