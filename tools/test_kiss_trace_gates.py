@@ -178,6 +178,9 @@ def run_report(tmp, rows, harness_src):
             f.write(spec_with(rows) if s == "ops" else "")
     with open(os.path.join(conf, "fixture_tests.rs"), "w", encoding="utf-8") as f:
         f.write(harness_src)
+    # 6.1-0008: the gate is scoped to a DECLARED coverage set; a fixture suite declares them all.
+    with open(os.path.join(conf, kt.COVERAGE_SET_FILE), "w", encoding="utf-8", newline="") as f:
+        f.write("".join(f"KISS-{x.upper()}\tnone stated\n" for x in STEMS if x != "umbrella"))
     tool = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kiss_trace.py")
     try:
         # An explicit ceiling, because `kiss_trace` itself spawns subprocesses

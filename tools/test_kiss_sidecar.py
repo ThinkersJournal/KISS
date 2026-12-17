@@ -108,6 +108,38 @@ class SidecarDrift(unittest.TestCase):
         with self.seeded(doc):
             self.assertEqual(s.drift(STEM), [])
 
+    # Appendix E field-level conformance (6.1-0007): each defect is seeded on a copy of the real doc,
+    # and the unseeded doc is the control (test_the_real_sidecar_is_clean).
+    def _seeded_problems(self, mutate):
+        doc = json.loads(s.dumps(self.doc))
+        mutate(doc)
+        return s.schema_problems(doc)
+
+    def test_a_missing_required_clause_field_is_rejected(self):
+        self.assertEqual(s.schema_problems(self.doc), [])
+        self.assertTrue(any("missing REQUIRED field 'section'" in p for p in
+                            self._seeded_problems(lambda d: d["clauses"][0].pop("section"))))
+
+    def test_a_missing_required_top_level_field_is_rejected(self):
+        self.assertTrue(any("missing REQUIRED top-level field 'generator'" in p for p in
+                            self._seeded_problems(lambda d: d.pop("generator"))))
+
+    def test_an_unknown_field_is_rejected(self):
+        self.assertTrue(any("unknown field 'extra'" in p for p in
+                            self._seeded_problems(lambda d: d["clauses"][0].update(extra=1))))
+
+    def test_a_non_enumerant_status_or_generator_is_rejected(self):
+        self.assertTrue(any("status 'pending'" in p for p in
+                            self._seeded_problems(lambda d: d["clauses"][0].update(status="pending"))))
+        self.assertTrue(any("generator 'x'" in p for p in
+                            self._seeded_problems(lambda d: d.update(generator="x"))))
+
+    def test_a_normative_flag_contradicting_its_keyword_is_rejected(self):
+        def flip(d):
+            d["clauses"][0]["keyword"] = "MAY"
+            d["clauses"][0]["normative"] = True
+        self.assertTrue(any("contradicts keyword" in p for p in self._seeded_problems(flip)))
+
 
 if __name__ == "__main__":
     if not __debug__:

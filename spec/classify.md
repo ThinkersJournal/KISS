@@ -12,8 +12,9 @@
 > ID `KISS-CLASSIFY-<section>-<nnnn>`, and each MUST/SHALL maps 1:1 to at least one
 > named KISS-Conform test. The KISS-Conform suite build FAILS on any normative MUST
 > without a mapped test. *(Enforcement correction, 2026-11-13, a statement about what is enforced and not a normative change: in this Draft repository CI enforces a coverage **ratchet**, which fails on regression, not on every untested MUST; see `README.md`, "How coverage is enforced".)* KISS-Classify is a **plain-old-data vocabulary tier**: its
-> §6 tables and its clause sidecar are generated from one canonical schema so they
-> cannot drift.
+> clause sidecar is generated from one canonical schema (`spec/schema/classify.schema.json`),
+> and the §6 prose is hand-written and checked against that sidecar by the clause-ID
+> token match, so a clause cannot be added to one and not the other.
 
 ---
 
@@ -2797,9 +2798,9 @@ Every normative clause above appears in this matrix exactly once; the KISS-Confo
 build fails if any clause ID lacks a passing mapped test (bidirectional
 traceability, a restatement of umbrella §3.3). Clause IDs are mirrored in the
 machine-readable sidecar (`kiss-classify.validusage.json` analog) kept in sync by
-the traceability lint; for this plain-old-data vocabulary tier, both the prose
-tables of §6 and the sidecar are generated from the one canonical schema so they
-cannot drift.
+the traceability lint; for this plain-old-data vocabulary tier, the sidecar is
+generated from the one canonical schema (`spec/schema/classify.schema.json`) and the
+§6 prose is checked against it by the clause-ID token match, so they cannot drift.
 
 ---
 

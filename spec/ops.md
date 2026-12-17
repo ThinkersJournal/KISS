@@ -3474,8 +3474,9 @@ KISS-Conform build fails if any clause ID lacks a passing mapped test (bidirecti
 traceability); that failure condition is the umbrella's rule, restated here informatively
 rather than as a free-standing KISS-Ops clause. Clause IDs are mirrored in the machine-
 readable sidecar (`kiss-ops.validusage.json` analog) kept in sync by the traceability
-lint, and — because KISS-Ops is a plain-old-data vocabulary — both the prose tables and
-the sidecar are generated from the canonical op schema so they cannot drift.
+lint, and — because KISS-Ops is a plain-old-data vocabulary — the sidecar is generated
+from the canonical schema (`spec/schema/ops.schema.json`) and the prose is checked
+against it by the clause-ID token match, so they cannot drift.
 
 ---
 

@@ -78,6 +78,73 @@ def build(stem):
     }
 
 
+# --- 6.1-0006: a POD-tier sidecar is GENERATED from a canonical clause-metadata schema ----------
+#
+# `spec/schema/<stem>.schema.json` (pm-kernels ruling 2026-12-17, option A) holds, per clause, only what
+# is decided by hand: the id remainder, the keyword, and where it differs from the default the section,
+# status and determinism class. The generator DERIVES the rest (the full clause id from the token, the
+# default section from the id, `normative` from the keyword), orders the clauses, and writes the sidecar
+# with `generator: canonical-schema`. The prose stays hand-written and is reconciled to the sidecar by the
+# clause-ID token match (6.2-0004); the schema, not the prose, is what the sidecar is regenerated from.
+POD_STEMS = ("classify", "ops")
+SCHEMA_TOP = {"sub_standard_token", "wire_abi_schema_version", "clauses"}
+SCHEMA_CLAUSE = {"id", "keyword"}
+SCHEMA_CLAUSE_OPT = {"section", "status", "determinism_class"}
+
+
+def schema_path(stem, spec_dir=None):
+    return os.path.join(spec_dir or SPEC, "schema", stem + ".schema.json")
+
+
+def load_schema(stem, spec_dir=None):
+    with open(schema_path(stem, spec_dir), encoding="utf-8", newline="") as f:
+        return json.loads(f.read())
+
+
+def generate(schema):
+    """The sidecar document for a canonical schema. Pure: the same schema gives the same bytes."""
+    token = schema["sub_standard_token"]
+    clauses = []
+    for e in schema["clauses"]:
+        c = {
+            "clause_id": f"{token}-{e['id']}",
+            "keyword": e["keyword"],
+            "normative": e["keyword"] in NORMATIVE,
+            "section": e.get("section", e["id"].split("-")[0]),
+            "status": e.get("status", "live"),
+        }
+        if "determinism_class" in e:
+            c["determinism_class"] = e["determinism_class"]
+        clauses.append(c)
+    clauses.sort(key=lambda c: c["clause_id"])
+    return {
+        "clauses": clauses,
+        "generator": "canonical-schema",
+        "sub_standard_token": token,
+        "wire_abi_schema_version": schema["wire_abi_schema_version"],
+    }
+
+
+def schema_file_problems(schema):
+    """Shape of a canonical schema file; the generator indexes these fields, so check them first."""
+    if not isinstance(schema, dict):
+        return ["schema top level is not an object"]
+    out = [f"schema is missing field {f!r}" for f in sorted(SCHEMA_TOP - set(schema))]
+    out += [f"schema has unknown field {f!r}" for f in sorted(set(schema) - SCHEMA_TOP)]
+    if not isinstance(schema.get("clauses"), list):
+        return out + ["schema `clauses` is not an array"]
+    for i, e in enumerate(schema["clauses"]):
+        if not isinstance(e, dict):
+            out.append(f"schema clauses[{i}] is not an object")
+            continue
+        who = e.get("id", f"clauses[{i}]")
+        out += [f"schema {who}: missing field {f!r}" for f in sorted(SCHEMA_CLAUSE - set(e))]
+        out += [f"schema {who}: unknown field {f!r}" for f in sorted(set(e) - SCHEMA_CLAUSE - SCHEMA_CLAUSE_OPT)]
+        if "keyword" in e and e["keyword"] not in KEYWORD_SET:
+            out.append(f"schema {who}: keyword {e['keyword']!r} is not an enumerant")
+    return out
+
+
 def dumps(doc):
     """Appendix E serialization: sorted keys, no insignificant whitespace, LF."""
     return json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n"
@@ -97,10 +164,74 @@ def unset_count(doc):
     return 1 if doc.get("wire_abi_schema_version") in (None, NOT_STATED) else 0
 
 
+TOP_FIELDS = {"sub_standard_token", "wire_abi_schema_version", "generator", "clauses"}
+CLAUSE_REQUIRED = {"clause_id", "section", "keyword", "normative", "status"}
+CLAUSE_FIELDS = CLAUSE_REQUIRED | {"determinism_class"}
+GENERATOR_ENUM = {"canonical-schema", "hand-maintained"}
+STATUS_ENUM = {"live", "retired"}
+KEYWORD_SET = {"MUST", "MUST NOT", "SHALL", "SHOULD", "MAY"}
+
+
+def schema_problems(doc):
+    """Appendix E field-level conformance (6.1-0007): a sidecar that omits a REQUIRED field, carries an
+    unknown field, or violates an enumerant is rejected. Returns human-readable lines (empty = conforms)."""
+    out = []
+    if not isinstance(doc, dict):
+        return ["sidecar top level is not an object"]
+    for f in sorted(TOP_FIELDS - set(doc)):
+        out.append(f"missing REQUIRED top-level field {f!r}")
+    for f in sorted(set(doc) - TOP_FIELDS):
+        out.append(f"unknown top-level field {f!r}")
+    if "generator" in doc and doc["generator"] not in GENERATOR_ENUM:
+        out.append(f"generator {doc['generator']!r} is not an enumerant")
+    for f in ("sub_standard_token", "wire_abi_schema_version"):
+        if f in doc and not isinstance(doc[f], str):
+            out.append(f"{f} is not a string")
+    clauses = doc.get("clauses")
+    if not isinstance(clauses, list):
+        return out + ["`clauses` is not an array"]
+    for i, c in enumerate(clauses):
+        if not isinstance(c, dict):
+            out.append(f"clauses[{i}] is not an object")
+            continue
+        who = c.get("clause_id", f"clauses[{i}]")
+        for f in sorted(CLAUSE_REQUIRED - set(c)):
+            out.append(f"{who}: missing REQUIRED field {f!r}")
+        for f in sorted(set(c) - CLAUSE_FIELDS):
+            out.append(f"{who}: unknown field {f!r}")
+        if "keyword" in c and c["keyword"] not in KEYWORD_SET:
+            out.append(f"{who}: keyword {c['keyword']!r} is not an enumerant")
+        if "status" in c and c["status"] not in STATUS_ENUM:
+            out.append(f"{who}: status {c['status']!r} is not an enumerant")
+        if "normative" in c:
+            if not isinstance(c["normative"], bool):
+                out.append(f"{who}: normative is not a boolean")
+            elif "keyword" in c and c["normative"] != (c["keyword"] in NORMATIVE):
+                out.append(f"{who}: normative={c['normative']} contradicts keyword {c['keyword']!r}")
+    return out
+
+
 def drift(stem, spec_dir=None):
     """The 6.2-0004 reconciliation. Returns a list of human-readable drift lines (empty = none)."""
     raw, doc = load(stem, spec_dir)
-    problems = []
+    problems = list(schema_problems(doc))
+    if problems:
+        return problems   # the field-level checks below index the fields this one just validated
+    # 6.1-0006 / 6.2-0004: a POD-tier sidecar MUST equal its canonical-schema regeneration; any other
+    # sidecar is hand-maintained and MUST say so (the `generator` field records how it was produced).
+    if stem in POD_STEMS:
+        if not os.path.isfile(schema_path(stem, spec_dir)):
+            problems.append(f"POD-tier sidecar has no canonical schema at spec/schema/{stem}.schema.json (6.1-0006)")
+        else:
+            sch = load_schema(stem, spec_dir)
+            sp = schema_file_problems(sch)
+            if sp:
+                problems += sp
+            elif raw != dumps(generate(sch)):
+                problems.append("sidecar does not match its canonical-schema regeneration (6.1-0006 drift): "
+                                "regenerate it with `kiss_sidecar.py --generate " + stem + "`")
+    elif doc.get("generator") != "hand-maintained":
+        problems.append(f"generator {doc.get('generator')!r} on a non-POD sidecar: only POD tiers are canonical-schema")
     if raw != dumps(doc):
         problems.append("sidecar is not in Appendix E byte-deterministic form (sorted keys, no whitespace, LF)")
     if doc.get("sub_standard_token") != "KISS-" + stem.upper():
@@ -151,6 +282,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--write", nargs="+", metavar="STEM", help="seed these sidecars from prose (once)")
     ap.add_argument("--force", action="store_true", help="allow --write over an existing sidecar")
+    ap.add_argument("--generate", nargs="+", metavar="STEM", help="write POD-tier sidecars from spec/schema/")
     ap.add_argument("--check", nargs="*", metavar="STEM", help="6.2-0004 drift check (default: all present)")
     a = ap.parse_args(argv)
     if a.write:
@@ -163,6 +295,20 @@ def main(argv=None):
             with open(sidecar_path(stem), "w", encoding="utf-8", newline="") as f:
                 f.write(dumps(build(stem)))
             print(f"seeded spec/sidecar/{stem}.json")
+        return 0
+    if a.generate:
+        for stem in a.generate:
+            if stem not in POD_STEMS:
+                print(f"REFUSED {stem}: only the POD tiers {POD_STEMS} are generated (6.1-0006)")
+                return 2
+            sch = load_schema(stem)
+            sp = schema_file_problems(sch)
+            if sp:
+                print("\n".join(f"  {x}" for x in sp))
+                return 1
+            with open(sidecar_path(stem), "w", encoding="utf-8", newline="") as f:
+                f.write(dumps(generate(sch)))
+            print(f"generated spec/sidecar/{stem}.json from spec/schema/{stem}.schema.json")
         return 0
     if a.check is not None:
         stems = a.check or present()

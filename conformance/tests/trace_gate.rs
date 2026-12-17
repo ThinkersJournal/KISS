@@ -56,7 +56,24 @@ fn fixture(tag: &str, ops_body: &str, harness: &str) -> PathBuf {
         std::fs::write(spec.join(format!("{s}.md")), content).expect("write spec stem");
     }
     std::fs::write(conf.join("fixture_tests.rs"), harness).expect("write harness");
+    write_coverage_set(&root, &default_coverage_rows(&[]));
     root
+}
+
+const NOT_STATED: &str = "none stated (editor: KISS lane, pending ratification)";
+
+/// The declared-coverage-set rows covering every sub-standard except `omit`, each at the
+/// sidecars' own "none stated" version string (what the fixtures' sidecars carry).
+fn default_coverage_rows(omit: &[&str]) -> String {
+    STEMS
+        .iter()
+        .filter(|s| **s != "umbrella" && !omit.contains(*s))
+        .map(|s| format!("KISS-{}\t{NOT_STATED}\n", s.to_uppercase()))
+        .collect()
+}
+
+fn write_coverage_set(root: &Path, rows: &str) {
+    std::fs::write(root.join("conformance").join("COVERAGE_SET.tsv"), rows).expect("write coverage set");
 }
 
 /// Run the gate over a fixture; returns (exited_zero, combined output).
@@ -175,12 +192,52 @@ fn write_ops_sidecar(root: &Path, retired: Option<&str>) {
     ids.sort();
     let list: Vec<String> = ids.iter().map(|(i, st)| clause(i, st)).collect();
     let body = format!(
-        "{{\"clauses\":[{}],\"generator\":\"hand-maintained\",\"sub_standard_token\":\"KISS-OPS\",\"wire_abi_schema_version\":\"none stated (editor: KISS lane, pending ratification)\"}}\n",
+        "{{\"clauses\":[{}],\"generator\":\"canonical-schema\",\"sub_standard_token\":\"KISS-OPS\",\"wire_abi_schema_version\":\"none stated (editor: KISS lane, pending ratification)\"}}\n",
         list.join(",")
     );
+    let entry = |id: &str, status: &str| {
+        let rest = id.strip_prefix("KISS-OPS-").expect("an ops id");
+        if status == "live" {
+            format!("{{\"id\":\"{rest}\",\"keyword\":\"MUST\"}}")
+        } else {
+            format!("{{\"id\":\"{rest}\",\"keyword\":\"MUST\",\"status\":\"{status}\"}}")
+        }
+    };
+    let schema_list: Vec<String> = ids.iter().map(|(i, st)| entry(i, st)).collect();
+    write_sidecars(root, &body, &ops_schema_text(&schema_list.join(",")), &[]);
+}
+
+/// The ops canonical schema file text (option A): the hand-decided clause metadata the POD-tier
+/// sidecar is regenerated from.
+fn ops_schema_text(entries: &str) -> String {
+    format!(
+        "{{\"clauses\":[{entries}],\"sub_standard_token\":\"KISS-OPS\",\"wire_abi_schema_version\":\"none stated (editor: KISS lane, pending ratification)\"}}\n"
+    )
+}
+
+/// Write `spec/sidecar/`: the given ops sidecar text, and an EMPTY Appendix E sidecar for every
+/// other sub-standard except those in `omit` (a suite that keeps sidecars keeps one per stem).
+fn write_sidecars(root: &Path, ops_body: &str, ops_schema: &str, omit: &[&str]) {
     let dir = root.join("spec").join("sidecar");
     std::fs::create_dir_all(&dir).expect("mkdir sidecar");
-    std::fs::write(dir.join("ops.json"), body).expect("write sidecar");
+    std::fs::write(dir.join("ops.json"), ops_body).expect("write ops sidecar");
+    let sdir = root.join("spec").join("schema");
+    std::fs::create_dir_all(&sdir).expect("mkdir schema");
+    std::fs::write(sdir.join("ops.schema.json"), ops_schema).expect("write ops schema");
+    // classify is the other POD tier: an empty schema and its (empty) generated sidecar.
+    std::fs::write(
+        sdir.join("classify.schema.json"),
+        "{\"clauses\":[],\"sub_standard_token\":\"KISS-CLASSIFY\",\"wire_abi_schema_version\":\"none stated (editor: KISS lane, pending ratification)\"}\n",
+    )
+    .expect("write classify schema");
+    for stem in STEMS.iter().filter(|s| **s != "umbrella" && **s != "ops" && !omit.contains(*s)) {
+        let generator = if *stem == "classify" { "canonical-schema" } else { "hand-maintained" };
+        let body = format!(
+            "{{\"clauses\":[],\"generator\":\"{generator}\",\"sub_standard_token\":\"KISS-{}\",\"wire_abi_schema_version\":\"none stated (editor: KISS lane, pending ratification)\"}}\n",
+            stem.to_uppercase()
+        );
+        std::fs::write(dir.join(format!("{stem}.json")), body).expect("write sidecar");
+    }
 }
 
 /// KISS-CONFORM-6.2-0003 — the build MUST fail on a test citing a retired / burned clause id.
@@ -324,6 +381,307 @@ fn test_conform_every_clause_has_test() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+// ---- KISS-CONFORM-6.1-0007 — the sidecar is the sole clause source ---------
+
+/// The ops sidecar text for the clean fixture, with `edit` applied to its one clause object.
+fn ops_sidecar_text(clause_json: &str) -> String {
+    format!(
+        "{{\"clauses\":[{clause_json}],\"generator\":\"canonical-schema\",\"sub_standard_token\":\"KISS-OPS\",\"wire_abi_schema_version\":\"none stated (editor: KISS lane, pending ratification)\"}}\n"
+    )
+}
+
+fn good_ops_schema() -> String {
+    ops_schema_text("{\"id\":\"6.99-0042\",\"keyword\":\"MUST\"}")
+}
+
+fn good_clause() -> String {
+    format!(
+        "{{\"clause_id\":\"{}\",\"keyword\":\"MUST\",\"normative\":true,\"section\":\"6.99\",\"status\":\"live\"}}",
+        fid("0042")
+    )
+}
+
+/// Run the gate over the clean suite with the given sidecars; returns (ok, output).
+fn gate_with_sidecars(tag: &str, spec: &str, ops_sidecar: &str, omit: &[&str]) -> (bool, String) {
+    let root = fixture(tag, spec, clean_harness());
+    write_sidecars(&root, ops_sidecar, &good_ops_schema(), omit);
+    let r = run_gate(&root);
+    let _ = std::fs::remove_dir_all(&root);
+    r
+}
+
+/// KISS-CONFORM-6.1-0007 — the sidecar MUST be the sole authoritative clause source; the
+/// matrix's clause set MUST be exactly the union of the covered sidecars' clause sets; a sidecar
+/// not conforming to Appendix E MUST be rejected; prose MUST NOT be an independent clause source.
+///
+/// Run through the real gate over fixtures, one defect each, with the matching control (the same
+/// suite with a conforming sidecar is accepted) so no rejection is the fixture's own shape.
+#[test]
+fn test_conform_sidecar_sole_authority() {
+    let (ok, out) = gate_with_sidecars("sc_ctl", &clean_spec(), &ops_sidecar_text(&good_clause()), &[]);
+    assert!(ok, "control: a suite whose sidecars match its matrix MUST be accepted:\n{out}");
+
+    // A sidecar clause the matrix lacks: the matrix is not the union of the sidecars.
+    let extra = format!(
+        "{},{{\"clause_id\":\"{}\",\"keyword\":\"MUST\",\"normative\":true,\"section\":\"6.99\",\"status\":\"live\"}}",
+        good_clause(),
+        fid("0044")
+    );
+    let (ok, out) = gate_with_sidecars("sc_extra", &clean_spec(), &ops_sidecar_text(&extra), &[]);
+    assert!(
+        !ok && out.contains(&fid("0044")) && out.contains("sidecar clause not in the matrix"),
+        "KISS-CONFORM-6.1-0007: the matrix MUST be exactly the union of the sidecars; a sidecar \
+         clause missing from it was accepted:\n{out}"
+    );
+
+    // Prose is not an independent clause source: a prose clause the sidecar lacks is rejected.
+    let (ok, out) = gate_with_sidecars("sc_prose", &clean_spec(), &ops_sidecar_text(""), &[]);
+    assert!(
+        !ok && out.contains(&fid("0042")),
+        "KISS-CONFORM-6.1-0007: prose MUST NOT stand in as a clause source; a prose clause \
+         absent from its sidecar was accepted:\n{out}"
+    );
+
+    // Appendix E: a missing REQUIRED field, an unknown field, an enumerant violation, and a
+    // normative flag contradicting its keyword are each rejected.
+    let id = fid("0042");
+    let variants: [(&str, String, &str); 4] = [
+        ("sc_req", format!("{{\"clause_id\":\"{id}\",\"keyword\":\"MUST\",\"normative\":true,\"status\":\"live\"}}"), "missing REQUIRED field"),
+        ("sc_unk", format!("{{\"clause_id\":\"{id}\",\"extra\":1,\"keyword\":\"MUST\",\"normative\":true,\"section\":\"6.99\",\"status\":\"live\"}}"), "unknown field"),
+        ("sc_enum", format!("{{\"clause_id\":\"{id}\",\"keyword\":\"MUST\",\"normative\":true,\"section\":\"6.99\",\"status\":\"pending\"}}"), "not an enumerant"),
+        ("sc_norm", format!("{{\"clause_id\":\"{id}\",\"keyword\":\"MAY\",\"normative\":true,\"section\":\"6.99\",\"status\":\"live\"}}"), "contradicts keyword"),
+    ];
+    for (tag, clause, expect) in variants {
+        let (ok, out) = gate_with_sidecars(tag, &clean_spec(), &ops_sidecar_text(&clause), &[]);
+        assert!(
+            !ok && out.contains(expect),
+            "KISS-CONFORM-6.1-0007: a sidecar not conforming to Appendix E MUST be rejected \
+             (expected `{expect}`):\n{out}"
+        );
+    }
+
+    // A suite that keeps sidecars keeps one per sub-standard.
+    let (ok, out) = gate_with_sidecars("sc_missing", &clean_spec(), &ops_sidecar_text(&good_clause()), &["emit"]);
+    assert!(
+        !ok && out.contains("no sidecar for emit"),
+        "KISS-CONFORM-6.1-0007: a sub-standard with no sidecar MUST be rejected, or prose stands \
+         in as its clause source:\n{out}"
+    );
+}
+
+// ---- KISS-CONFORM-6.1-0006 — a POD-tier sidecar is generated from its canonical schema ----
+
+/// KISS-CONFORM-6.1-0006 — for the plain-old-data tiers (Classify, Ops) the sidecar MUST be
+/// generated from the canonical schema, and KISS-Conform MUST reject a POD-tier sidecar that does
+/// not match its canonical-schema regeneration as drift.
+///
+/// Through the real gate: the control (sidecar equals its regeneration) is accepted, then one
+/// corruption each is seeded on the sidecar, the schema, the generator field and the schema's
+/// presence, and every one must be rejected. The live suite's two POD sidecars are checked last.
+#[test]
+fn test_conform_pod_sidecar_generated() {
+    let (ok, out) = gate_with_sidecars("pod_ctl", &clean_spec(), &ops_sidecar_text(&good_clause()), &[]);
+    assert!(ok, "control: a POD sidecar equal to its regeneration MUST be accepted:\n{out}");
+
+    let regen = "canonical-schema regeneration";
+    // The sidecar is edited by hand (its `section`, which the prose cannot contradict).
+    let hand_edited = ops_sidecar_text(&good_clause().replace("\"6.99\"", "\"6.98\""));
+    let (ok, out) = gate_with_sidecars("pod_sidecar", &clean_spec(), &hand_edited, &[]);
+    assert!(
+        !ok && out.contains(regen),
+        "KISS-CONFORM-6.1-0006: a POD sidecar that differs from its regeneration MUST be rejected \
+         as drift; a hand-edited one was accepted:\n{out}"
+    );
+
+    // The schema moves and the sidecar does not: the regeneration no longer matches.
+    let root = fixture("pod_schema", &clean_spec(), clean_harness());
+    let moved = ops_schema_text("{\"id\":\"6.99-0042\",\"keyword\":\"MUST\",\"section\":\"6.98\"}");
+    write_sidecars(&root, &ops_sidecar_text(&good_clause()), &moved, &[]);
+    let (ok, out) = run_gate(&root);
+    let _ = std::fs::remove_dir_all(&root);
+    assert!(
+        !ok && out.contains(regen),
+        "KISS-CONFORM-6.1-0006: a schema change the sidecar does not follow MUST be rejected:\n{out}"
+    );
+
+    // A POD sidecar that says it is hand-maintained is not generated.
+    let hand_gen = ops_sidecar_text(&good_clause()).replace("canonical-schema", "hand-maintained");
+    let (ok, out) = gate_with_sidecars("pod_gen", &clean_spec(), &hand_gen, &[]);
+    assert!(
+        !ok && out.contains(regen),
+        "KISS-CONFORM-6.1-0006: a POD sidecar recorded as hand-maintained MUST be rejected:\n{out}"
+    );
+
+    // No schema at all.
+    let root = fixture("pod_noschema", &clean_spec(), clean_harness());
+    write_sidecars(&root, &ops_sidecar_text(&good_clause()), &good_ops_schema(), &[]);
+    std::fs::remove_file(root.join("spec").join("schema").join("ops.schema.json")).expect("remove schema");
+    let (ok, out) = run_gate(&root);
+    let _ = std::fs::remove_dir_all(&root);
+    assert!(
+        !ok && out.contains("no canonical schema"),
+        "KISS-CONFORM-6.1-0006: a POD tier with no canonical schema MUST be rejected:\n{out}"
+    );
+
+    // The live suite: the two POD sidecars regenerate byte-identically from spec/schema/.
+    let tool = repo_root().join("tools").join("kiss_sidecar.py");
+    let out = Command::new("python")
+        .arg(&tool)
+        .args(["--check", "classify", "ops"])
+        .output()
+        .expect("kiss_sidecar.py is a required dependency of this suite");
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(
+        out.status.success() && text.contains("classify") && text.contains("ops"),
+        "KISS-CONFORM-6.1-0006: the live POD sidecars MUST match their canonical-schema regeneration:\n{text}"
+    );
+}
+
+// ---- KISS-CONFORM-6.2-0004 — drift fails the build ---------------------------
+
+/// KISS-CONFORM-6.2-0004 — the build MUST fail on drift, detected by a deterministic clause-ID
+/// token match: every clause-ID token in a sub-standard's prose MUST appear in its sidecar, every
+/// sidecar clause ID MUST appear in the prose, and a POD-tier sidecar MUST match its
+/// canonical-schema regeneration.
+///
+/// Both directions of the token match and the POD regeneration, each seeded alone against the same
+/// accepted control, through the real gate.
+#[test]
+fn test_conform_build_fails_drift() {
+    let (ok, out) = gate_with_sidecars("dr_ctl", &clean_spec(), &ops_sidecar_text(&good_clause()), &[]);
+    assert!(ok, "control: prose and sidecar in step MUST be accepted:\n{out}");
+
+    // Prose -> sidecar: a token in the prose that the sidecar lacks.
+    let (ok, out) = gate_with_sidecars("dr_prose", &clean_spec(), &ops_sidecar_text(""), &[]);
+    assert!(
+        !ok && out.contains(&fid("0042")) && out.contains("in the prose, not in the sidecar"),
+        "KISS-CONFORM-6.2-0004: a clause id in the prose and not in the sidecar is drift and MUST \
+         fail the build:\n{out}"
+    );
+
+    // Sidecar -> prose: an id in the sidecar (live) that no prose defines.
+    let extra = format!(
+        "{},{{\"clause_id\":\"{}\",\"keyword\":\"MUST\",\"normative\":true,\"section\":\"6.99\",\"status\":\"live\"}}",
+        good_clause(),
+        fid("0044")
+    );
+    let (ok, out) = gate_with_sidecars("dr_side", &clean_spec(), &ops_sidecar_text(&extra), &[]);
+    assert!(
+        !ok && out.contains(&fid("0044")) && out.contains("in the sidecar, not in the prose"),
+        "KISS-CONFORM-6.2-0004: a sidecar clause id the prose lacks is drift and MUST fail the \
+         build:\n{out}"
+    );
+
+    // POD tier: a sidecar that is not its schema's regeneration.
+    let edited = ops_sidecar_text(&good_clause().replace("\"6.99\"", "\"6.98\""));
+    let (ok, out) = gate_with_sidecars("dr_pod", &clean_spec(), &edited, &[]);
+    assert!(
+        !ok && out.contains("canonical-schema regeneration"),
+        "KISS-CONFORM-6.2-0004: a POD sidecar differing from its regeneration is drift and MUST \
+         fail the build:\n{out}"
+    );
+}
+
+// ---- KISS-CONFORM-6.1-0008 — the declared coverage set scopes the gates ----
+
+/// KISS-CONFORM-6.1-0008 — each suite MUST declare its coverage set, the gates MUST be scoped to
+/// it, a sub-standard outside it MUST be out of scope for the build gate, and the canonical full
+/// suite MUST declare every sub-standard.
+///
+/// The scoping case holds the defect fixed (an untested MUST in emit) and varies only the
+/// declaration, so the verdict is the declaration's doing; the live suite is read for the last arm.
+#[test]
+fn test_conform_declared_coverage_set() {
+    assert_gate_accepts_a_wellformed_suite("cs_ctl");
+
+    // emit carries an untested MUST; the only thing that differs below is whether emit is declared.
+    let emit_must = format!(
+        "## 6.0 Fixture\n\n- **{}** — An emitter MUST do the emit thing. *Test:* `test_emit_missing`.\n\n\
+         ## 9. Traceability\n\n| Clause | Test |\n|---|---|\n| {} | `test_emit_missing` |\n",
+        ["KISS", "EMIT", "6.99", "0001"].join("-"),
+        ["KISS", "EMIT", "6.99", "0001"].join("-"),
+    );
+    let with_emit = |tag: &str, omit: &[&str]| {
+        let root = fixture(tag, &clean_spec(), clean_harness());
+        std::fs::write(root.join("spec").join("emit.md"), &emit_must).expect("write emit spec");
+        write_coverage_set(&root, &default_coverage_rows(omit));
+        let r = run_gate(&root);
+        let _ = std::fs::remove_dir_all(&root);
+        r
+    };
+    let (ok, out) = with_emit("cs_in", &[]);
+    assert!(
+        !ok && out.contains("test_emit_missing"),
+        "control: with emit DECLARED its untested MUST MUST fail the build; otherwise the scoping \
+         assertion below proves nothing:\n{out}"
+    );
+    let (ok, out) = with_emit("cs_out", &["emit"]);
+    assert!(
+        ok,
+        "KISS-CONFORM-6.1-0008: a sub-standard outside the declared coverage set MUST be out of \
+         scope for the build gate, but its undeclared clauses failed the build:\n{out}"
+    );
+
+    // A missing, malformed, duplicated or unknown declaration is a violation, never an empty scope.
+    let bad: [(&str, Option<String>, &str); 5] = [
+        ("cs_none", None, "no declared coverage set"),
+        ("cs_malformed", Some("KISS-OPS\n".to_string()), "want `<sub_standard_token>"),
+        ("cs_dup", Some(format!("{0}KISS-OPS\t{NOT_STATED}\n", default_coverage_rows(&[]))), "declared twice"),
+        ("cs_unknown", Some(format!("{0}KISS-NOPE\t1\n", default_coverage_rows(&[]))), "not a covered sub-standard"),
+        ("cs_empty", Some("# nothing declared\n".to_string()), "declares no sub-standard"),
+    ];
+    for (tag, rows, expect) in bad {
+        let root = fixture(tag, &clean_spec(), clean_harness());
+        match rows {
+            Some(r) => write_coverage_set(&root, &r),
+            None => std::fs::remove_file(root.join("conformance").join("COVERAGE_SET.tsv")).expect("remove"),
+        }
+        let (ok, out) = run_gate(&root);
+        let _ = std::fs::remove_dir_all(&root);
+        assert!(
+            !ok && out.contains(expect),
+            "KISS-CONFORM-6.1-0008: a suite MUST declare its coverage set; this declaration was \
+             accepted (expected `{expect}`):\n{out}"
+        );
+    }
+
+    // The declared version is the sidecar's own: a different string is rejected.
+    let root = fixture("cs_version", &clean_spec(), clean_harness());
+    write_sidecars(&root, &ops_sidecar_text(&good_clause()), &good_ops_schema(), &[]);
+    let rows = default_coverage_rows(&["ops"]) + "KISS-OPS\t7\n";
+    write_coverage_set(&root, &rows);
+    let (ok, out) = run_gate(&root);
+    let _ = std::fs::remove_dir_all(&root);
+    assert!(
+        !ok && out.contains("declares version"),
+        "KISS-CONFORM-6.1-0008: a declared wire/ABI version differing from the sidecar's MUST be \
+         rejected:\n{out}"
+    );
+
+    // The canonical full suite (this repository's) declares every sub-standard that has a sidecar.
+    let sidecars = repo_root().join("spec").join("sidecar");
+    let mut stems: Vec<String> = std::fs::read_dir(&sidecars)
+        .expect("the live sidecar directory MUST be readable")
+        .map(|e| e.expect("dir entry").file_name().to_string_lossy().to_string())
+        .filter_map(|n| n.strip_suffix(".json").map(|s| s.to_uppercase()))
+        .collect();
+    stems.sort();
+    assert!(!stems.is_empty(), "the live suite has sidecars; an empty list would pass vacuously");
+    let declared = std::fs::read_to_string(repo_root().join("conformance").join("COVERAGE_SET.tsv"))
+        .expect("the canonical suite MUST declare a coverage set");
+    for st in stems {
+        assert!(
+            declared.lines().any(|l| l.starts_with(&format!("KISS-{st}\t"))),
+            "KISS-CONFORM-6.1-0008: the canonical full suite MUST declare every sub-standard; \
+             KISS-{st} is missing from COVERAGE_SET.tsv"
+        );
+    }
+}
+
 // ---- KISS-CONFORM-6.1-0005 — coverage measured on normative clauses only ---
 
 /// A fixture spec: the clean MUST clause plus one governance clause (`verb`), which carries
@@ -386,6 +744,22 @@ fn test_conform_coverage_normative_only() {
          dangling; output:\n{out}"
     );
     let _ = std::fs::remove_dir_all(&root);
+
+    // Catalogued is not exempt from identity: a governance id defined twice is still a duplicate.
+    let dup = {
+        let mut sp = spec_with_governance("SHOULD", "");
+        let at = sp.find("## 9. Traceability").expect("section 9");
+        sp.insert_str(at, &format!("- **{}** — A producer SHOULD do it again.\n\n", fid("0043")));
+        sp
+    };
+    let root = fixture("gov_dup", &dup, clean_harness());
+    let (ok, out) = run_gate(&root);
+    let _ = std::fs::remove_dir_all(&root);
+    assert!(
+        !ok && out.contains("duplicate") && out.contains(&fid("0043")),
+        "KISS-CONFORM-6.1-0005: a catalogued clause is still an identity; a governance id \
+         defined twice MUST be reported:\n{out}"
+    );
 
     // The single named exception stays measured.
     let root = fixture(

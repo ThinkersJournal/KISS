@@ -324,6 +324,45 @@ RE_RUNTIME_GATE = re.compile(r"runtime_gate(?:_some)?!\(\s*\"([a-z0-9_-]+)\"")
 SPECS = ["umbrella", "announce", "classify", "ops", "grammar", "contract",
          "synth", "consume", "emit", "conform"]
 
+# KISS-CONFORM-6.1-0008: a suite DECLARES its coverage set, the (sub-standard, wire/ABI schema
+# version) pairs it covers, and the totality gates and the build-fail gate are scoped to it.
+# One row per sub-standard: `<sub_standard_token><TAB><wire_abi_schema_version>`, `#` comments
+# and blank lines ignored. The version string is the sub-standard's own, verbatim, as its sidecar
+# states it (including the literal `none stated (...)` where a sub-standard states none): no
+# value is invented here, and it MUST equal the sidecar's `wire_abi_schema_version`.
+COVERAGE_SET_FILE = "COVERAGE_SET.tsv"
+
+
+def read_coverage_set(conf_dir):
+    """(declared {stem: version}, problems [str]). A missing or malformed declaration is a problem,
+    never an empty set: an empty reading would scope every gate down to nothing and pass."""
+    path = os.path.join(conf_dir, COVERAGE_SET_FILE)
+    if not os.path.isfile(path):
+        return {}, [f"no declared coverage set: {COVERAGE_SET_FILE} is missing from {conf_dir} (6.1-0008)"]
+    declared, problems = {}, []
+    with open(path, encoding="utf-8", newline="") as f:
+        lines = f.read().split("\n")
+    for n, raw in enumerate(lines, 1):
+        line = raw.rstrip("\r")
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        cols = line.split("\t")
+        if len(cols) != 2 or not cols[0].strip() or not cols[1].strip():
+            problems.append(f"{COVERAGE_SET_FILE}:{n}: want `<sub_standard_token><TAB><version>`, got {line!r} (6.1-0008)")
+            continue
+        token, version = cols[0].strip(), cols[1].strip()
+        stem = token[5:].lower() if token.startswith("KISS-") else ""
+        if stem not in SPECS or stem == "umbrella":
+            problems.append(f"{COVERAGE_SET_FILE}:{n}: {token!r} is not a covered sub-standard token (6.1-0008)")
+        elif stem in declared:
+            problems.append(f"{COVERAGE_SET_FILE}:{n}: {token} declared twice (6.1-0008)")
+        else:
+            declared[stem] = version
+    if not declared and not problems:
+        problems.append(f"{COVERAGE_SET_FILE} declares no sub-standard (6.1-0008)")
+    return declared, problems
+
+
 # DECLARED same-standard test shares (#286). Injective forward names are the default: a §9
 # `*Test:*` names one clause. The cross-standard `test_conform_*` deferral is one sanctioned
 # exception; this is the other — a test that genuinely backs TWO clauses of the SAME sub-standard,
@@ -1539,6 +1578,7 @@ class DocResult:
         self.terms = {}      # clause_id -> distinctive terms (#246)
         self.attested = set()   # clause_ids the spec declares CHECKLIST GATES (#505)
         self.catalogued = set()  # defined but non-normative (6.1-0005): cited-resolvable, not measured
+        self.catalogued_defs = []  # (clause_id, line) of the same: still subject to id-form and duplicate checks
         self.matrix = []     # (clause_id, test, line)
         self.partial = []    # (clause_id, line): a *Test:* tag followed by a name list (#400)
         self.violations = []
@@ -1692,6 +1732,7 @@ def parse(path, res):
         block = text[pos:end]
         if not is_gating(block):
             res.catalogued.add(cid)
+            res.catalogued_defs.append((cid, lineno(pos)))
             continue
         res.body.append((cid, lineno(pos), RE_TEST.findall(block)))
         for tm in RE_TEST.finditer(block):
@@ -1798,7 +1839,8 @@ def check_rfc_collisions(spec_ids, rfc_dir):
 
 def check_doc(res):
     # 1. id format + prefix
-    for cid, ln in [(c, l) for c, l, _ in res.body] + [(c, l) for c, _, l in res.matrix]:
+    for cid, ln in ([(c, l) for c, l, _ in res.body] + [(c, l) for c, _, l in res.matrix]
+                    + res.catalogued_defs):
         m = RE_IDPART.match(cid)
         if not m:
             res.add(f"malformed clause id: {cid} (line {ln})")
@@ -1806,7 +1848,7 @@ def check_doc(res):
             res.add(f"foreign-prefix clause in {res.stem}.md: {cid} (line {ln})")
 
     # 2. duplicates
-    dup_scan([(c, l) for c, l, _ in res.body], "body definition", res)
+    dup_scan([(c, l) for c, l, _ in res.body] + res.catalogued_defs, "body definition", res)
     dup_scan([(c, l) for c, _, l in res.matrix], "matrix row", res)
 
     body_ids = {c for c, _, _ in res.body}
@@ -2001,7 +2043,12 @@ def main():
     ledger_path = os.path.join(conf_dir, "UNBACKED.tsv")
 
     results = []
-    for stem in SPECS:
+    # 6.1-0008: every gate below is scoped to the declared coverage set. A sub-standard outside it is
+    # out of scope for this suite's build gate. A broken declaration scopes NOTHING down (full scope
+    # is kept) and is itself a violation, so it cannot be used to switch the gate off.
+    _declared, _cs_problems = read_coverage_set(conf_dir)
+    _scope = [st for st in SPECS if st == "umbrella" or st in _declared] if not _cs_problems else list(SPECS)
+    for stem in _scope:
         path = os.path.join(spec_dir, stem + ".md")
         res = DocResult(stem)
         if not os.path.exists(path):
@@ -2016,11 +2063,36 @@ def main():
             if os.path.isfile(kiss_sidecar.sidecar_path(stem, spec_dir)):
                 for _d in kiss_sidecar.drift(stem, spec_dir):
                     res.add(f"sidecar drift (6.2-0004): {_d}")
+                # KISS-CONFORM-6.1-0007: the matrix's clause set MUST be exactly the union of the
+                # covered sidecars' clause sets. Prose drift is caught above; this compares the
+                # MATRIX itself (the section-9 rows and body definitions this run measures, plus the
+                # catalogued governance clauses of 6.1-0005) against the sidecar's live set.
+                _, _doc = kiss_sidecar.load(stem, spec_dir)
+                _live = {c["clause_id"] for c in _doc["clauses"] if c.get("status", "live") == "live"}
+                _matrix = res.clause_ids | res.catalogued
+                for _c in sorted(_matrix - _live):
+                    res.add(f"matrix clause not in the sidecar (6.1-0007): {_c}")
+                for _c in sorted(_live - _matrix):
+                    res.add(f"sidecar clause not in the matrix (6.1-0007): {_c}")
+            elif stem != "umbrella" and os.path.isdir(os.path.join(spec_dir, "sidecar")):
+                # a suite that keeps sidecars keeps one per sub-standard: a missing one would let
+                # prose stand in as that sub-standard's clause source, which 6.1-0007 forbids.
+                res.add(f"no sidecar for {stem} (6.1-0007: the sidecar is the sole clause source)")
         results.append(res)
+    for _p in _cs_problems:
+        results[0].add(_p)
+    import kiss_sidecar  # lazy: kiss_sidecar imports this module
+    for _st, _ver in sorted(_declared.items()):
+        if _cs_problems or not os.path.isfile(kiss_sidecar.sidecar_path(_st, spec_dir)):
+            continue
+        _, _sd = kiss_sidecar.load(_st, spec_dir)
+        if _sd.get("wire_abi_schema_version") != _ver:
+            results[0].add(f"{COVERAGE_SET_FILE}: {_st} declares version {_ver!r} but its sidecar says "
+                           f"{_sd.get('wire_abi_schema_version')!r} (6.1-0008)")
 
     # #342: reconcile spec definitions against RFC allocations. Suite-wide because an
     # allocation in one RFC can collide with a definition in any document.
-    _spec_ids = {c for r in results for c, _, _ in r.body}
+    _spec_ids = {c for r in results for c, _, _ in r.body} | {c for r in results for c in r.catalogued}
     _rfc_msgs = check_rfc_collisions(_spec_ids, os.path.join(root, RFC_DIRNAME))
     for _m in _rfc_msgs:
         results[0].add(_m)

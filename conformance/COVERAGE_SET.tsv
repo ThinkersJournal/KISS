@@ -1,0 +1,12 @@
+# KISS-CONFORM-6.1-0008: the declared coverage set of this suite (the canonical full suite: every sub-standard).
+# <sub_standard_token><TAB><wire/ABI schema version>, each version verbatim from the sidecar's wire_abi_schema_version
+# (checked equal by tools/kiss_trace.py); a 'none stated' row stays verbatim until its editor ratifies a value.
+KISS-ANNOUNCE	1
+KISS-CLASSIFY	6
+KISS-OPS	none stated (editor: KISS lane, pending ratification)
+KISS-GRAMMAR	none stated (editor: KISS lane, pending ratification)
+KISS-CONTRACT	5
+KISS-SYNTH	none stated (editor: KISS lane, pending ratification)
+KISS-CONSUME	none stated (editor: KISS lane, pending ratification)
+KISS-EMIT	none stated (editor: KISS lane, pending ratification)
+KISS-CONFORM	none stated (editor: KISS lane, pending ratification)

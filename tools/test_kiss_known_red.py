@@ -61,6 +61,9 @@ def all_backed_tree():
     (conf / "fixture_tests.rs").write_text(
         "#[test]\nfn %s() { assert_eq!(1 + 1, 2); }\n" % TESTNAME, encoding="utf-8")
     (conf / "UNBACKED.tsv").write_text("# fixture ledger\n", encoding="utf-8")
+    # 6.1-0008: the gate is scoped to a declared coverage set; the fixture declares every sub-standard.
+    (conf / "COVERAGE_SET.tsv").write_text(
+        "".join("KISS-%s\tnone stated\n" % st.upper() for st in STEMS if st != "umbrella"), encoding="utf-8")
     return str(spec), str(conf)
 
 

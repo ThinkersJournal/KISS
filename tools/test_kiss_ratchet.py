@@ -73,6 +73,12 @@ def fid(n):
     return f"KISS-OPS-6.0-{n}"
 
 
+def write_coverage_set(conf):
+    """6.1-0008: the gate is scoped to a DECLARED coverage set; every fixture declares them all."""
+    with open(os.path.join(conf, "COVERAGE_SET.tsv"), "w", encoding="utf-8", newline="") as f:
+        f.write("".join(f"KISS-{x.upper()}\tnone stated\n" for x in STEMS if x != "umbrella"))
+
+
 def spec_with(rows):
     """A minimal well-formed `ops.md`: body definitions + the §9 matrix."""
     out = ["## 6.0 Fixture\n\n"]
@@ -133,6 +139,7 @@ def run_ratchet(tmp, rows, tests, floor, ledger_rows=()):
             f.write(spec_with(rows) if s == "ops" else "")
     with open(os.path.join(conf, "fixture_tests.rs"), "w", encoding="utf-8") as f:
         f.write(harness_with(tests))
+    write_coverage_set(conf)
     with open(os.path.join(conf, "UNBACKED.tsv"), "w", encoding="utf-8") as f:
         f.write("# fixture ledger\n")
         for cid, test in ledger_rows:
@@ -616,6 +623,7 @@ def main():
                 f.write(spec_with(ROWS3) if s == "ops" else "")
         with open(os.path.join(gconf, "fixture_tests.rs"), "w", encoding="utf-8") as f:
             f.write(harness_with(ALL3))
+        write_coverage_set(gconf)
         with open(os.path.join(gconf, "UNBACKED.tsv"), "w", encoding="utf-8") as f:
             f.write("# ledger\n")
         with open(os.path.join(gconf, "COVERAGE_FLOOR.tsv"), "w", encoding="utf-8") as f:
@@ -680,6 +688,7 @@ def main():
                 f.write(spec_with(ROWS3) if st == "ops" else "")
         with open(os.path.join(econf, "fixture_tests.rs"), "w", encoding="utf-8") as f:
             f.write(harness_with(ALL3))
+        write_coverage_set(econf)
         with open(os.path.join(econf, "UNBACKED.tsv"), "w", encoding="utf-8") as f:
             f.write("# ledger\n")
 
