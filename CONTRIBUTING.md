@@ -1051,6 +1051,36 @@ optional syntax are the abstention question above): then decide on the lint, and
 clause for third-party instruments, which is CireSnave's. Until then this paragraph is the whole
 obligation, and no tool enforces it.
 
+**20. Where an output is a wire IDENTITY, the map MUST be injective, and the check reads the published file.**
+(KISS#167, decided by CireSnave 2026-12-16, board 673: *"673: B plus C"*, as quoted by pm-kernels, who
+read it in the decided archive.) A key, tag, token or code that a consumer binds to in order to say
+*which thing this is* stops identifying it the moment two inputs share one output. Write the
+injectivity as a clause beside the table that defines the identity, and test it **over the
+published artifact** (the vector or registry file a consumer reads), not over the enumeration that
+generated it: a property of the generator is not a property of the file (KISS-CONFORM-6.3-0006 is
+the model). Pair every distinctness assert with a vacuity guard (a count, and a control entry that
+must be present). On record: decline kinds (KISS-CONFORM-6.3-0006), op names to tags
+(KISS-GRAMMAR-6.8-0015), target tokens across namespaces (KISS-CLASSIFY-6.8-0019). Not stated, by
+decision, because no consumer binds to them as identities: capability bits and decline codes. The
+dtype table is the exception that needs no clause: KISS-CLASSIFY-6.1-0001 lists exactly 38 tokens,
+and `test_dtype_manifest_tokens_are_a_set_of_38` is its set-cardinality test.
+
+**21. Where an output is a CLASSIFICATION, injectivity is not required, and a clause demanding it
+would be false.** (KISS#167, board 673 B plus C.) A map such as a consumer's `DType -> ElementKind`
+sorts many inputs into a few classes by design. State which of the two a map is (identity or
+classification) where it is defined, so a later author does not turn "wire identities are
+injective" into "every mapping is injective".
+
+**22. A distinction stated in prose must be carried in the returned value, and the ladder is: comment,
+then a test, then a constructor that cannot build the wrong state.** (KISS#167, board 673 B plus C.)
+For diagnostics, if two failures differ in a way a reader must be able to act on, the result a
+caller receives must differ in that way too (a decline code, a variant, a field), not only the
+message text. Use the weakest rung that holds: a comment where the distinction is documentation, a
+test where it can regress, a type or constructor that cannot represent the wrong state where it
+must not be possible. This is convention text only; a spec clause cannot mandate an implementer's
+language types (#167 itself: *a clause that mandates a location rather than a property will be
+unimplementable somewhere*).
+
 If you propose normative text, follow the house style so it stays testable:
 
 - Use RFC 2119 / RFC 8174 keywords (MUST, SHOULD, MAY) with their exact meanings.

@@ -2427,6 +2427,17 @@ separating a registered namespace from that namespace's capability-set token.
   tokens of the namespace. *Test:*
   `test_classify_vec_cap_per_target`.
 
+- **KISS-CLASSIFY-6.8-0019** — **A `target_capability` token identifies exactly one
+  (namespace, capability-set) pair, and the namespaces are pairwise distinct, read over the
+  published artifacts.** The namespace is the text before the single `:` (§6.8-0001), so two
+  tokens whose namespaces differ MUST differ even when their capability-sets are byte-equal
+  (`cuda:sm89` and `rocm:sm89` are two tokens), and the registry file
+  `conformance/registry/namespaces.json` (§6.8-0003) MUST list each namespace once, with no `:`
+  in any namespace. Stated over the **files** (the registry and the tokens in
+  `conformance/corpus/structure_key_vectors.json`), not over a generator, for the reason of
+  KISS-CONFORM-6.3-0006. This pins no capability-set vocabulary (§6.8-0004) and adds no wire
+  field. *Test:* `test_classify_target_token_injective_across_namespaces`.
+
 ### 6.9 Foundational independence and opaque carry
 
 - **KISS-CLASSIFY-6.9-0001** — KISS-Classify MUST NOT depend on KISS-Ops or on any
@@ -2759,6 +2770,7 @@ registry listing, and is not restated as a free-standing Classify clause.
 | KISS-CLASSIFY-6.8-0016 | `test_namespace_vocabulary_threshold_pair_straddles_its_boundary` |
 | KISS-CLASSIFY-6.8-0017 | `test_namespace_vocabulary_manifest_sufficiency_named` |
 | KISS-CLASSIFY-6.8-0018 | `test_classify_vec_cap_per_target` |
+| KISS-CLASSIFY-6.8-0019 | `test_classify_target_token_injective_across_namespaces` |
 | KISS-CLASSIFY-6.9-0001 | `test_classify_no_upstream_dependency` |
 | KISS-CLASSIFY-6.9-0002 | `test_classify_structure_key_opaque_carry` |
 | KISS-CLASSIFY-6.9-0003 | `test_classify_zero_dependency` |
