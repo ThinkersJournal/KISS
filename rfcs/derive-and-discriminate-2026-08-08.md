@@ -459,6 +459,8 @@ evidence the thesis is wrong. It is the strongest available evidence that it is 
 Clause ordinals verified free against `spec/conform.md` at `origin/main` (§6.1 runs 0001..0008;
 §6.5 runs 0001..0010).
 
+> **Status (pm ruling 2026-12-17, reversible):** KISS-CONFORM-6.5-0011 and -0016 landed in `spec/conform.md`. The other seven drafted ids below, KISS-CONFORM-6.1-0009a, 6.1-0010, 6.1-0011 and 6.5-0012..-0015, are **retired and never reused**: their wording stays here as a point-in-time record and the ids stay allocated, so the RFC-allocation gate keeps refusing a second definition. A clause text that an implementor would test, named by the architect by 2026-12-24, lands through the normal RFC route; an implementor objection reopens an id.
+
 ### 7.1 Pattern A
 
 - **KISS-CONFORM-6.1-0010** — Where a normative fact — a clause set, a vocabulary, a table of

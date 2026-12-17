@@ -300,7 +300,7 @@ def main():
     # runtime-gated, one unconditional. So GATE-ONLY = 2 and the honest figure
     # is 1/3, not the 3/3 the raw count reports.
     print()
-    print("gate-only reporting (draft KISS-CONFORM-6.1-0009a):")
+    print("gate-only reporting (a drafted clause, retired 2026-12-17):")
     with tempfile.TemporaryDirectory() as d:
         ok, out = run_report(d, MIXED_ROWS, MIXED_HARNESS)
     check(ok, "the gate accepts the fixture suite (control: it is well-formed)")

@@ -205,7 +205,7 @@ question — *what did my method not examine?* — is unbounded; a reader-facing
 adjacent claim does this evidence resemble an answer to?* State the exclusion for any such claim a
 good-faith reader could cite the measurement for — for a survey that tested only the importer
 premise of a two-part importer/emitter proposal, exactly one such adjacent claim.
-See `KISS-CONFORM-6.1-0011`.
+See the drafted wording in `rfcs/derive-and-discriminate-2026-08-08.md` §7.4 (a drafted clause, not a landed one).
 
 **2. A verification report names the exact command and flags that produced it, and reads the
 ran-count rather than the colour.** *Why:* `cargo`'s `--all-targets` does not imply

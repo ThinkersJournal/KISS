@@ -129,7 +129,7 @@ jobs:
 
   # A SECOND C toolchain (#139). Every C artifact the harness differences was produced by MSVC
   # `cl.exe`, so an accidental toolchain-ism was invisible: toolchain independence was asserted
-  # (KISS-CONFORM-6.5-0015 keys on ABI properties) and never demonstrated. This leg runs the same
+  # (toolchain independence keyed on ABI properties) and never demonstrated. This leg runs the same
   # suite with the compiler swapped for `clang-cl` (KISS_C_COMPILER, harness/msvc.rs). The runner
   # image ships LLVM; the first step FAILS if it is absent rather than skipping — a skipped second
   # toolchain is the single-toolchain run this job exists to replace. Not a required status context
