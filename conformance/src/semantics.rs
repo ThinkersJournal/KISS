@@ -12,7 +12,9 @@
 //! `>=` / `<=` is `cmp_ge` / `cmp_le`; the branch structure mirrors the §6.15
 //! `select(...)` decomposition one-for-one.
 
-use crate::hp::{round_atom_to_f32, round_atom_to_f64, Atan, Cos, Erf, Exp, Log, Sin, ERF_MAX_ARG};
+use crate::hp::{
+    round_atom_to_f32, round_atom_to_f64, Atan, Cos, Erf, Exp, Lgamma, Log, Sin, ERF_MAX_ARG, LGAMMA_MAX_ARG, LGAMMA_MIN_ARG,
+};
 
 /// `max_prop` — NaN-**propagating** maximum (`torch.maximum`). §6.15:
 /// `select(cmp_ne(a,a), a, select(cmp_ne(b,b), b, select(cmp_ge(a,b), a, b)))`.
@@ -516,6 +518,31 @@ pub fn erf(x: f32) -> f32 {
         return 1.0f32.copysign(x);
     }
     f32::from_bits(round_atom_to_f32(&Erf { x: x as f64 }).bits as u32)
+}
+
+/// `lgamma(x)` at f64, correctly rounded, for `x` in `[2^-30, 2^30]` EXCEPT the exact zeros `1` and `2`
+/// (which are `+0`); `None` elsewhere (negative arguments, the poles, `NaN`, infinities and the huge
+/// range have no oracle yet, and are not answered from libm).
+pub fn lgamma_pos_f64(x: f64) -> Option<f64> {
+    if x == 1.0 || x == 2.0 {
+        return Some(0.0);
+    }
+    if !x.is_finite() || !(LGAMMA_MIN_ARG..=LGAMMA_MAX_ARG).contains(&x) {
+        return None;
+    }
+    Some(f64::from_bits(round_atom_to_f64(&Lgamma { x }).bits))
+}
+
+/// `lgamma(x)` at f32 (see [`lgamma_pos_f64`] for the domain).
+pub fn lgamma_pos(x: f32) -> Option<f32> {
+    if x == 1.0 || x == 2.0 {
+        return Some(0.0);
+    }
+    let xd = f64::from(x);
+    if !xd.is_finite() || !(LGAMMA_MIN_ARG..=LGAMMA_MAX_ARG).contains(&xd) {
+        return None;
+    }
+    Some(f32::from_bits(round_atom_to_f32(&Lgamma { x: xd }).bits as u32))
 }
 
 /// `atan(x)` at f64, correctly rounded. `NaN → NaN`, `±0 → ±0`, `±Inf → ±π/2`.
