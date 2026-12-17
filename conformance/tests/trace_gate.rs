@@ -158,6 +158,78 @@ fn test_conform_build_fails_dangling_cite() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+// ---- KISS-CONFORM-6.2-0003 — a retired id is burned ------------------------
+
+/// Write `spec/sidecar/ops.json` in Appendix E form (sorted keys, no whitespace, LF) recording the
+/// one live fixture clause and, when `retired` is given, a RETIRED id that no prose defines.
+fn write_ops_sidecar(root: &Path, retired: Option<&str>) {
+    let clause = |id: &str, status: &str| {
+        format!(
+            "{{\"clause_id\":\"{id}\",\"keyword\":\"MUST\",\"normative\":true,\"section\":\"6.99\",\"status\":\"{status}\"}}"
+        )
+    };
+    let mut ids = vec![(fid("0042"), "live")];
+    if let Some(r) = retired {
+        ids.push((r.to_string(), "retired"));
+    }
+    ids.sort();
+    let list: Vec<String> = ids.iter().map(|(i, st)| clause(i, st)).collect();
+    let body = format!(
+        "{{\"clauses\":[{}],\"generator\":\"hand-maintained\",\"sub_standard_token\":\"KISS-OPS\",\"wire_abi_schema_version\":\"none stated (editor: KISS lane, pending ratification)\"}}\n",
+        list.join(",")
+    );
+    let dir = root.join("spec").join("sidecar");
+    std::fs::create_dir_all(&dir).expect("mkdir sidecar");
+    std::fs::write(dir.join("ops.json"), body).expect("write sidecar");
+}
+
+/// KISS-CONFORM-6.2-0003 — the build MUST fail on a test citing a retired / burned clause id.
+/// The fixture retires an id in its sidecar alone (no prose defines it); the control suite, with
+/// the same sidecar and no such cite, is accepted, so the rejection below is the cite and not the
+/// sidecar. A second case defines the retired id in the prose again, which is a re-mapping.
+#[test]
+fn test_conform_build_fails_retired_cite() {
+    let burned = fid("0777");
+    // control: a sidecar carrying a retired id, and no test citing it, passes.
+    let root = fixture("retired_ctl", &clean_spec(), clean_harness());
+    write_ops_sidecar(&root, Some(&burned));
+    let (ok, out) = run_gate(&root);
+    assert!(ok, "control: a retired id that nothing cites MUST NOT fail the build:\n{out}");
+    let _ = std::fs::remove_dir_all(&root);
+
+    // seeded: a test cites the retired id.
+    let harness = format!(
+        "// this fixture test cites {burned}, a retired clause\n#[test]\nfn \
+         test_ops_fixture_probe() {{ assert!(true); }}\n"
+    );
+    let root = fixture("retired_cite", &clean_spec(), &harness);
+    write_ops_sidecar(&root, Some(&burned));
+    let (ok, out) = run_gate(&root);
+    assert!(
+        !ok,
+        "KISS-CONFORM-6.2-0003: a test citing a retired clause id MUST fail the build:\n{out}"
+    );
+    assert!(
+        out.contains("RETIRED") && out.contains(&burned),
+        "KISS-CONFORM-6.2-0003: the failure MUST name the id as retired, not only as dangling:\n{out}"
+    );
+    let _ = std::fs::remove_dir_all(&root);
+
+    // seeded: the prose defines the retired id again (a re-mapping).
+    let respec = format!(
+        "{}\n- **{burned}** — A re-mapped clause. An implementation MUST do the other thing.\n",
+        clean_spec().replace("## 9. Traceability", "## 6.98 Again\n\n## 9. Traceability")
+    );
+    let root = fixture("retired_remap", &respec, clean_harness());
+    write_ops_sidecar(&root, Some(&burned));
+    let (ok, out) = run_gate(&root);
+    assert!(
+        !ok && out.contains("defined again"),
+        "KISS-CONFORM-6.2-0003: re-defining a burned id in the prose MUST fail the build:\n{out}"
+    );
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 // ---- KISS-CONFORM-6.2-0001 — an untested MUST fails the BUILD --------------
 
 /// KISS-CONFORM-6.2-0001 — the build MUST fail hard and non-zero on a normative

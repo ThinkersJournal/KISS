@@ -2526,8 +2526,11 @@ def main():
         print("-" * 68)
         print(f"  DANGLING CITATION: {len(dangling)} clause ID(s) cited by a test do "
               f"not exist in spec/:")
+        import kiss_sidecar  # lazy: kiss_sidecar imports this module
+        _burned = kiss_sidecar.retired_ids(spec_dir)
         for cid in sorted(dangling)[:8]:
-            print(f"          - {cid} cited by {', '.join(dangling[cid])}")
+            _tag = "  [RETIRED, burned: 6.2-0003]" if cid in _burned else ""
+            print(f"          - {cid} cited by {', '.join(dangling[cid])}{_tag}")
 
     if args.report:
         print("-" * 68)

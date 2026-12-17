@@ -129,6 +129,18 @@ def drift(stem, spec_dir=None):
     return problems
 
 
+def retired_ids(spec_dir=None):
+    """Every clause id any present sidecar records as `status: retired` (6.2-0003)."""
+    base = os.path.join(spec_dir, "sidecar") if spec_dir else SIDECAR
+    if not os.path.isdir(base):
+        return set()
+    out = set()
+    for stem in sorted(f[:-5] for f in os.listdir(base) if f.endswith(".json")):
+        _, doc = load(stem, spec_dir)
+        out |= {c["clause_id"] for c in doc["clauses"] if c.get("status") == "retired"}
+    return out
+
+
 def present():
     if not os.path.isdir(SIDECAR):
         return []
