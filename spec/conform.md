@@ -2047,27 +2047,27 @@ conformance run. They are surfaced so the design record is honest about what is 
 
 1. **Artifact-byte verification depth** (from KISS-Synth): how deeply the consumer-verify check and
    the harness must verify returned artifact bytes against `revision_hash` or the contract's declared
-   Guarantees, beyond the framing+identity checks the wire pins.
+   Guarantees, beyond the framing+identity checks the wire pins. **Disposition (pm-kernels, 2026-12-17; reversible):** identity only: a consumer verifies the artifact against `revision_hash`, and a contract's declared Guarantees stay the provider's claim; the consumer-verify obligation stays a SHOULD, not upgraded to a MUST. This is the single statement of the question; KISS-Emit Appendix A.5 item 4 points here.
 2. **Consumer-verify profile scope** (§7.2-0003): whether the opt-in trust-but-verify profile that
    promotes the consumer-verify SHOULD to a gating check needs any further policy so the one operative
-   SHOULD does not sprawl.
+   SHOULD does not sprawl. **Disposition (pm-kernels, 2026-12-17; reversible):** closed: no further policy while one operative SHOULD exists; reopened if a second is proposed.
 3. **Fuzzer corpus governance** (§7.2-0002): the exact versioning/sharing policy so a foreign
    implementer reproduces a failing case deterministically without the corpus ossifying an incidental
-   choice.
+   choice. **Disposition (pm-kernels, 2026-12-17; reversible):** a fuzzer corpus is cited by the SHA-256 of its bytes and versioned with the suite, the shape `conformance/corpus/PINS.sha256` already gives KISS's own corpus.
 4. **Cross-standard lint scope** (§6.11): whether the lint should generalize beyond the Emit↔Consume
    correspondence and the determinism-enum import sites to other paired surfaces (e.g. the OpAttrs
    opaque-embedding claims in Grammar/Contract) to catch textual drift the traceability matrix cannot
-   see.
+   see. **Disposition (pm-kernels, 2026-12-17; reversible):** extend the lint to §6.7-0006 (the tier-2 determinants, outside the §6.7-0008 binding range today) and to no other surface until a drift there is measured; the scope rule of 2026-11-21 (KISS concerns itself only with a kernel's outward inputs and outputs) bounds the extension.
 5. **Steward-run certification throughput** (umbrella §8.3): the SLA/queue policy for free
    certification, and whether a self-certified-but-not-yet-steward-verified result carries an interim
-   registry status.
+   registry status. **Ruled** (CireSnave 2026-10-28, via the PM, verbatim: "Promise nothing but we will get to it as quickly as possible."): no throughput promise; the umbrella §8.3 interim-status wording governs.
 6. **Deprecation / retire-by-floor detail** (§8-0008): exactly what the suite asserts for a
    Deprecated version's retire-by-floor minimum, and how long a superseded version's immutable frozen
-   suite must remain runnable/archived.
+   suite must remain runnable/archived. **Open; boarded as 685 for CireSnave** (named wait).
 7. **Nondeterministic-class reproducibility floor** (§6.8-0004): whether a declared tolerance is
    always sufficient for order-invariant/nondeterministic ops, or whether Conform needs a
    statistical/repeated-run acceptance criterion to avoid a flaky pass/fail on floating-point atomic
-   combines.
+   combines. **Disposition (pm-kernels, 2026-12-17; reversible):** a declared tolerance is sufficient; a statistical or repeated-run acceptance criterion concerns a kernel's internals and is outside the scope rule of 2026-11-21.
 
 > **Resolved (formerly open) — expressibility-oracle maintenance (§6.10).** The update cadence and
 > ownership of the enumerated expressible-signature set are now pinned normatively: the set is owned
