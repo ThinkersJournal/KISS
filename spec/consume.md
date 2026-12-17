@@ -1203,23 +1203,23 @@ recorded here as non-normative provenance only.
    carries no correspondence table of its own and defers to KISS-Emit's in three places, and the
    lint binds only §6.7-0001..-0005 — so §6.7-0006, which defines the tier-2 determinants both
    documents use, is outside it. A single pen makes drift less likely; a shared section would make
-   the asymmetry impossible.
+   the asymmetry impossible. **Disposition (pm-kernels, 2026-12-17; reversible):** the direction is one shared section both documents cite; no clause text moves in this revision, because moving a clause changes its identifier and retired identifiers stay burned, so the extraction is its own change with its own identifier handling. Meanwhile the lint is extended to §6.7-0006 (KISS-Conform Appendix D item 4).
 3. **Residue honesty across op-set version bumps.** The `unrecognized-but-expressible` ↔
    `inexpressible-residue` boundary is op-set-version-relative; §6.3-0005 / §8.1-0002 stamp each
    residue entry with its determining op-set version, but the re-evaluation/migration workflow when
-   an op set adds a high-level op is not yet fully specified.
+   an op set adds a high-level op is not yet fully specified. **Disposition (pm-kernels, 2026-12-17; reversible):** a stamped entry is never rewritten by an op-set bump: a consumer that re-lifts under a newer op set records a new entry with the new stamp, and the old entry stays valid for the version it names.
 4. **wrong-op-class vs. the Contract Identity consistency relation (cross-standard coordination).**
    The wrong-op-class category leans on the cell-class requirement owned upstream by
    KISS-Contract §6.3-0006 (§6.4-0004); its membership is defined there and must not be
    re-forked here — the cross-reference must remain the single source. The relation is
    one-directional and constrains only three of the seven cell classes, so a request cell of
    any other class can never produce wrong-op-class. (The twenty-four-code compatibility
-   table that preceded it is withdrawn with KISS-Classify `sk5`.)
+   table that preceded it is withdrawn with KISS-Classify `sk5`.) **Disposition (pm-kernels, 2026-12-17; reversible):** closed as a note: the single source stays KISS-Contract §6.3-0006 and this document keeps only the cross-reference.
 5. **Residue-bearing tag set — cross-standard reconciliation.** §6.3-0004 defines the residue-bearing
    category set once as the two-token subset {`unrecognized-but-expressible`, `inexpressible-residue`}.
    KISS-Contract's `lift_residue` clause must reference that subset and must not enumerate the wider
    four-category set (which would let a provider emit a `not-a-kernel`/`wrong-op-class` residue tag a
-   conforming consumer would reject); this is an upstream reconciliation item tracked before freeze.
+   conforming consumer would reject); this is an upstream reconciliation item tracked before freeze. **Open until the `lift_residue` wire shape is ruled (board 684).**
 
 ---
 

@@ -1312,7 +1312,7 @@ RFC directory; they gate no clause above except where a clause explicitly defers
    correspondence table of its own and defers to this document's in three places, and
    §6.7-0006 — which defines the tier-2 determinants — sits outside the §6.7-0008 lint's
    binding range. A single pen makes drift less likely; a shared section would make the
-   asymmetry impossible.
+   asymmetry impossible. **Disposition (pm-kernels, 2026-12-17; reversible):** the direction is one shared section both documents cite; no clause text moves in this revision (moving a clause changes its identifier, and retired identifiers stay burned), so the extraction is its own change. Meanwhile the lint is extended to §6.7-0006 (KISS-Conform Appendix D item 4).
 3. **The pre-freeze neutrality audit has not been performed** — until it is, the
    driver/emitter boundary for the **surface-bearing** driver-side spellings (at this
    schema version, the infix `+ - * /` operators of §6.3-0004) is provisional (§6.5).
@@ -1321,13 +1321,13 @@ RFC directory; they gate no clause above except where a clause explicitly defers
    `_Complex` (C2440) and operators on structs (C2088) — the same target and operator
    that render at `f32`, which is why the audit's unit is the (operator, dtype) pair.
    The structural driver-side decisions are audit-exempt (§6.2-0005, §6.3-0006) and are
-   not affected by this open question.
+   not affected by this open question. **Routed 2026-12-17 (pm-kernels):** the audit is emitter-lane work, owned by Unpopped with Baracuda for the CUDA target; KISS records its result here. The CUDA C++ target was read by Baracuda on 2026-12-17 (source read only, one target): `docs/audit-emit-a5-3-cuda-neutrality.md`; the audit stays open for every other target.
 4. **Artifact verification is under-specified** — the emit result is `{artifact,
    contract}` (§6.6-0003) but no clause pins whether/how a consumer verifies the artifact
    bytes against `revision_hash` or the contract's declared guarantees (the
    consumer-verify obligation is a KISS-Conform SHOULD, not a KISS-Emit MUST); whether a
    format/target tag on the artifact is needed, beyond the language-identity token of
-   §6.7-0006, is open.
+   §6.7-0006, is open. **Disposition (pm-kernels, 2026-12-17; reversible):** the verification half is stated once, in KISS-Conform Appendix D item 1 (identity against `revision_hash` only; the consumer-verify obligation stays a SHOULD); only the format/target-tag half stays open here.
 5. **Build-on-miss latency/async** — whether an emitter reached through KISS-Synth
    provision MAY return a "building, retry" intermediate versus blocking until the
    artifact is ready or declining `CANNOT_PROVISION` is not pinned (§6.8-0003).
