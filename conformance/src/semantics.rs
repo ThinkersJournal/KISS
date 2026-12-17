@@ -206,7 +206,7 @@ pub fn select(cond: f32, a: f32, b: f32) -> f32 {
     if cond != 0.0 { a } else { b }
 }
 
-/// An interleaved (re, im) `c32` value: `[real, imaginary]` (§6.16 `c32` layout).
+/// An interleaved (re, im) `c64` value (a pair of `f32`; the sk3 spelling was `c32`): `[real, imaginary]` (§6.1-0012 layout).
 pub type C32 = [f32; 2];
 
 /// `cadd` — componentwise `add` per lane (§6.18-0004).
