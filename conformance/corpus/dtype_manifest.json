@@ -232,6 +232,12 @@
       "kind": "uint",
       "storage_bits": 2,
       "reserved": false
+    },
+    {
+      "token": "s1z4m11",
+      "kind": "int",
+      "storage_bits": 16,
+      "reserved": false
     }
   ],
   "all_dtypes": [
@@ -265,6 +271,7 @@
     "i4",
     "i64",
     "i8",
+    "s1z4m11",
     "u128",
     "u16",
     "u2",

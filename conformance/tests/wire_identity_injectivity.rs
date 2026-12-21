@@ -84,7 +84,7 @@ fn test_classify_target_token_injective_across_namespaces() {
     assert_ne!(mk(&ns[0]), mk(&ns[1]));
 }
 
-/// KISS#167 board 673 C: the dtype table is enumerated (KISS-CLASSIFY-6.1-0001 lists exactly 38
+/// The dtype table is enumerated (KISS-CLASSIFY-6.1-0001 lists exactly 39
 /// tokens); this is a set-cardinality test over the published manifest, NOT a new clause, so a
 /// repeated token would be caught rather than hidden inside an exact list.
 // harness-internal: set-cardinality control over the published dtype manifest; board 673 decided no clause for the dtype table, so no clause is asserted
@@ -92,7 +92,7 @@ fn test_classify_target_token_injective_across_namespaces() {
 fn test_dtype_manifest_tokens_are_a_set_of_38() {
     let m = read_json("corpus/dtype_manifest.json");
     let toks: Vec<&str> = field(&m, "dtypes").as_arr().expect("dtypes").iter().map(|d| field(d, "token").as_str().unwrap()).collect();
-    assert_eq!(toks.len(), 38, "dtype manifest read as {} entries", toks.len());
-    assert_eq!(toks.iter().collect::<BTreeSet<_>>().len(), 38, "two dtypes share one token");
+    assert_eq!(toks.len(), 39, "dtype manifest read as {} entries", toks.len());
+    assert_eq!(toks.iter().collect::<BTreeSet<_>>().len(), 39, "two dtypes share one token");
     assert!(toks.contains(&"f16") && toks.contains(&"b1"), "control tokens missing");
 }

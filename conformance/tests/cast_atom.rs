@@ -226,8 +226,8 @@ fn test_ops_opattrs_cast_concat_schema() {
     assert_eq!(opattrs::decode_cast(&[2, 1, 1]), Ok((2, R::NearestEven, S::None)));
     assert_eq!(opattrs::decode_concat(&[7]), Ok(7));
     // declines: a reserved or unknown dtype ordinal, a short blob, an out-of-range axis
-    assert_eq!(opattrs::decode_cast(&[15, 1, 1]), Err(Decline::FieldOutOfRange { field: "target_dtype", value: 15, max: 38 }), "f8e4m3fnuz is reserved");
-    assert_eq!(opattrs::decode_cast(&[39, 1, 1]), Err(Decline::FieldOutOfRange { field: "target_dtype", value: 39, max: 38 }));
+    assert_eq!(opattrs::decode_cast(&[15, 1, 1]), Err(Decline::FieldOutOfRange { field: "target_dtype", value: 15, max: 39 }), "f8e4m3fnuz is reserved");
+    assert_eq!(opattrs::decode_cast(&[40, 1, 1]), Err(Decline::FieldOutOfRange { field: "target_dtype", value: 40, max: 39 }));
     assert_eq!(opattrs::decode_cast(&[2, 1]), Err(Decline::TruncatedBlob { need: 3, got: 2 }));
     assert_eq!(opattrs::decode_concat(&[8]), Err(Decline::FieldOutOfRange { field: "axis", value: 8, max: 8 }));
     assert_eq!(opattrs::decode_concat(&[]), Err(Decline::TruncatedBlob { need: 1, got: 0 }));
@@ -259,7 +259,8 @@ fn test_shape_rule_cast_concat_no_view_ops() {
 #[test]
 fn every_dtype_is_classified_for_cast() {
     for d in kiss_conformance::structure_key::DTYPES {
-        let neither = matches!(d, "bool" | "b1" | "c64" | "c128");
+        // `s1z4m11` has no cast row until its encoding is stated (KISS-CLASSIFY-6.1-0024): a cast naming it declines.
+        let neither = matches!(d, "bool" | "b1" | "c64" | "c128" | "s1z4m11");
         let classes = [cast::is_float_dtype(d), cast::is_integer_dtype(d), neither];
         assert_eq!(classes.iter().filter(|c| **c).count(), 1, "{d}");
     }

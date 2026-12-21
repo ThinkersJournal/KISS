@@ -198,7 +198,7 @@ impl DeriveDecline {
 /// (`i2`, `u2`, `i4`, `u4`, `b1`), which derive `v1`. Mirrors the §6.1 table's storage widths.
 pub fn dtype_storage_bytes(dtype: &str) -> Option<Option<u32>> {
     Some(match dtype {
-        "f16" | "bf16" | "i16" | "u16" => Some(2),
+        "f16" | "bf16" | "i16" | "u16" | "s1z4m11" => Some(2),
         "f32" | "i32" | "u32" => Some(4),
         "f64" | "i64" | "u64" | "c64" => Some(8),
         "c128" | "f128" | "i128" | "u128" => Some(16),

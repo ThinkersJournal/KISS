@@ -37,7 +37,7 @@ pub const CELL_CLASSES: [&str; 7] = ["ctr", "ndx", "rdc", "ew1", "ew2", "ew3", "
 /// shared-exponent scale `f8e8m0` is additive and `f8e6m2` is additive but reserved (§6.1-0013); complex is named by
 /// TOTAL width (`c64` = pair-of-`f32`, `c128` = pair-of-`f64` — the sk3→sk4 meaning-flip,
 /// §6.1-0012, made loud by the version prefix).
-pub const DTYPES: [&str; 38] = [
+pub const DTYPES: [&str; 39] = [
     "f16", "bf16", "f32", "f64", "i8", "i16", "u8", "u16", "i32", "i64", "u32", "u64", "bool",
     "f8e4m3fn", "f8e4m3fnuz", "f8e5m2", "f8e5m2fnuz", "f8e8m0", "f8e6m2", "i4", "u4", "b1", "c64", "c128",
     "f4e2m1", "f6e2m3", "f6e3m2",
@@ -45,6 +45,7 @@ pub const DTYPES: [&str; 38] = [
     "f8e4m3b15",
     "f8ue5m3",
     "i2", "u2",
+    "s1z4m11",
 ];
 
 /// The seven dtype tokens added by union batch 1 (§6.1-0017..-0020; CireSnave board 501 "A"), appended after
