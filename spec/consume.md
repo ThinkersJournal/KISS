@@ -701,6 +701,14 @@ determinism/fidelity class so KISS-Conform selects the correct comparator. See u
 
 ### 6.4 The refusal taxonomy (MECE)
 
+- **KISS-CONSUME-6.3-0009** — A residue region MUST be identified, on the wire, by the **ascending
+  list of the node numbers** of its nodes, where a node number is the 0-based position of the node
+  in the input vector's own serialized node table (§6.1-0004). The numbers have meaning only
+  together with the vector they were computed from: a residue entry MUST NOT be read against a
+  different vector, and the contract carries no field or hash that binds them. Two lifters that
+  read the same vector therefore record the same regions, and the same graph serialized in two
+  different node orders yields two different, equally correct, lists. *Test:*
+  `test_consume_residue_region_node_numbers`.
 - **KISS-CONSUME-6.4-0001** — The refusal taxonomy MUST be exactly the four categories, spelled
   byte-exact: **`not-a-kernel`**, **`wrong-op-class`**, **`unrecognized-but-expressible`**,
   **`inexpressible-residue`**. An implementation MUST classify every recognition failure into
@@ -1069,6 +1077,7 @@ any normative MUST without a mapped test and on any test citing a retired or non
 | KISS-CONSUME-6.3-0006 | `test_consume_handwritten_semantics_via_lifting` |
 | KISS-CONSUME-6.3-0007 | `test_consume_no_silent_drop_of_residue` |
 | KISS-CONSUME-6.3-0008 | `test_consume_residue_entry_schema` |
+| KISS-CONSUME-6.3-0009 | `test_consume_residue_region_node_numbers` |
 | KISS-CONSUME-6.4-0001 | `test_consume_taxonomy_four_categories` |
 | KISS-CONSUME-6.4-0002 | `test_consume_taxonomy_mece_ordered` |
 | KISS-CONSUME-6.4-0003 | `test_consume_refusal_not_a_kernel` |

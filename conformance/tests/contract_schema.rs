@@ -229,7 +229,7 @@ fn doc_lint_contract_dispatch_field_schema() {
 fn doc_lint_contract_semantics_mandatory() {
     let contract = read_spec("contract.md");
     let fields = field_list_ordered(clause_block(&contract, "KISS-CONTRACT-6.4-0001"));
-    assert_eq!(fields.len(), 3, "KISS-CONTRACT-6.4-0001: §6.4-0001 must list exactly 3 Semantics fields, got {fields:?}");
+    assert_eq!(fields.len(), 4, "KISS-CONTRACT-6.4-0001: §6.4-0001 must list exactly 4 Semantics fields, got {fields:?}");
 
     let required: Vec<String> = fields.iter().filter(|f| !f.ends_with('?')).cloned().collect();
     let optional: Vec<String> = fields.iter().filter(|f| f.ends_with('?')).cloned().collect();
@@ -243,8 +243,8 @@ fn doc_lint_contract_semantics_mandatory() {
     );
     assert_eq!(required, vec!["semantics_kind", "op_dag"], "KISS-CONTRACT-6.4-0001: the two required Semantics fields drifted");
 
-    // `human_annotation` is the SOLE optional field and is pinned LAST.
-    assert_eq!(optional, vec!["human_annotation?"], "KISS-CONTRACT-6.4-0001: `human_annotation?` must be the only optional Semantics field");
+    // `human_annotation` is pinned LAST, after `lift_residue` (6.4-0012).
+    assert_eq!(optional, vec!["lift_residue?", "human_annotation?"], "KISS-CONTRACT-6.4-0001: the optional Semantics fields are `lift_residue?` then `human_annotation?` (6.4-0012)");
     assert!(fields.last().unwrap().ends_with('?'), "KISS-CONTRACT-6.4-0001: the optional field must be pinned LAST");
 
     // `op_dag` / `semantics_kind` are NOT optional (no trailing `?`).

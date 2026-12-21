@@ -11,7 +11,7 @@ use kiss_conformance::section_vectors::{
 #[test]
 fn test_section_vectors_accept_documents_read_cleanly() {
     let accepts = accept_vectors();
-    assert_eq!(accepts.len(), 6, "the accept set is the strided, five-field, layouts, annotation and two in_place documents");
+    assert_eq!(accepts.len(), 8, "the accept set is the strided, five-field, layouts, annotation, two lift_residue and two in_place documents");
     for v in &accepts {
         assert_eq!(read_full_document(&v.doc), Ok(()), "accept vector {:?}", v.name);
     }
@@ -21,7 +21,7 @@ fn test_section_vectors_accept_documents_read_cleanly() {
 #[test]
 fn test_section_vectors_decline_with_the_stated_tag() {
     let declines = section_decline_vectors();
-    assert_eq!(declines.len(), 13 + 36, "13 feature declines and 6 faults in each of 6 schemas");
+    assert_eq!(declines.len(), 13 + 5 + 36, "13 feature declines, 5 lift_residue declines and 6 faults in each of 6 schemas");
     for v in &declines {
         assert_eq!(
             read_full_document(&v.doc),
