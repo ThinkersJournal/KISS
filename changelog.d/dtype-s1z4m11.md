@@ -1,4 +1,0 @@
-kind: union batch 5, dtype `s1z4m11` (additive)
----
-- **One dtype token, closed set 38 to 39 (35 usable, 4 reserved):** `s1z4m11` (KISS-CLASSIFY-6.1-0024), a signed 16-bit integer with magnitude up to 2047 (range -2047 to 2047), appended after `u2` so no existing ordinal moves. The clause states width, signedness and range only; its in-memory encoding is not stated. Named for the Unpopped union row U118 (the element type of one matrix-multiply kind; it is not `i16`). Additive: no existing token, key or vector changes; `conformance/corpus/dtype_manifest.json`, `conformance/corpus/opattrs_field_types.json` and `conformance/corpus/structure_key_vectors.json` gain the one row.
-- Verified by `test_classify_s1z4m11_token` in `conformance/tests/classify_union_tokens.rs` and the dtype-manifest tests in `tools/test_kiss_dtypes_manifest.py`.
