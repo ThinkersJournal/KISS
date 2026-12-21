@@ -203,7 +203,7 @@ class DecompositionGraphTest(unittest.TestCase):
                                 "\n- **KISS-OPS-6.16-0001**")
         rows = [c[0] for c in self.K.table_cells(region) if c[0].startswith("`")]
         self.assertIn("`f32`", rows)
-        self.assertEqual(len(rows), 38)  # 24 sk4 dtypes + the 3 MX element rows (KISS-CLASSIFY-6.1-0014/-0015) + the 7 union-batch-1 rows (6.1-0017..-0020) + 2 later rows + i2/u2; a parse that found nothing would also be "clean"
+        self.assertEqual(len(rows), 39)  # 24 sk4 dtypes + the 3 MX element rows (KISS-CLASSIFY-6.1-0014/-0015) + the 7 union-batch-1 rows (6.1-0017..-0020) + 2 later rows + i2/u2 + s1z4m11; a parse that found nothing would also be "clean"
         self.assertEqual(self.fidelity_violations(self.ops), [])
 
     def test_strict_precision_dtype_row_is_caught(self):

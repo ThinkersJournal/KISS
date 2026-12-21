@@ -22,12 +22,12 @@ const FIRST_27: [&str; 27] = [
 // ordinal order (so no §6.19-0025 accumulator ordinal moves) followed by the seven union-batch-1 tokens.
 #[test]
 fn test_classify_union_tokens_closed_set() {
-    assert_eq!(DTYPES.len(), 38);
+    assert_eq!(DTYPES.len(), 39);
     assert_eq!(&DTYPES[..27], &FIRST_27[..], "no earlier token moves");
     assert_eq!(&DTYPES[27..34], &["f128", "i128", "u128", "i256", "u256", "f8e3m4", "f8ue4m3"]);
     assert_eq!(UNION_BATCH1_DTYPES, ["f128", "i128", "u128", "i256", "u256", "f8e3m4", "f8ue4m3"]);
     assert!(UNION_BATCH1_DTYPES.iter().all(|t| !RESERVED_DTYPES.contains(t)), "none of the seven is reserved");
-    assert_eq!(&DTYPES[34..], &["f8e4m3b15", "f8ue5m3", "i2", "u2"]);
+    assert_eq!(&DTYPES[34..], &["f8e4m3b15", "f8ue5m3", "i2", "u2", "s1z4m11"]);
     assert_eq!(RESERVED_DTYPES.len(), 4);
 }
 
@@ -249,4 +249,14 @@ fn test_classify_i2_u2_packing() {
         assert_eq!(dtype_storage_bits(t), Some(2));
         assert!(!RESERVED_DTYPES.contains(&t));
     }
+}
+
+// Backs[enforced]: KISS-CLASSIFY-6.1-0024 — `s1z4m11` is a usable signed 16-bit integer token appended after `u2`;
+// its meaning is stated as width, signedness and range only, and its in-memory encoding is not stated.
+#[test]
+fn test_classify_s1z4m11_token() {
+    assert_eq!(DTYPES.last(), Some(&"s1z4m11"), "appended after u2: no existing ordinal moves");
+    assert_eq!(dtype_storage_bits("s1z4m11"), Some(16));
+    assert!(!RESERVED_DTYPES.contains(&"s1z4m11") && !SCALE_DTYPES.contains(&"s1z4m11"));
+    assert!(dtype_storage_bits("S1Z4M11").is_none() && dtype_storage_bits("s1z4m10").is_none(), "no other spelling is a dtype");
 }
