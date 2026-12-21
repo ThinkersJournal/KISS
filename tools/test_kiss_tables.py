@@ -156,15 +156,15 @@ class CountWordIsNotSkippedSilently(unittest.TestCase):
         self.assertTrue(any("re-forked" in x for x in v), v)  # a real fork is still caught
 
     def test_mathfidelity_wrong_word_still_caught(self):
-        v = kt.check_mathfidelity_enum(self._spec_dir("ops", "the two-member enum", "the three-member enum"))
-        self.assertTrue(any("three-member" in x for x in v), v)
+        v = kt.check_mathfidelity_enum(self._spec_dir("ops", "the three-member enum", "the two-member enum"))
+        self.assertTrue(any("two-member" in x for x in v), v)
 
     def test_mathfidelity_unreadable_word_is_a_violation(self):
-        v = kt.check_mathfidelity_enum(self._spec_dir("ops", "the two-member enum", "the five-member enum"))
+        v = kt.check_mathfidelity_enum(self._spec_dir("ops", "the three-member enum", "the five-member enum"))
         self.assertTrue(any("five-member" in x and "can read" in x for x in v), v)
 
     def test_mathfidelity_missing_phrase_is_a_violation(self):
-        v = kt.check_mathfidelity_enum(self._spec_dir("ops", "the two-member enum", "the enum"))
+        v = kt.check_mathfidelity_enum(self._spec_dir("ops", "the three-member enum", "the enum"))
         self.assertTrue(any("count word" in x for x in v), v)
 
     def test_refusal_unreadable_word_is_a_violation(self):

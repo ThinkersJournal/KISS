@@ -91,7 +91,7 @@ KISS-Ops owns four things:
    justified as not further decomposable in-standard.
 
 KISS-Ops also owns two attributes that live alongside the op semantics: the **compute-
-fidelity (MathFidelity) attribute** (`{bit-stable, reduced-mantissa-permitted}`, §6.17),
+fidelity (MathFidelity) attribute** (`{bit-stable, reduced-mantissa-permitted, contraction-permitted}`, §6.17),
 orthogonal to the determinism class and the home of compute precision now that storage
 dtypes are pure byte layout; and the **complex-arithmetic op family** for `c64`/`c128`
 (§6.18), every member non-primitive over the real floor (no new axiom), pinned to ISO
@@ -3628,7 +3628,8 @@ order-invariant/nondeterministic, from the float contractions (§6.0-0004/-0005)
 - **Scalar-source leaf** — `input(i)`, `const(bits)`, `param(i)`, `coord(axis)`,
   `reduced(stage)`, `extent(axis)`, `reduced_count` (§6.12).
 - **Compute-fidelity (MathFidelity) attribute** — the `{bit-stable,
-  reduced-mantissa-permitted}` enum owned by KISS-Ops (§6.17), orthogonal to the determinism
+  reduced-mantissa-permitted,
+  contraction-permitted}` enum owned by KISS-Ops (§6.17), orthogonal to the determinism
   class; the home of compute precision now that storage dtypes are pure byte layout.
 - **Complex op family** — the §6.18 ops over `c64`/`c128` (`cadd`, `csub`, `cneg`, `cconj`,
   `cmul`, `cdiv`, `cabs`, `carg`, `cexp`, `clog`, `csqrt`, `cpow`, plus the bridge ops
@@ -3656,7 +3657,7 @@ These are recorded for the KISS-Ops / data-vocabulary RFC and do not bind confor
 1. **`f32` versus `f32s` (resolved 2026-07-12).** Ratified: strict-precision float is
    **not** a dtype. `f32s` is removed from the dtype set; the Classify dtype set is pure
    storage (byte layout only). Compute precision moves to KISS-Ops as the compute-fidelity
-   (MathFidelity) attribute `{bit-stable, reduced-mantissa-permitted}` (§6.17), surfaced in
+   (MathFidelity) attribute `{bit-stable, reduced-mantissa-permitted, contraction-permitted}` (§6.17), surfaced in
    a kernel's KISS-Contract guarantees. `f32` is now pure binary32 storage with no
    compute-precision meaning (§6.16-0002). The **declared width** of explicit mantissa bits
    (§6.17-0003, KISS-CONTRACT §6.8-0004a; the former pinned floor of 10 was retired by

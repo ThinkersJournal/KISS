@@ -130,58 +130,18 @@ fn lex(src: &str) -> Result<Vec<Tok>, Decline> {
         if c.is_ascii_whitespace() {
             return Err(Decline::ParseError(format!("whitespace `{}` is not permitted in an expression", c.escape_default())));
         }
+        if let Some(t) = punctuation(c) {
+            toks.push(t);
+            i += 1;
+            continue;
+        }
         match c {
-            '+' => {
-                toks.push(Tok::Plus);
-                i += 1;
-            }
-            '-' => {
-                toks.push(Tok::Minus);
-                i += 1;
-            }
-            '*' => {
-                toks.push(Tok::Star);
-                i += 1;
-            }
-            '/' => {
-                toks.push(Tok::Slash);
-                i += 1;
-            }
-            '(' => {
-                toks.push(Tok::LParen);
-                i += 1;
-            }
-            ')' => {
-                toks.push(Tok::RParen);
-                i += 1;
-            }
-            '[' => {
-                toks.push(Tok::LBracket);
-                i += 1;
-            }
-            ']' => {
-                toks.push(Tok::RBracket);
-                i += 1;
-            }
-            ',' => {
-                toks.push(Tok::Comma);
-                i += 1;
-            }
             '0'..='9' => {
                 let start = i;
                 while i < b.len() && (b[i] as char).is_ascii_digit() {
                     i += 1;
                 }
-                let s = &src[start..i];
-                // A literal is a canonical decimal (§6.11-0001): `007` and `[00]` decline, as every other
-                // decimal in a contract document does (board 677 item 892, leading zeros).
-                if s.len() > 1 && s.starts_with('0') {
-                    return Err(Decline::ParseError(format!("integer literal `{s}` has a leading zero")));
-                }
-                let v: i64 = s
-                    .parse()
-                    .map_err(|_| Decline::ParseError(format!("bad integer literal `{s}`")))?;
-                toks.push(Tok::Int(v));
+                toks.push(Tok::Int(int_literal(&src[start..i])?));
             }
             'a'..='z' => {
                 let start = i;
@@ -200,6 +160,31 @@ fn lex(src: &str) -> Result<Vec<Tok>, Decline> {
     }
     toks.push(Tok::End);
     Ok(toks)
+}
+
+/// The one-character tokens: `+ - * / ( ) [ ] ,`.
+fn punctuation(c: char) -> Option<Tok> {
+    Some(match c {
+        '+' => Tok::Plus,
+        '-' => Tok::Minus,
+        '*' => Tok::Star,
+        '/' => Tok::Slash,
+        '(' => Tok::LParen,
+        ')' => Tok::RParen,
+        '[' => Tok::LBracket,
+        ']' => Tok::RBracket,
+        ',' => Tok::Comma,
+        _ => return None,
+    })
+}
+
+/// A literal is a canonical decimal (§6.11-0001): `007` and `[00]` decline, as every other decimal in a
+/// contract document does (board 677 item 892, leading zeros).
+fn int_literal(s: &str) -> Result<i64, Decline> {
+    if s.len() > 1 && s.starts_with('0') {
+        return Err(Decline::ParseError(format!("integer literal `{s}` has a leading zero")));
+    }
+    s.parse().map_err(|_| Decline::ParseError(format!("bad integer literal `{s}`")))
 }
 
 // ---- AST -------------------------------------------------------------------

@@ -219,7 +219,7 @@ frame: it is exactly the accompanying contract's **Guarantees** section. The sin
 canonical **determinism/fidelity enum** `{exact-byte, ULP/tolerance,
 order-invariant/nondeterministic}` (that literal spelling, verbatim) is **owned by
 KISS-Ops** (`KISS-OPS-6.0-0001`) and imported by KISS-Synth, never re-forked. So is the
-orthogonal **MathFidelity attribute** `{bit-stable, reduced-mantissa-permitted}`
+orthogonal **MathFidelity attribute** `{bit-stable, reduced-mantissa-permitted, contraction-permitted}`
 (KISS-Ops §6.17). The determinism class of the provided kernel selects which
 KISS-Conform comparator applies when a consumer verifies it: `exact-byte` → a byte
 comparator; `ULP/tolerance` → the declared-ULP comparator; `order-invariant/
@@ -395,7 +395,8 @@ the identities and the built artifact, the upstream sub-standards mean them.
   **Owned by KISS-Ops** (`KISS-OPS-6.0-0001`), **imported** verbatim by KISS-Synth,
   never re-forked. Selects the KISS-Conform comparator.
 - **MathFidelity attribute** — the compute-fidelity enum `{bit-stable,
-  reduced-mantissa-permitted}`. Owned by KISS-Ops (§6.17), imported verbatim.
+  reduced-mantissa-permitted,
+  contraction-permitted}`. Owned by KISS-Ops (§6.17), imported verbatim.
   Orthogonal to the determinism class and NOT a dtype. Surfaced in the contract
   Guarantees.
 - **lift fraction / residue** — the lift fraction is the portion of a kernel lifted
@@ -469,7 +470,7 @@ the identities and the built artifact, the upstream sub-standards mean them.
 - **KISS-Ops** (by version) — DAG edge labeled **STRUCTURAL**, **upstream**
   dependency: the single canonical determinism/fidelity enum `{exact-byte,
   ULP/tolerance, order-invariant/nondeterministic}` (`KISS-OPS-6.0-0001`) and the
-  MathFidelity attribute `{bit-stable, reduced-mantissa-permitted}` (KISS-Ops §6.17)
+  MathFidelity attribute `{bit-stable, reduced-mantissa-permitted, contraction-permitted}` (KISS-Ops §6.17)
   are **imported verbatim** and never re-forked; the resolved Semantics op DAG down to
   the KISS-Ops primitive floor (§6.3) is the verification oracle under the op's declared
   determinism class. KISS-Synth defines no op meaning and no determinism vocabulary of
@@ -838,7 +839,8 @@ correct comparator. See umbrella §3 for the full statement.
 - **KISS-SYNTH-6.5-0002b** — A downstream copy MUST NOT override the KISS-Ops definition
   of the determinism/fidelity enum. *Test:* `test_synth_determinism_enum_no_override`.
 - **KISS-SYNTH-6.5-0003** — The MathFidelity attribute `{bit-stable,
-  reduced-mantissa-permitted}` MUST be imported **verbatim** from KISS-Ops (§6.17) and
+  reduced-mantissa-permitted,
+  contraction-permitted}` MUST be imported **verbatim** from KISS-Ops (§6.17) and
   surfaced in the returned contract's Guarantees. *Test:*
   `test_synth_mathprecision_imported`.
 - **KISS-SYNTH-6.5-0003a** — KISS-Synth MUST NOT re-fork the MathFidelity attribute.

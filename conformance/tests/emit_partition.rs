@@ -94,7 +94,7 @@ fn ops_determinism_enum() -> BTreeSet<String> {
 /// The KISS-Ops-owned canonical MathFidelity enum (KISS-Ops §6.17) — see
 /// [`ops_determinism_enum`] for why this is a reference constant, not an Ops re-read.
 fn ops_mathprecision_enum() -> BTreeSet<String> {
-    ["bit-stable", "reduced-mantissa-permitted"]
+    ["bit-stable", "reduced-mantissa-permitted", "contraction-permitted"]
         .iter()
         .map(|s| s.to_string())
         .collect()
@@ -201,14 +201,14 @@ fn test_emit_mathprecision_imported_verbatim() {
     let emit_mp = enum_members(clause_block(&emit, "KISS-EMIT-6.0-0002"));
     assert_eq!(
         ops_mp.len(),
-        2,
-        "KISS-EMIT-6.0-0002: KISS-Ops §6.17 MathFidelity must be a 2-member enum, found {ops_mp:?}"
+        3,
+        "KISS-EMIT-6.0-0002: KISS-Ops §6.17 MathFidelity must be a 3-member enum, found {ops_mp:?}"
     );
     assert_eq!(
         emit_mp, ops_mp,
         "KISS-EMIT-6.0-0002: KISS-Emit MathFidelity {emit_mp:?} is not the verbatim KISS-Ops set {ops_mp:?}"
     );
-    for m in ["bit-stable", "reduced-mantissa-permitted"] {
+    for m in ["bit-stable", "reduced-mantissa-permitted", "contraction-permitted"] {
         assert!(
             ops_mp.contains(m),
             "KISS-EMIT-6.0-0002: canonical MathFidelity member `{m}` missing"
