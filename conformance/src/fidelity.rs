@@ -17,6 +17,8 @@ pub const MAX_DECLARED_WIDTH: u32 = 52;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DeclaredMathFidelity {
     BitStable,
+    /// `contraction-permitted`: full storage precision per atom, a multiply-add MAY be fused (§6.17-0013).
+    ContractionPermitted,
     /// `reduced-mantissa-permitted:<n>`: no fewer than `n` explicit mantissa bits are retained.
     ReducedMantissa { width: u32 },
 }
@@ -37,6 +39,9 @@ pub fn parse_math_fidelity(value: &str) -> Result<DeclaredMathFidelity, Fidelity
     const RM: &str = "reduced-mantissa-permitted";
     if value == "bit-stable" {
         return Ok(DeclaredMathFidelity::BitStable);
+    }
+    if value == "contraction-permitted" {
+        return Ok(DeclaredMathFidelity::ContractionPermitted);
     }
     if value == RM {
         return Err(FidelityDecline::BareReducedMantissa);
@@ -89,7 +94,7 @@ pub fn probe_retained_bits(mul: impl Fn(f32, f32) -> f32) -> u32 {
 /// storage precision; `reduced-mantissa-permitted:<n>` requires no narrowing below `n`.
 pub fn declaration_honoured(declared: DeclaredMathFidelity, probed_bits: u32) -> bool {
     match declared {
-        DeclaredMathFidelity::BitStable => probed_bits >= F32_MANTISSA_BITS,
+        DeclaredMathFidelity::BitStable | DeclaredMathFidelity::ContractionPermitted => probed_bits >= F32_MANTISSA_BITS,
         DeclaredMathFidelity::ReducedMantissa { width } => probed_bits >= width,
     }
 }

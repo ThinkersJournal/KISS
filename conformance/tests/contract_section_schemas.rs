@@ -187,7 +187,7 @@ fn test_contract_capabilities_block_bytes() {
 fn test_contract_provenance_block_bytes() {
     let fields: [(&str, &str); 5] = [
         ("kernel_source", "authored"),
-        ("revision_base", "r0"),
+        ("revision_base", "[r0, r0, r0, r0]"),
         ("revision_hash", "4:deadbeef"),
         ("cost_provenance", "measured"),
         ("negotiation_metadata", "0:"),
@@ -195,7 +195,7 @@ fn test_contract_provenance_block_bytes() {
     assert_schema_arms(parse_provenance_block, 7, "provenance", &fields, ("audited_status", "audited"));
     assert_eq!(
         block(7, "provenance", &fields),
-        b"[section:7:provenance]\nkernel_source = authored\nrevision_base = r0\n\
+        b"[section:7:provenance]\nkernel_source = authored\nrevision_base = [r0, r0, r0, r0]\n\
           revision_hash = 4:deadbeef\ncost_provenance = measured\nnegotiation_metadata = 0:\n"
             .to_vec(),
         "KISS-CONTRACT-6.9-0001: Provenance block bytes"

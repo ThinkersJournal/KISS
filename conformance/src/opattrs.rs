@@ -47,7 +47,7 @@ ordinal_enum!(/// §6.19-0021 (schema field `output_column_ordering`)
 ordinal_enum!(/// §6.19.2 `math_fidelity` (schema field of `reduce`/`prefix_scan`, §6.19-0025/-0026): the
     /// §6.17-0001 MathFidelity members in their declared order; `0` reserved. NOT the `st`/`rm`
     /// structure_key spelling, which is a different channel.
-    MathFidelityOrd { BitStable = 1, ReducedMantissa = 2 });
+    MathFidelityOrd { BitStable = 1, ReducedMantissa = 2, ContractionPermitted = 3 });
 
 ordinal_enum!(/// §6.19-0041 (schema field `rounding` of `cast`, §6.21-0002)
     CastRounding { NearestEven = 1, TowardZero = 2, TowardNegInf = 3, TowardPosInf = 4 });
@@ -186,7 +186,8 @@ pub fn decode_matmul(blob: &[u8]) -> Result<(u8, MathFidelityOrd, AccuracyKind, 
         0 => return Err(Decline::ReservedZeroOrdinal { field: "math_fidelity" }),
         1 => MathFidelityOrd::BitStable,
         2 => MathFidelityOrd::ReducedMantissa,
-        v => return Err(Decline::FieldOutOfRange { field: "math_fidelity", value: v, max: 2 }),
+        3 => MathFidelityOrd::ContractionPermitted,
+        v => return Err(Decline::FieldOutOfRange { field: "math_fidelity", value: v, max: 3 }),
     };
     let kind = match blob[2] {
         0 => return Err(Decline::ReservedZeroOrdinal { field: "accuracy_kind" }),

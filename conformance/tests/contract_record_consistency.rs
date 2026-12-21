@@ -32,7 +32,7 @@ impl Default for Knobs {
     fn default() -> Self {
         Knobs {
             identity_kind: "kiss-contract",
-            identity_version: "5",
+            identity_version: "6",
             identity_revision_hash: "abc",
             identity_accept_predicate: "sk8|ew2|f32",
             capabilities_accept_predicate: "sk8|ew2|f32",
@@ -109,7 +109,7 @@ fn doc(k: &Knobs) -> Vec<u8> {
     ] {
         body.extend_from_slice(&block);
     }
-    Document { contract_kind: "kiss-contract".into(), contract_version: "5".into(), body }.encode()
+    Document { contract_kind: "kiss-contract".into(), contract_version: "6".into(), body }.encode()
 }
 
 fn control() -> Vec<u8> {
@@ -140,7 +140,7 @@ fn test_contract_identity_header_match() {
         Err(RecordDecline::IdentityHeaderMismatch {
             field: "contract_version",
             identity: "2".into(),
-            header: "5".into()
+            header: "6".into()
         })
     );
 
@@ -286,7 +286,7 @@ fn record_check_declines_malformed_input_without_panicking() {
     ));
     let identity_only = Document {
         contract_kind: "kiss-contract".into(),
-        contract_version: "5".into(),
+        contract_version: "6".into(),
         body: appendix_c_identity_block(),
     }
     .encode();

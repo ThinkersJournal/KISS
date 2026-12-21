@@ -15,6 +15,8 @@ ARCH="${KISS_CUDA_ARCH:-sm_89}"
 SRC="${KISS_CUDA_SRC:-fmax_ieee.cu}"   # which .cu to build (default the fmax slice)
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OUT="$(mktemp -u)_kiss_ondevice"
+# CireSnave 2026-12-17, board 682 D: every nvcc compile needs this define (else cudafe++ dies on MSVC 14.52/14.53).
+export NVCC_APPEND_FLAGS="${NVCC_APPEND_FLAGS:-} -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH"
 if ! nvcc -O2 -arch="$ARCH" "$@" "$DIR/$SRC" -o "$OUT"; then
   echo "ERROR: nvcc compile failed"
   exit 2

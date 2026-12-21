@@ -38,8 +38,9 @@ pub enum FrameError {
     NoMagic,
     /// The header line has no terminating LF (§6.11-0002).
     UnterminatedHeader,
-    /// The header line does not carry a parsable `len=<N>` frame, or the declared length
-    /// overruns the remaining bundle bytes (§6.11-0003).
+    /// The header line does not carry a parsable `len=<N>` frame (a `len` that is not canonical decimal,
+    /// such as `len=007`, does not parse), the declared length overruns the remaining bundle bytes, or it
+    /// is over the document cap (§6.11-0003, §6.11-0011). Reading stops here.
     MalformedLen,
 }
 
@@ -67,6 +68,11 @@ fn member_extent(stream: &[u8]) -> Result<usize, FrameError> {
         .and_then(crate::contract::parse_canonical_u64)
         .and_then(|n| usize::try_from(n).ok())
         .ok_or(FrameError::MalformedLen)?;
+    // §6.11-0011 (CireSnave 2026-12-17, board 677 item 885 "3 a"): a `len` over the document cap
+    // (`MAX_DOCUMENT_BODY_LEN`, §6.11-0003a) is a FRAME error, not a member defect: the bundle ends here.
+    if declared as u64 > crate::contract::MAX_DOCUMENT_BODY_LEN {
+        return Err(FrameError::MalformedLen);
+    }
     let header_len = lf + 1; // the header line through its LF
     // The member extent is header_len + declared body bytes. A declared length that overruns
     // the remaining bundle is a frame error — the slice is never taken out of range.

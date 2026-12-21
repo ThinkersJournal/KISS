@@ -177,3 +177,35 @@ fn test_shared_types_are_type_identical() {
     assert_eq!(env.derivation_lineage, per_cell.derivation_lineage);
     assert_eq!(env.validate(), Ok(()));
 }
+/// §6.9-0009 as amended (CireSnave 2026-12-17, board 677 item 887 "a"): the shared `revision_base` is
+/// the four-field array in the fixed order, and the SAME bytes are the per-cell Provenance value and the
+/// envelope value. The pair of vectors: accepted bytes, declined bytes, each at both levels.
+// Backs[enforced]: KISS-CONTRACT-6.9-0009
+#[test]
+fn test_revision_base_wire_shape_per_cell_and_envelope() {
+    use kiss_conformance::contract::{parse_provenance_block, SectionDecline};
+    let good = "[r0, r1, r2, abc123]";
+    let rb = RevisionBase::parse(good).expect("the four-field array parses");
+    assert_eq!(
+        (rb.kiss_ops_spec_version.as_str(), rb.recipe_grammar_version.as_str(), rb.kiss_ref_semver.as_str(), rb.generator_commit.as_str()),
+        ("r0", "r1", "r2", "abc123"),
+        "fixed order: triple, then generator_commit"
+    );
+    assert_eq!(rb.render(), good, "the render is the parse's inverse, byte for byte");
+    let block = |v: &str| {
+        format!(
+            "[section:7:provenance]\nkernel_source = authored\nrevision_base = {v}\nrevision_hash = 4:deadbeef\ncost_provenance = measured\nnegotiation_metadata = 0:\n"
+        )
+        .into_bytes()
+    };
+    // Per-cell: the accepted bytes read; each declined shape is the same typed decline.
+    assert!(parse_provenance_block(&block(good)).is_ok());
+    for bad in ["r0", "[r0, r1, r2]", "[r0, r1, r2, abc, def]", "[r0, , r2, abc]", "[r0,r1,r2,abc]", "[r0, r1, r2, a b]"] {
+        assert!(RevisionBase::parse(bad).is_none(), "envelope level: {bad}");
+        assert_eq!(
+            parse_provenance_block(&block(bad)),
+            Err(SectionDecline::BadFieldValue { field: "revision_base", got: bad.into() }),
+            "per-cell level: {bad}"
+        );
+    }
+}

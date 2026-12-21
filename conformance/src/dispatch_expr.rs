@@ -88,8 +88,12 @@ pub enum Decline {
     /// (§6.12-0008).
     CeilDivDivisor { bound: bool, value: i64 },
     /// A `+ - *` or `ceil_div` step (or the one unrepresentable quotient, `i64::MIN / -1`,
-    /// §6.6-0009(d)) left the signed 64-bit range. Never wrapped or saturated (§6.12-0005).
-    Overflow,
+    /// §6.6-0009(d)) left the signed 64-bit range. Never wrapped or saturated (§6.12-0005). `bound` is
+    /// true when the step's operands name a launch-scalar symbol (its value comes from the bound
+    /// environment: a bind-time `affine_overflow`); false when both operands are constant text
+    /// (`i64::MIN / -1`, `9223372036854775807 + 1`): a build-time fault, as a constant zero divisor
+    /// is (CireSnave 2026-12-17, board 677 item 886 "a").
+    Overflow { bound: bool },
 }
 
 // ---- lexer ---------------------------------------------------------------
@@ -120,9 +124,11 @@ fn lex(src: &str) -> Result<Vec<Tok>, Decline> {
     let mut i = 0;
     while i < b.len() {
         let c = b[i] as char;
+        // §6.6-0006 as amended (CireSnave 2026-12-17, board 677 item 892, whitespace "a"): an expression
+        // carries NO whitespace. `n+1` and `n + 1` were two spellings of one expression while the
+        // document's bytes are exact (§6.6-0009), so the second is a typed decline.
         if c.is_ascii_whitespace() {
-            i += 1;
-            continue;
+            return Err(Decline::ParseError(format!("whitespace `{}` is not permitted in an expression", c.escape_default())));
         }
         match c {
             '+' => {
@@ -167,6 +173,11 @@ fn lex(src: &str) -> Result<Vec<Tok>, Decline> {
                     i += 1;
                 }
                 let s = &src[start..i];
+                // A literal is a canonical decimal (§6.11-0001): `007` and `[00]` decline, as every other
+                // decimal in a contract document does (board 677 item 892, leading zeros).
+                if s.len() > 1 && s.starts_with('0') {
+                    return Err(Decline::ParseError(format!("integer literal `{s}` has a leading zero")));
+                }
                 let v: i64 = s
                     .parse()
                     .map_err(|_| Decline::ParseError(format!("bad integer literal `{s}`")))?;
@@ -434,7 +445,7 @@ fn resolve_subscript(name: &str, k: i64, s: &LaunchScalars) -> Result<i64, Decli
 /// divisor. A non-positive divisor is a decline (design choice: the grammar
 /// gives no meaning to `ceil_div` by zero or a negative divisor, so it is
 /// treated as malformed input rather than silently picking a rounding rule).
-fn ceil_div(a: i64, b: i64, bound: bool) -> Result<i64, Decline> {
+fn ceil_div(a: i64, b: i64, bound: bool, step_bound: bool) -> Result<i64, Decline> {
     if b <= 0 {
         return Err(Decline::CeilDivDivisor { bound, value: b });
     }
@@ -444,7 +455,7 @@ fn ceil_div(a: i64, b: i64, bound: bool) -> Result<i64, Decline> {
     let numerator = a
         .checked_add(b)
         .and_then(|x| x.checked_sub(1))
-        .ok_or(Decline::Overflow)?;
+        .ok_or(Decline::Overflow { bound: step_bound })?;
     Ok(numerator.div_euclid(b))
 }
 
@@ -468,17 +479,17 @@ fn eval_ast(node: &Ast, s: &LaunchScalars, mode: EvalMode) -> Result<i64, Declin
         Ast::Add(a, b) => {
             let (av, bv) = (eval_ast(a, s, mode)?, eval_ast(b, s, mode)?);
             av.checked_add(bv)
-                .ok_or(Decline::Overflow)?
+                .ok_or(Decline::Overflow { bound: names_symbol(node) })?
         }
         Ast::Sub(a, b) => {
             let (av, bv) = (eval_ast(a, s, mode)?, eval_ast(b, s, mode)?);
             av.checked_sub(bv)
-                .ok_or(Decline::Overflow)?
+                .ok_or(Decline::Overflow { bound: names_symbol(node) })?
         }
         Ast::Mul(a, b) => {
             let (av, bv) = (eval_ast(a, s, mode)?, eval_ast(b, s, mode)?);
             av.checked_mul(bv)
-                .ok_or(Decline::Overflow)?
+                .ok_or(Decline::Overflow { bound: names_symbol(node) })?
         }
         Ast::Div(a, b) => {
             let (av, bv) = (eval_ast(a, s, mode)?, eval_ast(b, s, mode)?);
@@ -490,11 +501,11 @@ fn eval_ast(node: &Ast, s: &LaunchScalars, mode: EvalMode) -> Result<i64, Declin
             if bv == 0 {
                 return Err(Decline::DivisionByZero { bound: names_symbol(b) });
             }
-            av.checked_div(bv).ok_or(Decline::Overflow)?
+            av.checked_div(bv).ok_or(Decline::Overflow { bound: names_symbol(node) })?
         }
         Ast::CeilDiv(a, b) => {
             let (av, bv) = (eval_ast(a, s, mode)?, eval_ast(b, s, mode)?);
-            ceil_div(av, bv, names_symbol(b))?
+            ceil_div(av, bv, names_symbol(b), names_symbol(node))?
         }
     };
     if mode == EvalMode::Domain && v < 0 {

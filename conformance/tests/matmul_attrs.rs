@@ -27,7 +27,9 @@ fn test_ops_opattrs_matmul_schema() {
     }
     assert_eq!(opattrs::decode_matmul(&with([0, 0, 1], z)), Err(Decline::ReservedZeroOrdinal { field: "math_fidelity" }));
     assert_eq!(opattrs::decode_matmul(&with([0, 1, 0], z)), Err(Decline::ReservedZeroOrdinal { field: "accuracy_kind" }));
-    assert!(matches!(opattrs::decode_matmul(&with([0, 3, 1], z)), Err(Decline::FieldOutOfRange { field: "math_fidelity", .. })));
+    assert!(matches!(opattrs::decode_matmul(&with([0, 4, 1], z)), Err(Decline::FieldOutOfRange { field: "math_fidelity", .. })));
+    // ordinal 3 (`contraction-permitted`, KISS-OPS-6.17-0013) is in range
+    assert!(opattrs::decode_matmul(&with([0, 3, 1], z)).is_ok());
     assert!(matches!(opattrs::decode_matmul(&with([0, 1, 5], z)), Err(Decline::FieldOutOfRange { field: "accuracy_kind", .. })));
     assert!(matches!(opattrs::decode_matmul(&with([0xFF, 1, 1], z)), Err(Decline::FieldOutOfRange { field: "accumulator", .. })));
     // f8e4m3fnuz (ordinal 15) and f8e6m2 (19) are reserved dtypes: never an accumulator.

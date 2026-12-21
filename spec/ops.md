@@ -429,8 +429,8 @@ reader holding only KISS-Ops plus the umbrella.
   canonical enum is **owned by KISS-Ops** (the computation-vocabulary root) and imported
   downstream by KISS-Conform and KISS-Synth; it is defined once here (§6.0) and never
   re-forked.
-- **Compute-fidelity (MathFidelity) attribute** — a two-member enum
-  `{bit-stable, reduced-mantissa-permitted}` owned by KISS-Ops (§6.17), orthogonal to the
+- **Compute-fidelity (MathFidelity) attribute** — a three-member enum
+  `{bit-stable, reduced-mantissa-permitted, contraction-permitted}` owned by KISS-Ops (§6.17), orthogonal to the
   determinism class, recording whether an op's floating-point arithmetic is computed at
   full storage precision with each atom rounding independently (**bit-stable**) or MAY use
   a reduced-mantissa fast path (**reduced-mantissa-permitted**). It is the home of the
@@ -1908,8 +1908,8 @@ shared naming convention spelled identically in both foundational vocabularies.
 ### 6.17 Compute-fidelity (math-precision) attribute
 
 KISS-Ops owns a second per-kernel attribute, **orthogonal** to the §6.0 determinism class:
-the **compute-fidelity (MathFidelity) attribute**, a two-member enum
-`{bit-stable, reduced-mantissa-permitted}`. It records whether a target computes an op's
+the **compute-fidelity (MathFidelity) attribute**, a three-member enum
+`{bit-stable, reduced-mantissa-permitted, contraction-permitted}`. It records whether a target computes an op's
 floating-point arithmetic at full storage precision with each atom rounding independently
 (**bit-stable**) or MAY use a reduced-mantissa fast path (**reduced-mantissa-permitted**,
 e.g. a TF32-style multiply). This attribute is the home of the compute-precision meaning
@@ -1920,14 +1920,14 @@ mantissa width. The attribute is defined once here and imported by KISS-Contract
 surfaces it in a kernel's guarantees section.
 
 - **KISS-OPS-6.17-0001** — KISS-Ops MUST own a single compute-fidelity (MathFidelity)
-  attribute drawn from the two-member enum `{bit-stable, reduced-mantissa-permitted}`,
+  attribute drawn from the three-member enum `{bit-stable, reduced-mantissa-permitted, contraction-permitted}`,
   defined once here and imported (not re-forked) by KISS-Contract as a kernel guarantee;
   this attribute MUST be distinct from and orthogonal to the §6.0 determinism/fidelity
   class. **The default value of the attribute is `bit-stable`**: a computation is
   bit-stable unless a reduced-mantissa variant is **explicitly requested**, so a cell
   (op or kernel) that names no MathFidelity value MUST be treated as bit-stable. This
   default is a property of the **cell's compute semantics**, not of any wire spelling —
-  KISS-Classify spells the two values `st`/`rm` (§6.7-0006) and its non-contraction
+  KISS-Classify spells the three values `st`/`rm`/`fc` (§6.7-0006) and its non-contraction
   precision field is emitted only against this default (§6.7-0013), but the default
   itself is owned here. *Test:* `test_ops_math_precision_enum`.
 - **KISS-OPS-6.17-0002** — Under the **bit-stable** value, every floating-point arithmetic
@@ -1995,7 +1995,7 @@ surfaces it in a kernel's guarantees section.
   (§6.17-0011, KISS-CONTRACT §6.8-0002). Where a target admits more than one reduced-mantissa width for the same
   primary dtype and capability, each reference MUST be named separately (an additive refinement); the kernel's
   declared width still governs: bfloat16-input rounding is `n = 7`, TF32 is `n = 10`. The KISS-Classify `<mp>` key
-  coordinate (KISS-CLASSIFY §6.7-0006, `st`/`rm`) names what a cell admits and resolves to no rounding rule.
+  coordinate (KISS-CLASSIFY §6.7-0006, `st`/`rm`/`fc`) names what a cell admits and resolves to no rounding rule.
   *Draft change (board 443): reworded from a pin on how operands are rounded to a measuring reference; no byte
   moves.* *Test:* `test_ops_math_precision_input_rounding`.
 - **KISS-OPS-6.17-0007** — Input-rounding (§6.17-0006) and accumulator width do NOT by
@@ -2085,6 +2085,20 @@ surfaces it in a kernel's guarantees section.
   lower precision specify that precision, definitely!  Without it, a decision about whether it is acceptable is
   impossible."*). This keeps the rule that 0.17.0 stated for a tagged cell and states it for the cell, not the
   tag. *Draft change (board 443).* *Test:* `test_ops_reduced_precision_declares_tier`.
+- **KISS-OPS-6.17-0013** — Under the **contraction-permitted** value, every floating-point
+  arithmetic atom in an op's evaluation MUST round at the storage dtype's full IEEE 754-2019
+  precision, as under **bit-stable** (§6.17-0002), and no operand is rounded to a reduced
+  mantissa; the one difference is that a multiply whose product feeds an add MAY be computed
+  as a single fused multiply-add that removes the intermediate rounding. The value is a
+  permission, never an obligation (a kernel that fuses nothing is admitted), and the result
+  stays within the op's declared determinism class (§6.0). A kernel that fuses **and** rounds
+  any operand below the storage dtype's full precision advertises
+  **reduced-mantissa-permitted**, not this value; the per-atom width probe of §6.17-0005 reads
+  full width for a kernel under this value. The value's ordinal is `3` (§6.19.2, KISS-ANNOUNCE
+  §6.6-0008), its KISS-Classify `<mp>` code is `fc` (§6.7-0006), and its KISS-Contract spelling
+  is `contraction-permitted`, with no width (KISS-CONTRACT §6.8-0004a). It is added now, before
+  any freeze, so a full-precision kernel that fuses has an exact value (R1.11, board 680).
+  *Test:* `test_ops_math_precision_contraction_permitted`.
 
 ### 6.18 Complex-arithmetic op family (c64 / c128)
 
@@ -2582,9 +2596,9 @@ by the embedding layer) selects the schema and the reader replays it positionall
   MUST be a float (§6.7-0012); it is meaningful only for a float `sum`/`prod` reduction and MUST be
   `0x00` for `max`/`min` or a non-float element type. **`math_fidelity`** is the §6.17-0001
   MathFidelity attribute at the op's resolved value, encoded as the frozen `u8` ordinal of §6.19.2
-  `1`=bit-stable and `2`=reduced-mantissa-permitted, `0` reserved (never emitted): the default
+  `1`=bit-stable, `2`=reduced-mantissa-permitted and `3`=contraction-permitted, `0` reserved (never emitted): the default
   `bit-stable` is therefore emitted explicitly as `01`, never as an absent or zero byte. The
-  ordinals follow the §6.17-0001 member order; the structure_key `<mp>` spellings `st`/`rm`
+  ordinals follow the §6.17-0001 member order; the structure_key `<mp>` spellings `st`/`rm`/`fc`
   (§6.7-0006) are a different channel and never appear in this blob. Both fields are emitted
   explicitly (§6.19-0005); the Classify structure_key **omits** the `(acc + mp)` field when both
   are at their default — a separate concern of §6.7-0013, not this blob. This is the ops-side that
@@ -3368,6 +3382,7 @@ eligibility and is not restated as a free-standing KISS-Ops clause.
 | KISS-OPS-6.17-0010 | `test_ops_matmul_integer_accumulator` |
 | KISS-OPS-6.17-0011 | `test_ops_requested_accuracy_bound` |
 | KISS-OPS-6.17-0012 | `test_ops_reduced_precision_declares_tier` |
+| KISS-OPS-6.17-0013 | `test_ops_math_precision_contraction_permitted` |
 | KISS-OPS-6.18-0001 | `test_ops_complex_op_set` |
 | KISS-OPS-6.18-0002 | `test_ops_complex_no_new_primitive` |
 | KISS-OPS-6.18-0003 | `test_ops_complex_component_bridge` |

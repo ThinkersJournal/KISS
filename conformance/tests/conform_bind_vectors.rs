@@ -19,6 +19,6 @@ fn test_conform_bind_vector_environment() {
         assert_eq!(got, expect, "{name}");
     }
     // negative control: a harness that substitutes its own environment gets a different verdict.
-    let substituted = bind_expr("8 / (n - 5)", &bind_vector_env(12), None);
+    let substituted = bind_expr("8/(n-5)", &bind_vector_env(12), None);
     assert_eq!(substituted, Ok(1));
 }

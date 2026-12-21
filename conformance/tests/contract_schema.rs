@@ -173,7 +173,7 @@ fn ops_determinism_enum() -> BTreeSet<String> {
 /// The KISS-Ops MathFidelity attribute set, as a reference CONSTANT — same
 /// no-reverse-bind discipline as `ops_determinism_enum`.
 fn ops_math_precision_enum() -> BTreeSet<String> {
-    ["bit-stable", "reduced-mantissa-permitted"]
+    ["bit-stable", "reduced-mantissa-permitted", "contraction-permitted"]
         .iter()
         .map(|s| s.to_string())
         .collect()
@@ -387,7 +387,7 @@ fn doc_lint_contract_math_fidelity_imported() {
     let block = clause_block(&contract, "KISS-CONTRACT-6.8-0004");
     let parsed = enum_set(block);
     let canonical = ops_math_precision_enum();
-    assert_eq!(canonical.len(), 2, "KISS-CONTRACT-6.8-0004: the canonical math_fidelity enum must have 2 members");
+    assert_eq!(canonical.len(), 3, "KISS-CONTRACT-6.8-0004: the canonical math_fidelity enum must have 3 members");
     assert_eq!(
         parsed, canonical,
         "KISS-CONTRACT-6.8-0004: §6.8-0004's math_fidelity enum {parsed:?} is not the verbatim canonical set {canonical:?} (a member was re-forked/re-spelled)"
@@ -503,9 +503,9 @@ fn test_contract_text_dispatch() {
 
     // (field, grammatical expression, expected value, evaluation mode)
     let cases: &[(&str, &str, i64, EvalMode)] = &[
-        ("invocation_domain", "extents0[0] * extents0[1]", 24, EvalMode::Domain),
-        ("workgroup_sizing", "ceil_div(n, 256)", 1, EvalMode::Domain),
-        ("count_to_grid", "ceil_div(n, 128)", 1, EvalMode::Domain),
+        ("invocation_domain", "extents0[0]*extents0[1]", 24, EvalMode::Domain),
+        ("workgroup_sizing", "ceil_div(n,256)", 1, EvalMode::Domain),
+        ("count_to_grid", "ceil_div(n,128)", 1, EvalMode::Domain),
     ];
     for (field, expr, want, mode) in cases {
         // Accepted, and eval actually RAN the grammar (value pinned, not a stub Ok).

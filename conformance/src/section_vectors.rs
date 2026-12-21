@@ -284,6 +284,7 @@ pub fn read_full_document(doc: &[u8]) -> Result<(), FullDecline> {
         RecordDecline::DeterminismClassMismatch { .. } => fd("record", "determinism-class-mismatch"),
         RecordDecline::RevisionHashMismatch { .. } => fd("record", "revision-hash-mismatch"),
         RecordDecline::CostProvenanceMismatch { .. } => fd("record", "cost-provenance-mismatch"),
+        RecordDecline::AccumulationKMissing { .. } => fd("record", "accumulation-k-missing"),
     })?;
     check_identity(body, &dag)
 }
@@ -340,7 +341,7 @@ pub(crate) fn render(index: usize, fields: &Fields) -> Vec<u8> {
 
 pub(crate) fn assemble(blocks: &[Vec<u8>]) -> Vec<u8> {
     let body: Vec<u8> = blocks.iter().flatten().copied().collect();
-    Document { contract_kind: "kiss-contract".into(), contract_version: "5".into(), body }.encode()
+    Document { contract_kind: "kiss-contract".into(), contract_version: "6".into(), body }.encode()
 }
 
 pub(crate) fn set(fields: &mut Fields, key: &str, value: &str) {
@@ -378,7 +379,7 @@ fn with(index: usize, block: Vec<u8>) -> Vec<Vec<u8>> {
 const THREE_FIELDS: [(&str, &str); 3] = [
     ("invocation_domain", "extents0[0]*extents0[1]"),
     ("workgroup_sizing", "256"),
-    ("count_to_grid", "ceil_div(n, 256)"),
+    ("count_to_grid", "ceil_div(n,256)"),
 ];
 
 fn dispatch_fields(edit: impl Fn(&mut Fields)) -> Fields {

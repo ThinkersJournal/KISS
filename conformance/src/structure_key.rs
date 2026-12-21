@@ -84,7 +84,7 @@ code_enum!(SizeClass { Tiny = "t", Small = "s", Medium = "m", Large = "l" });
 // sk3: the math-precision code in the gem contraction field. Codes never begin with
 // `b` — that prefix is reserved for the conditionally-present batch coordinate — so
 // the geometry and precision groups never collide in spelling.
-code_enum!(MathFidelity { Stable = "st", ReducedMantissa = "rm" });
+code_enum!(MathFidelity { Stable = "st", ReducedMantissa = "rm", ContractionPermitted = "fc" });
 // sk5: the operand's `dequant_form` (§6.3-0009a), the optional last sub-key component.
 code_enum!(DequantForm { Linear = "dl", Codebook = "dc" });
 // sk8: the block length of a block-scaled contraction (§6.6-0022, §6.7-0006), a closed set. The group axis is
@@ -831,6 +831,12 @@ pub fn from_token(token: &str) -> Result<StructureKey, KeyDecline> {
             // `validate_reduce_mask` above (it never reaches here at rank 0).
             Reduce::None | Reduce::Subset(_) => {}
         }
+    }
+    // §6.6-0009 (CireSnave 2026-12-17, board 677 item 894 "A"): at rank 1 the lone innermost axis IS
+    // the full set, and `rall` owns it, so `rlast` there is a real set spelled wrong, the same
+    // sentinel overload as `x01` at rank 1: NonCanonicalReduceField.
+    if rank == 1 && reduce == Reduce::Trailing {
+        return Err(KeyDecline::NonCanonicalReduceField);
     }
     // The optional-trailing field 9 (present iff 10 fields) is dispatched by the
     // cell class (§6.7-0013): a `ctr` cell spells the dense-contraction group, any

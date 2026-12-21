@@ -47,6 +47,8 @@ pub const NO_ULP_BOUND: u32 = u32::MAX;
 /// `math_fidelity` bytes: the `MathFidelity` ordinals of the OpAttrs table (`bit-stable`, `reduced-mantissa-permitted`).
 pub const FIDELITY_BIT_STABLE: u8 = 1;
 pub const FIDELITY_REDUCED_MANTISSA: u8 = 2;
+/// `contraction-permitted` (§6.17-0013): full-precision maths that may fuse a multiply-add.
+pub const FIDELITY_CONTRACTION_PERMITTED: u8 = 3;
 
 /// One accuracy guarantee of a device, keyed by `(op, math_fidelity, dtype)` (§6.6-0008).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -256,7 +258,7 @@ fn check_record(d: &DeviceRecord) -> Result<(), AnnounceDecline> {
         return Err(AnnounceDecline::ComputeNotInStore { dtype: t.clone() });
     }
     for a in &d.accuracy {
-        if ![FIDELITY_BIT_STABLE, FIDELITY_REDUCED_MANTISSA].contains(&a.math_fidelity) {
+        if ![FIDELITY_BIT_STABLE, FIDELITY_REDUCED_MANTISSA, FIDELITY_CONTRACTION_PERMITTED].contains(&a.math_fidelity) {
             return Err(AnnounceDecline::BadMathFidelity { got: a.math_fidelity });
         }
         check_dtype_token(&a.dtype, "accuracy_dtype")?;
