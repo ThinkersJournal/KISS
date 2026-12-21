@@ -373,6 +373,14 @@
     },
     {
       "clause": "KISS-CLASSIFY-6.7-0006",
+      "name": "contraction_permitted_fc",
+      "note": "full-precision f32 gem that may fuse a multiply-add, mp=fc (KISS-OPS-6.17-0013; distinct from SIMT st and TF32 rm by <mp>)",
+      "target": "cuda:sm90",
+      "target_namespace": "cuda",
+      "token": "sk8|ctr|f32|cuda:sm90|ix32|grid|r2|co/00/v4/d16/f/f32;co/00/v4/d16/f/f32;co/00/v4/d16/f/f32|-|ctll/d16/f32/f32/f32/fc"
+    },
+    {
+      "clause": "KISS-CLASSIFY-6.7-0006",
       "name": "tf32",
       "note": "TF32, reduced-mantissa mp=rm (same shape as simt_f32, distinct token)",
       "target": "cuda:sm90",
@@ -725,6 +733,13 @@
       "decline": "BadContractionField"
     },
     {
+      "clause": "KISS-CLASSIFY-6.7-0009",
+      "name": "contraction_uppercase_precision_code",
+      "note": "the gem precision group spells the contraction code `FC` in capitals: codes are lowercase, exactly `st`, `rm` or `fc`",
+      "token": "sk8|ctr|f32|cuda:sm89|ix32|grid|r2|co/00/v4/d16/f/f32;co/00/v4/d16/f/f32;co/00/v4/d16/f/f32|-|ctll/d16/f32/f32/f32/FC",
+      "decline": "BadContractionField"
+    },
+    {
       "clause": "KISS-CLASSIFY-6.7-0005",
       "name": "noncanonical_reduce_all_axes_r2",
       "note": "x03 at rank 2 is the all-axes set — MUST be rall, never a bitmask",
@@ -743,6 +758,13 @@
       "name": "noncanonical_reduce_rank1",
       "note": "x01 at rank 1 is both all-axes and lone-trailing (they coincide) — MUST be rall (§6.6-0009 tie-break)",
       "token": "sk8|rdc|f32|cuda:sm89|ix32|warp|r1|co/00/v1/d8/f/f32;co/00/v1/da/f/f32|x01",
+      "decline": "NonCanonicalReduceField"
+    },
+    {
+      "clause": "KISS-CLASSIFY-6.6-0009",
+      "name": "noncanonical_reduce_rlast_rank1",
+      "note": "rlast at rank 1: the lone innermost axis is the full set, which rall owns (§6.6-0009 tie-break), so rlast is a sentinel overload (board 677 item 894 A)",
+      "token": "sk8|rdc|f32|cuda:sm89|ix32|warp|r1|co/00/v1/d8/f/f32;co/00/v1/da/f/f32|rlast",
       "decline": "NonCanonicalReduceField"
     },
     {
