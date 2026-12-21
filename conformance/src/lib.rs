@@ -115,6 +115,7 @@ pub mod dtype;
 pub mod integer;
 pub mod json;
 pub mod layout;
+pub mod lift_residue;
 pub mod wire_fields;
 pub mod key_match;
 pub mod namespace_vocabulary;

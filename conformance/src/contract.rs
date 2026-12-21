@@ -803,11 +803,21 @@ pub const GUARANTEES_FIELDS: [&str; 8] = [
 /// The Semantics section's required fields (§6.4-0001), in the pinned §6.11-0005 order.
 pub const SEMANTICS_FIELDS: [&str; 2] = ["semantics_kind", "op_dag"];
 /// The Semantics section's optional trailing field (§6.4-0001), pinned last.
-pub const SEMANTICS_OPTIONAL_FIELDS: [&str; 1] = ["human_annotation"];
+pub const SEMANTICS_OPTIONAL_FIELDS: [&str; 2] = ["lift_residue", "human_annotation"];
 
 /// Read + validate a Semantics section block (§6.4-0001): `{semantics_kind, op_dag, human_annotation?}`.
 pub fn parse_semantics_block(block: &[u8]) -> Result<Vec<(String, String)>, SectionDecline> {
-    parse_section_block(block, 2, "semantics", &SEMANTICS_FIELDS, &SEMANTICS_OPTIONAL_FIELDS, &[])
+    let fields = parse_section_block(block, 2, "semantics", &SEMANTICS_FIELDS, &SEMANTICS_OPTIONAL_FIELDS, &[])?;
+    // §6.4-0012: `lift_residue` is present iff `semantics_kind = declared-op-tag`, and reads as residue entries.
+    let tagged = field(&fields, "semantics_kind") == "declared-op-tag";
+    match fields.iter().find(|(k, _)| k == "lift_residue") {
+        Some((_, v)) if !tagged || crate::lift_residue::parse_lift_residue(v).is_err() => {
+            return Err(SectionDecline::BadFieldValue { field: "lift_residue", got: v.clone() });
+        }
+        None if tagged => return Err(SectionDecline::MissingField("lift_residue".into())),
+        _ => {}
+    }
+    Ok(fields)
 }
 
 /// Read + validate an Identity section block (§6.3-0001).

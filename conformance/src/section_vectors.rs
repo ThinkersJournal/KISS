@@ -402,13 +402,26 @@ pub fn accept_vectors() -> Vec<AcceptVector> {
     let mut sem = fields_of(&appendix_c_semantics_block());
     sem.push(("human_annotation".into(), "elementwise add of two tensors".into()));
     v.push(("human-annotation-present", with(1, render(1, &sem))));
+    // §6.4-0012: a `declared-op-tag` Semantics carries `lift_residue` (empty, then one region of two entries).
+    for (name, value) in [
+        ("lift-residue-empty", "[]"),
+        (
+            "lift-residue-two-regions",
+            "[Residue{[2, 3, 7]; unrecognized-but-expressible; ops-0.9.0}, Residue{[9]; inexpressible-residue; ops-0.9.0}]",
+        ),
+    ] {
+        let mut tagged = fields_of(&appendix_c_semantics_block());
+        set(&mut tagged, "semantics_kind", "declared-op-tag");
+        tagged.insert(2, ("lift_residue".into(), value.into()));
+        v.push((name, with(1, render(1, &tagged))));
+    }
     for k in 0..2 {
         v.push(("in-place-input", in_place_doc(&format!("input:{k}"), k)));
     }
     v.into_iter()
         .enumerate()
         .map(|(i, (name, blocks))| AcceptVector {
-            name: if name == "in-place-input" { format!("in-place-input:{}", i - 4) } else { name.to_string() },
+            name: if name == "in-place-input" { format!("in-place-input:{}", i - 6) } else { name.to_string() },
             doc: assemble(&blocks),
         })
         .collect()
@@ -473,6 +486,26 @@ fn feature_declines(out: &mut Vec<SectionDeclineVector>) {
     let mut f = fields_of(&appendix_c_semantics_block());
     f.insert(1, ("human_annotation".into(), "a note".into()));
     push(out, "human_annotation before op_dag in Semantics".into(), &with(1, render(1, &f)), "semantics", "out-of-order");
+    // §6.4-0012: `lift_residue` is carried by a `declared-op-tag` Semantics only, in order, and well-formed.
+    let tagged = || {
+        let mut f = fields_of(&appendix_c_semantics_block());
+        set(&mut f, "semantics_kind", "declared-op-tag");
+        f
+    };
+    let mut f = tagged();
+    push(out, "declared-op-tag Semantics without lift_residue".into(), &with(1, render(1, &f)), "semantics", "missing-field");
+    f.insert(2, ("lift_residue".into(), "[]".into()));
+    set(&mut f, "semantics_kind", "machine-checkable-IR");
+    push(out, "lift_residue on a machine-checkable-IR Semantics".into(), &with(1, render(1, &f)), "semantics", "bad-field-value");
+    for (name, value) in [
+        ("region not ascending", "[Residue{[4, 2]; inexpressible-residue; ops-0.9.0}]"),
+        ("category outside the residue subset", "[Residue{[1]; not-a-kernel; ops-0.9.0}]"),
+        ("two entries out of order", "[Residue{[5]; inexpressible-residue; v}, Residue{[2]; inexpressible-residue; v}]"),
+    ] {
+        let mut f = tagged();
+        f.insert(2, ("lift_residue".into(), value.into()));
+        push(out, format!("lift_residue: {name}"), &with(1, render(1, &f)), "semantics", "bad-field-value");
+    }
 
     for bad in ["false", "input:01", "input:"] {
         let mut f = strided_interface();
