@@ -2902,7 +2902,8 @@ the shared surface is two constructors.
   emitted by a producer at this vocabulary version. `WithDim(operand, axis, DimExpr)` and
   `Dims([DimExpr, …])` are **not core** either, but are the now-activated **experimental
   extension** constructors registered through the extension registry (umbrella §6.4) and
-  specified at §6.20-0009 / §6.20-0010; a producer MUST NOT emit them as core, and MUST
+  specified at §6.20-0009 / §6.20-0010, as are `Tuple([ShapeExpr, …])` and
+  `Select(op, DimExpr, constant, ShapeExpr, ShapeExpr)` (§6.20-0013 / §6.20-0014); a producer MUST NOT emit them as core, and MUST
   NOT emit them at all until the registry entry they cite is in force.
   *Test:* `test_shape_expr_vocabulary_eval`.
 - **KISS-OPS-6.20-0003** — The shape-expression evaluator MUST resolve the `last`
@@ -2923,8 +2924,8 @@ the shared surface is two constructors.
   form: a one-byte **tag** (`0` reserved per §6.19-0006; `SameAs=0x01`, `Extent=0x02`,
   `Const=0x03`, `Param=0x04`, `Add=0x05`, `Sub=0x06`, `Mul=0x07`, `Div=0x08`, `Max=0x0C`; the
   reserved `Reduce=0x09` — never emitted, no consumer; and the **experimental,
-  registry-gated** `WithDim=0x0A` / `Dims=0x0B`, activated by the umbrella §6.4 entry
-  and specified at §6.20-0009 / §6.20-0010), fixed-width little-endian
+  registry-gated** `WithDim=0x0A` / `Dims=0x0B` / `Tuple=0x0D` / `Select=0x0E`, activated by the umbrella §6.4 entries
+  and specified at §6.20-0009 / §6.20-0010 / §6.20-0013 / §6.20-0014), fixed-width little-endian
   fields (`operand` and `field` as `u8`, `axis` as a non-negative `u8` with `0xFF`
   reserved as the `last` sentinel above the `0..MAX_RANK-1` concrete range — a
   **distinct** single-axis `u8` sentinel chosen high in the spirit of the §6.19-0020
@@ -3023,6 +3024,46 @@ the shared surface is two constructors.
   attribute (§6.19-0047), a semantic rule of the op that reads no operand. A `bitcast` output shape MUST be `SameAs(operand 0)` (§6.21-0005). An implementation MUST NOT mint a `transpose` or
   `permute` op token. *Test:*
   `test_shape_rule_cast_concat_no_view_ops`.
+
+- **KISS-OPS-6.20-0013** — The shape-expression constructor `Tuple([ShapeExpr, …])` — canonical
+  functional spelling **`tuple([shape, …])`** — MUST denote an ordered list of `N >= 0` shapes, each
+  itself a `ShapeExpr`, so a tuple may hold tuples; `N = 0` is the **empty tuple**, which is not the
+  rank-0 scalar shape of `Dims([])`. It MUST serialize under the §6.19 canonical discipline as the
+  one-byte tag `0x0D`, a `u8` `count`, then `count` × (one `u16`-LE **length-prefixed** child
+  `ShapeExpr` blob, §6.19-0010, §6.20-0005). A surfaced **gap** in any element, at any depth, MUST
+  make the whole value a surfaced gap (§6.20-0004); a decline in any element is a decline of the
+  tuple. A reader MUST decode a blob that nests more than **eight** `Tuple` and `Select`
+  (§6.20-0014) nodes, counted together, with a typed decline, and an encoder MUST NOT emit one. A
+  malformed, short, or trailing blob — including a `count` that promises more children than the
+  blob carries, and a child that is not a `ShapeExpr` — MUST decode to a typed decline, never a
+  panic (§6.20-0006). A tuple is not a single declared shape: it MUST NOT be accepted as
+  consistent with a flat declared output shape (KISS-CONTRACT-6.4-0011). `Tuple` is **NOT core**:
+  it is an **experimental-range** extension entered through the umbrella §6.4 extension registry
+  (owner **Unpopped**, board 740, activating the §6.20-0005 tag `0x0D`). A core encoder MUST NOT
+  emit `0x0D`, and a producer MUST NOT emit it at all until that registry entry is in force.
+  CireSnave, board 740, verbatim: "740: 1: B. 2: A. 3: A. 4: A." *Test:*
+  `test_shape_expr_tuple_extension`.
+- **KISS-OPS-6.20-0014** — The shape-expression constructor `Select(op, value, constant, then,
+  else)` — canonical functional spelling **`select(op, value, constant, then, else)`** — MUST denote
+  the `then` shape when the comparison `value op constant` holds and the `else` shape otherwise,
+  where `value` is a `DimExpr` and `constant` is a pinned `i64`. `op` is one comparison operator
+  with a one-byte selector: `0` equal, `1` not equal, `2` less than, `3` less than or equal, `4`
+  greater than, `5` greater than or equal; the comparison is on **signed** `i64` values. It MUST
+  serialize under the §6.19 canonical discipline as the one-byte tag `0x0E`, a `u8` `op`, one
+  `u16`-LE **length-prefixed** child `DimExpr` blob (`value`), the `constant` as **eight bytes
+  `i64` little-endian, inline** (no tag, no length prefix, §6.19-0007), then the `then` and the
+  `else` `ShapeExpr` blobs, each `u16`-LE length-prefixed (§6.19-0010, §6.20-0005). Only the
+  chosen branch MUST be evaluated: a gap or decline inside the other branch is never reached. A
+  surfaced **gap** in `value` MUST make the whole value a surfaced gap (§6.20-0004), neither branch
+  chosen. The two branches MAY be of different rank and of different kind (a tuple against a flat
+  shape). An `op` byte outside `0..=5`, and a malformed, short, or trailing blob, including a
+  child that does not decode, MUST decode to a typed decline, never a panic (§6.20-0006); a
+  `Select` counts toward the nesting limit of §6.20-0013. `Select` is **NOT core**: it is an
+  **experimental-range** extension entered through the umbrella §6.4 extension registry (owner
+  **Unpopped**, board 740, activating the §6.20-0005 tag `0x0E`). A core encoder MUST NOT emit
+  `0x0E`, and a producer MUST NOT emit it at all until that registry entry is in force. Promotion
+  past experimental needs two independent implementations that pass; the KISS reference and
+  kiss-ref count as **one** (CireSnave, board 740). *Test:* `test_shape_expr_select_extension`.
 
 ### 6.21 The conversion atom (`cast`)
 
@@ -3462,6 +3503,8 @@ eligibility and is not restated as a free-standing KISS-Ops clause.
 | KISS-OPS-6.20-0010 | `test_shape_expr_dims_extension` |
 | KISS-OPS-6.20-0011 | `test_shape_rule_cast_concat_no_view_ops` |
 | KISS-OPS-6.20-0012 | `test_shape_expr_max_clamp` |
+| KISS-OPS-6.20-0013 | `test_shape_expr_tuple_extension` |
+| KISS-OPS-6.20-0014 | `test_shape_expr_select_extension` |
 | KISS-OPS-6.21-0001 | `test_ops_cast_atom_shape_and_dtype` |
 | KISS-OPS-6.21-0002 | `test_ops_cast_rounding_modes` |
 | KISS-OPS-6.21-0003 | `test_ops_cast_saturation` |
