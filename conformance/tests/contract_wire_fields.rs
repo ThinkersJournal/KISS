@@ -9,8 +9,8 @@ use kiss_conformance::contract::{
 };
 use kiss_conformance::dispatch_expr::LaunchScalars;
 use kiss_conformance::wire_fields::{
-    accumulator_keyed_by_key, check_output_extents, parse_accumulation_k, parse_output_extents, ExtentsDecline,
-    KDecline, OutputExtents, ShapeCheck,
+    accumulator_keyed_by_key, check_output_extents, parse_accumulation_k, parse_numerics_assumptions, parse_output_extents,
+    ExtentsDecline, KDecline, NumericsDecline, OutputExtents, ShapeCheck,
 };
 
 fn with_line(mut block: Vec<u8>, line: &str) -> Vec<u8> {
@@ -62,6 +62,54 @@ fn test_contract_accumulation_k_field() {
         parse_guarantees_block(&b),
         Err(SectionDecline::BadFieldValue { field: "accumulation_k", got: "[f32/f32{k=f32:00000000}]".into() })
     );
+}
+
+// Backs[enforced]: KISS-CONTRACT-6.8-0016 — `numerics_assumptions` is optional and pinned last after `accumulation_k`; its value is a strictly ascending array from the closed set `finite-inputs`, `flush-subnormals`; `[]`, an unknown token, a repeat and a wrong order decline; `flush-subnormals` declines with a `bit-stable` `math_fidelity`, `finite-inputs` does not.
+#[test]
+fn test_contract_numerics_assumptions_field() {
+    let golden = appendix_c_guarantees_block();
+    // Control: absent parses and the golden is `bit-stable`.
+    assert!(parse_guarantees_block(&golden).is_ok());
+    assert!(String::from_utf8(golden.clone()).unwrap().contains("math_fidelity = bit-stable"));
+    // Accepts: each token alone, both together, and `finite-inputs` with `bit-stable`.
+    for good in ["[finite-inputs]"] {
+        let b = with_line(golden.clone(), &format!("numerics_assumptions = {good}"));
+        assert_eq!(parse_guarantees_block(&b).unwrap().last().map(|(k, _)| k.as_str()), Some("numerics_assumptions"), "{good}");
+    }
+    // After `accumulation_k` when both are present; before it breaks the pinned order.
+    let ak = "accumulation_k = [f32/f32{k=f32:3f800000}]";
+    let na = "numerics_assumptions = [finite-inputs]";
+    assert!(parse_guarantees_block(&with_line(with_line(golden.clone(), ak), na)).is_ok());
+    assert_eq!(parse_guarantees_block(&with_line(with_line(golden.clone(), na), ak)), Err(SectionDecline::WrongOrder));
+    // `flush-subnormals` is fine once the fidelity is not `bit-stable`.
+    let relaxed = String::from_utf8(golden.clone()).unwrap().replace("math_fidelity = bit-stable", "math_fidelity = contraction-permitted");
+    for good in ["[flush-subnormals]", "[finite-inputs, flush-subnormals]"] {
+        let b = with_line(relaxed.clone().into_bytes(), &format!("numerics_assumptions = {good}"));
+        assert!(parse_guarantees_block(&b).is_ok(), "{good}");
+    }
+
+    for (bad, want) in [
+        ("finite-inputs", NumericsDecline::NotAnArray),
+        ("[]", NumericsDecline::NotAnArray),
+        ("[finite-inputs, ]", NumericsDecline::UnknownToken(String::new())),
+        ("[fast-math]", NumericsDecline::UnknownToken("fast-math".into())),
+        ("[finite-inputs, finite-inputs]", NumericsDecline::Duplicate("finite-inputs".into())),
+        ("[flush-subnormals, finite-inputs]", NumericsDecline::NotAscending("finite-inputs".into())),
+        ("[flush-subnormals]", NumericsDecline::FlushWithBitStable),
+        ("[finite-inputs, flush-subnormals]", NumericsDecline::FlushWithBitStable),
+    ] {
+        assert_eq!(parse_numerics_assumptions(bad, "bit-stable"), Err(want), "{bad}");
+    }
+    // Control: `finite-inputs` alone is accepted under `bit-stable`.
+    assert_eq!(parse_numerics_assumptions("[finite-inputs]", "bit-stable"), Ok(vec!["finite-inputs"]));
+    // The same declines reach the section reader as a typed field decline.
+    for bad in ["[]", "[flush-subnormals]"] {
+        let b = with_line(golden.clone(), &format!("numerics_assumptions = {bad}"));
+        assert_eq!(
+            parse_guarantees_block(&b),
+            Err(SectionDecline::BadFieldValue { field: "numerics_assumptions", got: bad.into() })
+        );
+    }
 }
 
 // Backs[enforced]: KISS-CONTRACT-6.8-0015 — an accumulator-keyed cell (a reduction or contraction key) whose Guarantees carries no `accumulation_k` is a typed decline, and carrying one clears it

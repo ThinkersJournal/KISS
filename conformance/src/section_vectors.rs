@@ -415,13 +415,17 @@ pub fn accept_vectors() -> Vec<AcceptVector> {
         tagged.insert(2, ("lift_residue".into(), value.into()));
         v.push((name, with(1, render(1, &tagged))));
     }
+    // §6.8-0016: `finite-inputs` is compatible with the golden's `bit-stable` `math_fidelity`.
+    let mut numerics = fields_of(&appendix_c_guarantees_block());
+    numerics.push(("numerics_assumptions".into(), "[finite-inputs]".into()));
+    v.push(("numerics-assumptions-finite-inputs", with(5, render(5, &numerics))));
     for k in 0..2 {
         v.push(("in-place-input", in_place_doc(&format!("input:{k}"), k)));
     }
     v.into_iter()
         .enumerate()
         .map(|(i, (name, blocks))| AcceptVector {
-            name: if name == "in-place-input" { format!("in-place-input:{}", i - 6) } else { name.to_string() },
+            name: if name == "in-place-input" { format!("in-place-input:{}", i - 7) } else { name.to_string() },
             doc: assemble(&blocks),
         })
         .collect()
@@ -506,6 +510,11 @@ fn feature_declines(out: &mut Vec<SectionDeclineVector>) {
         f.insert(2, ("lift_residue".into(), value.into()));
         push(out, format!("lift_residue: {name}"), &with(1, render(1, &f)), "semantics", "bad-field-value");
     }
+
+    // §6.8-0016: `flush-subnormals` with the golden's `bit-stable` `math_fidelity` declines.
+    let mut f = fields_of(&appendix_c_guarantees_block());
+    f.push(("numerics_assumptions".into(), "[flush-subnormals]".into()));
+    push(out, "numerics_assumptions: flush-subnormals with bit-stable".into(), &with(5, render(5, &f)), "guarantees", "bad-field-value");
 
     for bad in ["false", "input:01", "input:"] {
         let mut f = strided_interface();

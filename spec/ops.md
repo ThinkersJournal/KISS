@@ -1942,7 +1942,8 @@ surfaces it in a kernel's guarantees section.
   **bit-stable** and MUST decline `Exact` rather than advertise the value. Whether the
   device preserves subnormals is established by the measured result, not by a reported
   capability property. No target-token field and no MathFidelity value advertises
-  flushing. *Test:* `test_ops_math_precision_bit_stable`.
+  flushing; a kernel that does flush states it in the Guarantees field `numerics_assumptions`
+  (KISS-CONTRACT §6.8-0016), which a `bit-stable` contract MUST NOT carry. *Test:* `test_ops_math_precision_bit_stable`.
 - **KISS-OPS-6.17-0003** — Under the **reduced-mantissa-permitted** value, a target MAY
   compute a floating-point multiply with its inputs rounded to a **reduced mantissa**
   (a mantissa narrower than the storage dtype), provided the reduced mantissa retains **no

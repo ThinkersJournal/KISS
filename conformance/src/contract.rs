@@ -697,8 +697,9 @@ pub const CAPABILITIES_FIELDS: [&str; 8] = [
 /// The Capabilities section's optional trailing field (§6.7-0007), pinned after `cost`.
 pub const CAPABILITIES_OPTIONAL_FIELDS: [&str; 1] = ["requires_co_resident_launch"];
 /// The Guarantees section's optional trailing fields, pinned after `cost_provenance`:
-/// `entry_exit_visibility` (§6.8-0014), then `accumulation_k` (§6.8-0015).
-pub const GUARANTEES_OPTIONAL_FIELDS: [&str; 2] = ["entry_exit_visibility", "accumulation_k"];
+/// `entry_exit_visibility` (§6.8-0014), then `accumulation_k` (§6.8-0015), then `numerics_assumptions`
+/// (§6.8-0016).
+pub const GUARANTEES_OPTIONAL_FIELDS: [&str; 3] = ["entry_exit_visibility", "accumulation_k", "numerics_assumptions"];
 /// The canonical KISS-Ops determinism enum, as Capabilities spells it (§6.7-0004).
 pub const DETERMINISM_CLASS_TOKENS: [&str; 3] =
     ["exact-byte", "ULP/tolerance", "order-invariant/nondeterministic"];
@@ -854,6 +855,12 @@ pub fn parse_guarantees_block(block: &[u8]) -> Result<Vec<(String, String)>, Sec
     if let Some((_, v)) = fields.iter().find(|(k, _)| k == "accumulation_k") {
         if crate::wire_fields::parse_accumulation_k(v).is_err() {
             return Err(SectionDecline::BadFieldValue { field: "accumulation_k", got: v.clone() });
+        }
+    }
+    // §6.8-0016: the optional `numerics_assumptions` is a closed-set ascending array.
+    if let Some((_, v)) = fields.iter().find(|(k, _)| k == "numerics_assumptions") {
+        if crate::wire_fields::parse_numerics_assumptions(v, field(&fields, "math_fidelity")).is_err() {
+            return Err(SectionDecline::BadFieldValue { field: "numerics_assumptions", got: v.clone() });
         }
     }
     Ok(fields)
