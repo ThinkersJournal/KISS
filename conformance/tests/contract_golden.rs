@@ -95,7 +95,7 @@ fn test_contract_document_header_line() {
 
     // Exact pinned form: single-space separators, `len=<N>`, `crc32=<8 hex>`.
     let expected_header = format!(
-        "KISC kiss-contract 6 len={} crc32={:08x}",
+        "KISC kiss-contract 7 len={} crc32={:08x}",
         body.len(),
         crc32_ieee(&body)
     );
@@ -248,7 +248,7 @@ fn test_contract_rejection_is_typed_decline() {
     // allocates `declared_len` before checking would attempt a ~4 GB allocation
     // and OOM/abort; a length-checking reader declines with BadLength. The CRC
     // and body are never touched with the bogus length.
-    let attack = b"KISC kiss-contract 6 len=4000000000 crc32=00000000\n[section:1:identity]\n";
+    let attack = b"KISC kiss-contract 7 len=4000000000 crc32=00000000\n[section:1:identity]\n";
     assert_eq!(
         read_document(attack),
         Err(ContractDecline::BadLength { declared: 4_000_000_000, actual: 21 })

@@ -145,7 +145,7 @@ fn test_contract_bundle_frame_break_preserves_prefix() {
 #[test]
 fn test_contract_bundle_frame_errors_end_the_bundle() {
     let a = member("op_identity = add\n");
-    let header = |len: &str| format!("KISC kiss-contract 6 len={len} crc32=00000000\n").into_bytes();
+    let header = |len: &str| format!("KISC kiss-contract 7 len={len} crc32=00000000\n").into_bytes();
     // Control: the same stream with a well-formed last member reads clean, so each case below is the
     // frame and nothing else.
     let mut ok = a.clone();
