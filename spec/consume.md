@@ -699,8 +699,6 @@ determinism/fidelity class so KISS-Conform selects the correct comparator. See u
   maximal-connected-component rule, and MUST NOT emit a residue entry omitting any of the three
   fields. *Test:* `test_consume_residue_entry_schema`.
 
-### 6.4 The refusal taxonomy (MECE)
-
 - **KISS-CONSUME-6.3-0009** — A residue region MUST be identified, on the wire, by the **ascending
   list of the node numbers** of its nodes, where a node number is the 0-based position of the node
   in the input vector's own serialized node table (§6.1-0004). The numbers have meaning only
@@ -709,6 +707,9 @@ determinism/fidelity class so KISS-Conform selects the correct comparator. See u
   read the same vector therefore record the same regions, and the same graph serialized in two
   different node orders yields two different, equally correct, lists. *Test:*
   `test_consume_residue_region_node_numbers`.
+
+### 6.4 The refusal taxonomy (MECE)
+
 - **KISS-CONSUME-6.4-0001** — The refusal taxonomy MUST be exactly the four categories, spelled
   byte-exact: **`not-a-kernel`**, **`wrong-op-class`**, **`unrecognized-but-expressible`**,
   **`inexpressible-residue`**. An implementation MUST classify every recognition failure into
