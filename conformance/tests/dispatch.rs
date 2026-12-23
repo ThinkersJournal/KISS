@@ -18,7 +18,7 @@ fn declared_fields() -> DispatchFields {
     DispatchFields {
         invocation_domain: "extents[0]".into(),
         workgroup_sizing: "256".into(),
-        count_to_grid: "ceil_div(n, 256)".into(),
+        count_to_grid: "ceil_div(n,256)".into(),
     }
 }
 
@@ -60,7 +60,7 @@ fn test_contract_dispatch_optional() {
             "[section:4:dispatch]
 invocation_domain = extents[0]
 workgroup_sizing = 256
-count_to_grid = ceil_div(n, 256)
+count_to_grid = ceil_div(n,256)
 {retired}
 "
         );

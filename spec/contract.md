@@ -386,7 +386,7 @@ mean them.
   KISS-Ops precision-class↔tier correspondence (KISS-OPS-6.8-0009); `strict` and
   `correctly-rounded` map to ULP tier 0 (§6.7-0005).
 - **MathFidelity attribute** — the KISS-Ops compute-fidelity attribute `{bit-stable,
-  reduced-mantissa-permitted}` (KISS-OPS §6.17), imported from KISS-Ops, orthogonal to the
+  reduced-mantissa-permitted, contraction-permitted}` (KISS-OPS §6.17), imported from KISS-Ops, orthogonal to the
   determinism class, and **not** a dtype.
 - **cost_provenance** — the provenance of the Capabilities cost model, `declared` or
   `measured`; authored in Guarantees and mirrored in Provenance (§6.8-0006, §6.9-0006).
@@ -447,7 +447,7 @@ mean them.
   canonical enum `{exact-byte, ULP/tolerance, order-invariant/nondeterministic}`,
   KISS-OPS §6.0-0001), the closed **precision-class** token set, its derivation and its
   ULP-tier correspondence (KISS-OPS-6.8-0007 through KISS-OPS-6.8-0009), and the **MathFidelity** attribute `{bit-stable,
-  reduced-mantissa-permitted}` (KISS-OPS §6.17) are imported verbatim. KISS-Contract
+  reduced-mantissa-permitted, contraction-permitted}` (KISS-OPS §6.17) are imported verbatim. KISS-Contract
   re-defines none of them and defines no op meaning.
 - **KISS-Grammar** (by version) — DAG edge labeled **STRUCTURAL**, **upstream**
   dependency (present only when a contract names an advertisable op — KISS-Grammar is the
@@ -577,7 +577,7 @@ outer length-prefix (§6.1-0005).
   typed decline, any contract whose `contract_kind` is not exactly that token. *Test:*
   `test_contract_kind_recognized_token`.
 - **KISS-CONTRACT-6.1-0008** — The `contract_version` of **this** schema is the exact decimal
-  token `5`, and a contract conforming to this schema version MUST carry exactly that token
+  token `6`, and a contract conforming to this schema version MUST carry exactly that token
   (UTF-8, byte-exact). This clause states the **schema's own identity**; it does **not** confine
   a reader to a single version. **Which versions a reader accepts is governed by §6.1-0003** — a
   reader rejects, with a typed decline, a `contract_version` **it does not support** — and by
@@ -859,7 +859,10 @@ cell class, or changing which structural fact a class requires, is a contract-sc
   report the declared shape as verified (the declared shape is not consulted on that arm, so
   every declared shape would pass). The check therefore has three outcomes — consistent,
   inconsistent, undetermined — and an interface that exposes its result MUST be able to
-  express all three; a two-valued return is not conforming. An implementation MUST NOT accept a contract whose Interface output
+  express all three; a two-valued return is not conforming. The declared per-output extents are
+  the Interface `output_extents` (§6.5-0021): the check evaluates each stated expression against the
+  launch scalars and compares the value with the shape rule's extent for that axis, and an output
+  stated `-` is **undetermined**, never inconsistent. An implementation MUST NOT accept a contract whose Interface output
   shape is inconsistent with its Semantics op's shape rule. *Test:*
   `test_contract_output_shape_consistency`.
 
@@ -1082,6 +1085,20 @@ the runtime launch scalars in the single pinned order of §6.5-0004a.
   | A device's memory as seen by a launch that needs another launch to be resident | the device | `requires_co_resident_launch` (§6.7-0007), met only on a device that offers `cooperative_launch` |
 
   *Test:* `test_contract_visibility_boundary_only`.
+- **KISS-CONTRACT-6.5-0021** — The Interface section carries at most one **optional** field
+  `output_extents`, pinned **last**, after `output_layouts` (§6.5-0014, §6.11-0005). Its value is an
+  array (§6.11-0001) with **exactly one element per output operand**, in KISS-Classify canonical
+  operand order (the output pointers of the `positional_signature`, §6.5-0002); element `j` states the
+  extents of output operand `j`. An element is `extents(<e0>,<e1>,...)` with **exactly `rank`**
+  expressions, one per axis, each in the §6.6-0006 grammar over the launch-scalar vocabulary, or the
+  literal `-`, which states **no extents**. An **absent** field means every output is `-`, so **no
+  existing contract moves** beyond the `contract_version` bump of §6.1-0008. A reader MUST decline,
+  with a typed decline, a field whose element count differs from the number of output operands, an
+  `extents(...)` element whose expression count differs from `rank`, and an element carrying
+  whitespace or an expression the grammar declines; it MUST NOT pad or truncate. The statement is
+  something the kernel **produces**, so it is **not** a `structure_key` field and no key byte moves
+  (*Draft change, CireSnave 2026-12-17, board 677 item 891 "b"*). *Test:*
+  `test_contract_output_extents_field`.
 
 ### 6.6 Dispatch section
 
@@ -1120,15 +1137,19 @@ the runtime launch scalars in the single pinned order of §6.5-0004a.
   `workgroup_sizing`, `count_to_grid`) MUST be a
   machine-evaluable expression, not free prose, in the pinned expression grammar: an
   expression is an ASCII string over the launch-scalar symbol vocabulary of this contract (§6.5-0004a /
-  §6.7-0006), non-negative decimal integer literals, the binary operators `+ - * /`, the
-  function `ceil_div(a, b)`, parentheses, and the **element-subscript operator** `sym[k]`,
+  §6.7-0006), non-negative integer literals in canonical decimal (§6.11-0001: `7`, never `007`), the binary operators `+ - * /`, the
+  function `ceil_div(a,b)`, parentheses, and the **element-subscript operator** `sym[k]`,
   where `sym` is one of the rank-length array launch-scalar symbols (§6.5-0004a — exactly the
   symbols whose `array_len_kind` is `rank`, §6.11-0006: `extents{i}`, `strides{i}`,
   `idx_extents{i}`) and `k` is a non-negative decimal integer literal naming an axis; `sym[k]`
   is valid iff `0 <= k < rank`, where `rank` is the Interface `rank` for `extents{i}`/`strides{i}`
   and the index-operand rank for `idx_extents{i}`. Subscript binds tighter than `*` and `/`,
   which in turn bind tighter than `+` and `-`; operators of equal precedence are
-  left-associative. Evaluating an `invocation_domain`,
+  left-associative. An expression carries **no whitespace**: `n+1` is the one spelling, and `n + 1`
+  is a typed decline, because a document's bytes are exact (§6.6-0009). A multi-dimensional result
+  is **one expression per axis**, each its own field value or array element; the grammar has no tuple or
+  comma form, and a comma outside `ceil_div(a,b)` is a typed decline (*Draft change, CireSnave
+  2026-12-17, board 677 item 892*). Evaluating an `invocation_domain`,
   `workgroup_sizing`, or `count_to_grid` expression against concrete launch-scalar values MUST
   yield a non-negative integer (or a fixed-length tuple of such, for a multi-dimensional
   workgroup/grid). An implementation MUST NOT carry a Dispatch derivation
@@ -1156,7 +1177,7 @@ the runtime launch scalars in the single pinned order of §6.5-0004a.
   negative divisor is outside its domain and MUST be a typed decline, never a silently chosen
   rounding; (c) a **zero divisor** for `/` MUST be a typed decline; and (d) the single quotient
   that is unrepresentable in the evaluation type — `i64::MIN / -1` — MUST be a typed decline
-  rather than a wrapped value. An implementation MUST NOT evaluate `/` as Euclidean or flooring
+  rather than a wrapped value (a build-time fault when both operands are constant text, §6.12-0005). An implementation MUST NOT evaluate `/` as Euclidean or flooring
   division, and MUST NOT spell `ceil_div` as the truncating `(a + b - 1) / b`, which is not the
   ceiling for a negative dividend. **`/` truncates because every target language the suite lowers
   to does** — C, CUDA, SPIR-V and Rust all truncate — **so a specification pinning Euclidean `/`
@@ -1233,7 +1254,13 @@ the runtime launch scalars in the single pinned order of §6.5-0004a.
   `reference_function` MUST be the NAMED KISS-Ops function the kernel's precision is measured
   against, and the `per_backend_ulp_tiers` MUST declare, per target backend, the kernel's
   **accuracy tier** — a tagged quantity carrying at least one of `{max_ulp, max_relative,
-  max_absolute}` against that reference, **except that a kernel with no finite bound on a backend declares no tier for it**: its
+  max_absolute}` against that reference. An accuracy-tier entry is written
+  `<target>{<quantity>[,<quantity>...]}`: the quantities are `max_ulp` (a canonical decimal,
+  §6.11-0001), `max_relative` and `max_absolute` (each a real, §6.11-0010), in that order and each at
+  most once. An entry that carries **none** of the three (`cuda:sm89{}`) is **not a tier**: a reader MUST
+  reject it with a typed decline, and MUST NOT read it as an absent tier or as a bound; an empty value, a
+  quantity that is not its pinned form (`max_ulp=abc`, `max_ulp=007`, a decimal-spelled real) is a typed
+  decline too *(Draft change, CireSnave 2026-12-17, board 677 item 889 "a")*. **The one exception: a kernel with no finite bound on a backend declares no tier for it**: its
   `precision_class` is then `unbounded` (KISS-OPS §6.8-0008, tier kind `none`) and its `audited_status` is
   `unaudited` (§6.8-0010); **this allowance does not apply to a cell that advertises
   `reduced-mantissa-permitted`, which MUST declare a tier (KISS-OPS §6.17-0012, CireSnave 2026-11-14, board
@@ -1245,19 +1272,19 @@ the runtime launch scalars in the single pinned order of §6.5-0004a.
   its reference, but KISS-Contract MUST NOT constrain a declared tier against a fixed KISS-Ops
   ceiling — the §6.8 table is an *informative advisory floor*, not a normative cap, so a
   truthful tier looser than a table value MUST NOT be rejected. *Test:*
-  `test_contract_precision_names_reference`.
+  `test_contract_tier_entry_needs_a_quantity_in_pinned_form`.
 - **KISS-CONTRACT-6.8-0003** — The `determinism_class` MUST be the single canonical KISS-Ops
   enum `{exact-byte, ULP/tolerance, order-invariant/nondeterministic}` (KISS-OPS §6.0-0001),
   spelled verbatim and imported from KISS-Ops; an implementation MUST NOT re-fork or re-spell
   the enum. *Test:* `test_contract_determinism_class_imported`.
 - **KISS-CONTRACT-6.8-0004** — The `math_fidelity` MUST be the KISS-Ops MathFidelity
-  attribute `{bit-stable, reduced-mantissa-permitted}` (KISS-OPS §6.17), imported from
+  attribute `{bit-stable, reduced-mantissa-permitted, contraction-permitted}` (KISS-OPS §6.17), imported from
   KISS-Ops and orthogonal to the determinism class; an implementation MUST NOT re-fork it,
   MUST NOT model it as a dtype, and MUST NOT infer it from a KISS-Classify dtype token.
   (The field was spelled `math_precision` at `contract_version` 2; the rename follows the
   KISS-Ops attribute's rename and is a wire change, §8-0002, #477.) The declared spelling of the
-  second value carries its width (§6.8-0004a). *Test:* `test_contract_math_fidelity_imported`.
-- **KISS-CONTRACT-6.8-0004a** — **The declared `math_fidelity` is `bit-stable` or
+  second value carries its width (§6.8-0004a); the third value, `contraction-permitted`, carries none. *Test:* `test_contract_math_fidelity_imported`.
+- **KISS-CONTRACT-6.8-0004a** — **The declared `math_fidelity` is `bit-stable`, `contraction-permitted` or
   `reduced-mantissa-permitted:<n>`**, where `n` is the **declared width**: the fewest explicit
   input-mantissa bits the kernel guarantees to retain when it rounds a multiply's inputs
   (KISS-OPS §6.17-0003). `n` is a decimal integer from `1` to `52` with no sign and no leading zero.
@@ -1265,8 +1292,9 @@ the runtime launch scalars in the single pinned order of §6.5-0004a.
   decline and MUST NOT be read as any default, and no other spelling is a `math_fidelity`. There is
   **no suite-wide floor**; the declaration is checked against the kernel by the per-atom width probe
   of KISS-OPS §6.17-0005, so a bfloat16-input kernel declares `reduced-mantissa-permitted:7`, a
-  TF32 kernel `reduced-mantissa-permitted:10`. The KISS-Classify `<mp>` key tokens (`st`, `rm`)
-  carry no width and are unchanged. A `bit-stable` declaration is byte-identical to `contract_version`
+  TF32 kernel `reduced-mantissa-permitted:10`. `contraction-permitted` (KISS-OPS §6.17-0013) is spelled exactly so, with no `:<n>` suffix, and a
+  suffixed spelling is declined as an unknown value. The KISS-Classify `<mp>` key tokens (`st`, `rm`, `fc`)
+  carry no width. A `bit-stable` declaration is byte-identical to `contract_version`
   3. (CireSnave decision 311, Q1 C, carried by the value, not by a new field; a field-schema change,
   so `contract_version` is `4`, §8-0002.) *Test:* `test_contract_math_fidelity_declared_width`.
 - **KISS-CONTRACT-6.8-0011** — The `accumulation_type` MUST declare the dtype in which a
@@ -1388,6 +1416,21 @@ the runtime launch scalars in the single pinned order of §6.5-0004a.
   fence. The field is a promise at the launch boundary and never a mechanism (KISS-Contract states
   nothing about how a kernel orders its own memory, §6.5-0020). A reader MUST decline, with a typed
   decline, any other value. *Test:* `test_contract_entry_exit_visibility_field`.
+- **KISS-CONTRACT-6.8-0015** — The Guarantees section carries at most one **optional** field
+  `accumulation_k`, pinned **last**, after `entry_exit_visibility` (§6.8-0014, §6.11-0005). It
+  declares the per-cell constant `k(S,A)` that §6.8-0012 requires, so that the tolerance band is a
+  stated value and not a figure only the provider knows. Its value is an array (§6.11-0001) of
+  elements `<S>/<A>{k=<real>}`, where `<S>` is the compute dtype and `<A>` the `accumulation_type`
+  (§6.8-0011), each a KISS-Classify dtype token, and `<real>` a §6.11-0010 real (`f32:<hex>` or
+  `f64:<hex>`) that is **finite and positive**; for example `[f32/f32{k=f32:3f800000}]`. Elements
+  are **ascending by the bytes of `<S>/<A>`** with no duplicate key. A reader MUST decline, with a
+  typed decline, any other spelling, an unknown dtype, a `k` that is not finite and positive, a
+  duplicate, and an out-of-order array. The field is **absent** only on a cell that is not
+  accumulator-keyed: **a cell that §6.8-0012 names** (a reduction, scan or contraction cell, and the
+  floating-point `atomic-add` cell) **that carries no `accumulation_k` is a typed decline**, which
+  makes §6.8-0012's "MUST be declared in the Guarantees" falsifiable. This is breaking for such
+  contracts (*Draft change, CireSnave 2026-12-17, board 677 item 890 "b"*). *Test:*
+  `test_contract_accumulation_k_field`.
 
 ### 6.9 Provenance section
 
@@ -1427,7 +1470,12 @@ the runtime launch scalars in the single pinned order of §6.5-0004a.
   bundle-level envelope. Specifically:
   - **`revision_base`** MUST be the versioning triple
     `(kiss_ops_spec_version, recipe_grammar_version, kiss_ref_semver)` together with
-    the `generator_commit`. This is the one shared definition of the Provenance
+    the `generator_commit`, written as an array (§6.11-0001) of exactly these four fields in this
+    order, `[<kiss_ops_spec_version>, <recipe_grammar_version>, <kiss_ref_semver>, <generator_commit>]`
+    (for example `[r0, r0, r0, r0]`); each element is a non-empty string with no `,`, `[`, `]`, space or
+    LF, and a value of any other shape (a bare string, three or five elements, an empty element) is a
+    typed decline, in the per-cell Provenance and in the envelope alike (*Draft change, CireSnave
+    2026-12-17, board 677 item 887 "a"*). This is the one shared definition of the Provenance
     `revision_base` field (§6.9-0001/-0003): the per-cell Provenance `revision_base`
     and the envelope `revision_base` MUST carry the identical field shape, and an
     implementation MUST NOT define a bundle-local `revision_base`.
@@ -1508,7 +1556,8 @@ renders the §2.5 `add` contract to its document bytes as the first golden docum
   **canonical decimal** ASCII: `0`, or a digit `1`-`9` followed by any number of digits, a
   negative value carrying one leading `-` (two's-complement value); no leading zero, no `+` and
   no `-0`. The same canonical form binds every other decimal number this document spells (the
-  header's `len=<N>`, a blob's `<n>`, the `<w>` of `vectors_x<w>`), and a reader MUST reject,
+  header's `len=<N>`, the header's and the Identity's `contract_version`, a blob's `<n>`, the `<w>`
+  of `vectors_x<w>`), and a reader MUST reject,
   with a typed decline, any other spelling of one; an **array**
   MUST be `[` then the elements separated by `, ` (comma then one space) then `]`, in the pinned
   element order; an **opaque byte blob** MUST be `<n>:<hex>` where `<n>` is the decimal byte
@@ -1681,7 +1730,10 @@ renders the §2.5 `add` contract to its document bytes as the first golden docum
   MUST NOT treat a single malformed member as **bundle-fatal**, MUST NOT repair it or import it
   as an empty or no-op contract (§6.1-0002), and MUST NOT panic, abort, hang, or read outside
   the input (§6.1-0004). Where a member's **frame** itself is unrecoverable (no magic, no
-  header LF, or no parsable `len=<N>`) so the next member boundary cannot be located, the
+  header LF, or no parsable `len=<N>`, where a `len` that is not canonical decimal, such as `len=007`,
+  does not parse; a `len` that runs past the end of the input; or a `len` over the 2^24 cap of §6.11-0003a)
+  so the next member boundary cannot be located or trusted, that is a **frame error** that ends the bundle (*Draft change,
+  CireSnave 2026-12-17, board 677 item 885*; before it the three cases read as member defects or were unstated), the
   reader MUST still return a typed decline and MUST NOT panic (§6.1-0004), and every well-formed
   member already read MUST be preserved — a frame break cannot un-read an earlier well-formed
   sibling. This length-delimited, integrity-checked per-member isolation is the required
@@ -1719,8 +1771,13 @@ adds no field and moves no byte of any contract document, vector or `structure_k
   narrowing to a smaller integer type. A negative **intermediate** value is legal; only the final
   value is gated. *Test:* `test_contract_bind_extent_range`.
 - **KISS-CONTRACT-6.12-0005** — Evaluating a Dispatch expression MUST decline `affine_overflow` at
-  bind time when any `+`, `-` or `*` leaves the signed 64-bit range, and for the one unrepresentable
-  quotient `i64::MIN / -1` (§6.6-0009(d)); it MUST NOT wrap or saturate. The width is KISS's: an
+  bind time when any `+`, `-` or `*` **whose operands name a launch-scalar symbol** leaves the signed
+  64-bit range, and for the one unrepresentable quotient `i64::MIN / -1` (§6.6-0009(d)) of such
+  operands; it MUST NOT wrap or saturate. A step whose operands name **no** symbol is constant text,
+  so one that leaves the range, or `i64::MIN / -1` over two constants, is a **build-time** fault
+  (§6.12-0002), never `affine_overflow`, exactly as a constant zero divisor is (§6.12-0007)
+  *(Draft change, CireSnave 2026-12-17, board 677 item 886 "a"; before it, such a step declined
+  `affine_overflow` at bind time)*. The width is KISS's: an
   implementation that evaluates in a wider type (Fuel evaluates FDX affine extents in i128) answers
   a value past `i64` as an out-of-range extent, not an overflow, and a KISS vector at the `i64`
   edge is a KISS vector, not an FDX one. *Test:* `test_contract_bind_affine_overflow`.
@@ -1817,7 +1874,10 @@ KISS-Grammar frozen-shape schema.
   `test_contract_freeze_gate_conform_suite_passes` (checklist gate; AUDIT-signed).
 - **KISS-CONTRACT-8-0007** — Retire-by-floor deprecation MUST apply to the contract schema
   version only; a reader MUST reject a contract whose declared schema version is below its
-  declared retirement floor with a typed decline (§6.1-0003). *Test:* `test_contract_retire_by_floor`.
+  **retirement floor** with a typed decline (§6.1-0003). The retirement floor is **the reader's own
+  supported-version set** (§6.1-0003, §6.1-0008): the lowest `contract_version` that reader still
+  decodes. No contract field declares it, and none is added (*CireSnave 2026-12-17, board 677 item 893
+  "a"*). *Test:* `test_contract_retire_by_floor`.
 
 ---
 
@@ -1901,6 +1961,7 @@ restated as a free-standing KISS-Contract clause.
 | KISS-CONTRACT-6.5-0018 | `test_contract_output_layout_swizzle` |
 | KISS-CONTRACT-6.5-0019 | `test_contract_output_layout_bundle` |
 | KISS-CONTRACT-6.5-0020 | `test_contract_visibility_boundary_only` |
+| KISS-CONTRACT-6.5-0021 | `test_contract_output_extents_field` |
 | KISS-CONTRACT-6.6-0001 | `test_contract_dispatch_field_schema` |
 | KISS-CONTRACT-6.6-0002 | `test_contract_invocation_domain` |
 | KISS-CONTRACT-6.6-0003 | `test_contract_count_to_grid` |
@@ -1916,7 +1977,7 @@ restated as a free-standing KISS-Contract clause.
 | KISS-CONTRACT-6.7-0006 | `test_contract_cost_expressions` |
 | KISS-CONTRACT-6.7-0007 | `test_contract_requires_co_resident_launch_field` |
 | KISS-CONTRACT-6.8-0001 | `test_contract_guarantees_field_schema` |
-| KISS-CONTRACT-6.8-0002 | `test_contract_precision_names_reference` |
+| KISS-CONTRACT-6.8-0002 | `test_contract_tier_entry_needs_a_quantity_in_pinned_form` |
 | KISS-CONTRACT-6.8-0003 | `test_contract_determinism_class_imported` |
 | KISS-CONTRACT-6.8-0004 | `test_contract_math_fidelity_imported` |
 | KISS-CONTRACT-6.8-0004a | `test_contract_math_fidelity_declared_width` |
@@ -1930,6 +1991,7 @@ restated as a free-standing KISS-Contract clause.
 | KISS-CONTRACT-6.8-0012 | `test_contract_accumulator_tolerance_band` |
 | KISS-CONTRACT-6.8-0013 | `test_contract_bit_stability_scope` |
 | KISS-CONTRACT-6.8-0014 | `test_contract_entry_exit_visibility_field` |
+| KISS-CONTRACT-6.8-0015 | `test_contract_accumulation_k_field` |
 | KISS-CONTRACT-6.9-0001 | `test_contract_provenance_field_schema` |
 | KISS-CONTRACT-6.9-0002 | `test_contract_provenance_source` |
 | KISS-CONTRACT-6.9-0003 | `test_contract_provenance_revision_matches_identity` |
@@ -2101,7 +2163,7 @@ field, in field-schema order (§6.3-0001); `revision_hash` is the opaque-blob te
 ```
 [section:1:identity]
 contract_kind = kiss-contract
-contract_version = 5
+contract_version = 6
 kernel_name = add_f32_strided_sm89
 revision_hash = 4:deadbeef
 accept_predicate = sk8|ew2|f32|cuda:sm89|ix32|grid|r2|co/00/v4/d16/f/f32;st/00/v1/d16/f/f32;co/00/v4/d16/f/f32|-
@@ -2189,7 +2251,7 @@ carries `cost_provenance` (equal to the Guarantees value above) and MUST NOT car
 ```
 [section:7:provenance]
 kernel_source = authored
-revision_base = r0
+revision_base = [r0, r0, r0, r0]
 revision_hash = 4:deadbeef
 cost_provenance = measured
 negotiation_metadata = 0:

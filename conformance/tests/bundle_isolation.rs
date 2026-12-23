@@ -16,7 +16,7 @@ fn member(tail: &str) -> Vec<u8> {
     body.extend_from_slice(tail.as_bytes());
     Document {
         contract_kind: "kiss-contract".into(),
-        contract_version: "5".into(),
+        contract_version: "6".into(),
         body,
     }
     .encode()
@@ -96,7 +96,7 @@ fn test_contract_bundle_headingless_member_isolated() {
     // A well-framed member whose body does NOT start with the first pinned heading.
     let headingless = Document {
         contract_kind: "kiss-contract".into(),
-        contract_version: "5".into(),
+        contract_version: "6".into(),
         body: b"garbage-with-no-heading\n".to_vec(),
     }
     .encode();
@@ -135,6 +135,36 @@ fn test_contract_bundle_frame_break_preserves_prefix() {
     assert_eq!(outcomes.len(), 2, "the two well-formed siblings are preserved");
     assert!(matches!(outcomes[0], MemberOutcome::Accepted(_)));
     assert!(matches!(outcomes[1], MemberOutcome::Accepted(_)));
+}
+
+/// §6.11-0011 as amended (CireSnave 2026-12-17, board 677 item 885, answers 2 and 3): three frame
+/// errors that end the bundle and keep the earlier sibling: a `len` that is not canonical decimal
+/// (`len=007`), a last member whose `len` runs past the end of the input, and a `len` over the 2^24 cap
+/// (the cap is checked before the extent, so the bytes it names need not be present).
+// Backs[enforced]: KISS-CONTRACT-6.11-0011
+#[test]
+fn test_contract_bundle_frame_errors_end_the_bundle() {
+    let a = member("op_identity = add\n");
+    let header = |len: &str| format!("KISC kiss-contract 6 len={len} crc32=00000000\n").into_bytes();
+    // Control: the same stream with a well-formed last member reads clean, so each case below is the
+    // frame and nothing else.
+    let mut ok = a.clone();
+    ok.extend_from_slice(&member("op_identity = mul\n"));
+    let (outcomes, frame_err) = read_bundle(&ok);
+    assert_eq!((outcomes.len(), frame_err), (2, None));
+
+    for (name, last) in [
+        ("leading zero", header("007")),
+        ("overrun", [header("500"), b"short".to_vec()].concat()),
+        ("over the cap", [header("16777217"), vec![b'x'; 64]].concat()),
+    ] {
+        let mut stream = a.clone();
+        stream.extend_from_slice(&last);
+        let (outcomes, frame_err) = read_bundle(&stream);
+        assert_eq!(frame_err, Some(FrameError::MalformedLen), "{name}: a frame error");
+        assert_eq!(outcomes.len(), 1, "{name}: the earlier sibling is preserved");
+        assert!(matches!(outcomes[0], MemberOutcome::Accepted(_)), "{name}");
+    }
 }
 
 /// §6.1-0004 — an empty bundle is not a panic: it reads as zero members, no frame error.

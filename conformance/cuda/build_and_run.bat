@@ -52,6 +52,9 @@ if errorlevel 1 (
   exit /b 2
 )
 
+REM CireSnave 2026-12-17, board 682 D: every nvcc compile needs this define, else cudafe++ dies
+REM (0xC0000005) on MSVC 14.52/14.53. Appended, so any caller-set flags are kept.
+set NVCC_APPEND_FLAGS=%NVCC_APPEND_FLAGS% -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH
 cd /d "%SCRIPT_DIR%"
 set OUT=%TEMP%\kiss_ondevice_%RANDOM%.exe
 nvcc -O2 -arch=%KISS_CUDA_ARCH% %* %KISS_CUDA_SRC% -o "%OUT%"

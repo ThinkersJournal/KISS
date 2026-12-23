@@ -42,6 +42,13 @@ fn doc(kind: &str, op_dag: &str, op_identity: &str, accept: &str) -> Vec<u8> {
     let mut caps = fields_of(&blocks[4]);
     set(&mut caps, "accept_predicate", accept);
     blocks[4] = render(4, &caps);
+    // §6.8-0015: an accumulator-keyed cell (`ctr`, `rdc`) states its `accumulation_k`; these vectors
+    // test the cell class against the op, so they carry the field and reach that check.
+    if crate::wire_fields::accumulator_keyed_by_key(accept) {
+        let mut g = fields_of(&blocks[5]);
+        g.push(("accumulation_k".to_string(), "[f32/f32{k=f32:3f800000}]".to_string()));
+        blocks[5] = render(5, &g);
+    }
     assemble(&blocks)
 }
 

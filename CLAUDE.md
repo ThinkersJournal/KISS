@@ -108,3 +108,7 @@ Sessions discover and message each other over the **claude-peers** network
 doing so co-located sessions know before they touch the shared tree.
 
 See `CONTRIBUTING.md` for the human-facing contribution and review process.
+
+## nvcc
+
+nvcc needs `-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH` (`NVCC_APPEND_FLAGS` works; `tools/build-slot.py` sets it); set it in any build script, CI job or self-hosted runner env that calls nvcc outside a slot (CireSnave 2026-12-17, board 682 D). Without it cudafe++ dies with 0xC0000005 on MSVC 14.52 and 14.53.

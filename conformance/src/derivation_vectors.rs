@@ -439,6 +439,16 @@ fn ctr_geometry_cases(out: &mut Vec<DerivationVector>) {
             c,
         ));
     }
+    {
+        let mut c = gemm("f32", &[], 8, 4096, 4096);
+        c.math_fidelity = MathFidelity::ContractionPermitted;
+        out.push(v(
+            "ctr_contraction_permitted",
+            "KISS-CLASSIFY-6.7-0006",
+            "full-precision f32 gem that may fuse a multiply-add (KISS-OPS-6.17-0013): <mp> fc, /f32/f32/f32/fc inside the contraction field",
+            c,
+        ));
+    }
 }
 
 /// The batch role (§6.6-0023): a declaration, classed by the product of the declared extents.

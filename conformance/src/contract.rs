@@ -84,6 +84,17 @@ impl Real {
         Real::F64(v.to_bits())
     }
 
+    /// Parse a real per §6.11-0010: `f32:<8 lowercase hex>` or `f64:<16 lowercase hex>`; any other dtype
+    /// token, a decimal spelling, or a hex run of the wrong width or case is `None`.
+    pub fn parse(s: &str) -> Option<Real> {
+        let lower_hex = |h: &str, n: usize| h.len() == n && h.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
+        if let Some(h) = s.strip_prefix("f32:") {
+            return if lower_hex(h, 8) { u32::from_str_radix(h, 16).ok().map(Real::F32) } else { None };
+        }
+        let h = s.strip_prefix("f64:")?;
+        if lower_hex(h, 16) { u64::from_str_radix(h, 16).ok().map(Real::F64) } else { None }
+    }
+
     /// Render as `<dtype>:<hex>` — the dtype token, then the bit pattern as
     /// most-significant-byte-first (big-endian) lowercase hex, zero-padded to the
     /// dtype width (8 digits for `f32`, 16 for `f64`).
@@ -303,7 +314,7 @@ pub enum ContractDecline {
     MalformedHeader,
     /// The `contract_kind` is not the recognized token `kiss-contract` (§6.1-0007).
     UnknownKind { got: String },
-    /// The `contract_version` is not `5` (§6.1-0008).
+    /// The `contract_version` is not `6` (§6.1-0008).
     UnknownVersion { got: String },
     /// The declared body length does not equal the actual body byte count
     /// (§6.11-0003). Carries the declared length as a `u64` — it is never used to
@@ -397,7 +408,7 @@ pub fn read_document(doc: &[u8]) -> Result<ContractHeader, ContractDecline> {
     }
     // (4) Supported version (§6.1-0008).
     let version = parts[2];
-    if version != "5" {
+    if version != "6" {
         return Err(ContractDecline::UnknownVersion { got: version.to_string() });
     }
     // (5) `len=<N>` — body byte count in canonical decimal (§6.11-0001).
@@ -669,8 +680,9 @@ pub const INTERFACE_FIELDS: [&str; 7] = [
     "in_place",
     "alignment_bytes",
 ];
-/// The Interface section's optional trailing field (§6.5-0014), pinned after `alignment_bytes`.
-pub const INTERFACE_OPTIONAL_FIELDS: [&str; 1] = ["output_layouts"];
+/// The Interface section's optional trailing fields, pinned after `alignment_bytes`: `output_layouts`
+/// (§6.5-0014), then `output_extents` (§6.5-0021).
+pub const INTERFACE_OPTIONAL_FIELDS: [&str; 2] = ["output_layouts", "output_extents"];
 /// The Capabilities section's field schema (§6.7-0001), in the pinned §6.11-0005 order.
 pub const CAPABILITIES_FIELDS: [&str; 8] = [
     "accept_predicate",
@@ -684,8 +696,9 @@ pub const CAPABILITIES_FIELDS: [&str; 8] = [
 ];
 /// The Capabilities section's optional trailing field (§6.7-0007), pinned after `cost`.
 pub const CAPABILITIES_OPTIONAL_FIELDS: [&str; 1] = ["requires_co_resident_launch"];
-/// The Guarantees section's optional trailing field (§6.8-0014), pinned after `cost_provenance`.
-pub const GUARANTEES_OPTIONAL_FIELDS: [&str; 1] = ["entry_exit_visibility"];
+/// The Guarantees section's optional trailing fields, pinned after `cost_provenance`:
+/// `entry_exit_visibility` (§6.8-0014), then `accumulation_k` (§6.8-0015).
+pub const GUARANTEES_OPTIONAL_FIELDS: [&str; 2] = ["entry_exit_visibility", "accumulation_k"];
 /// The canonical KISS-Ops determinism enum, as Capabilities spells it (§6.7-0004).
 pub const DETERMINISM_CLASS_TOKENS: [&str; 3] =
     ["exact-byte", "ULP/tolerance", "order-invariant/nondeterministic"];
@@ -711,6 +724,13 @@ pub fn parse_interface_block(block: &[u8]) -> Result<Vec<(String, String)>, Sect
     }
     if let Some((_, v)) = fields.iter().find(|(k, _)| k == "count_unit") {
         parse_count_unit(v)?;
+    }
+    // §6.5-0021: `output_extents` is an array of `-` / `extents(...)` elements with `rank` expressions.
+    if let Some((_, v)) = fields.iter().find(|(k, _)| k == "output_extents") {
+        let rank = field(&fields, "rank").parse::<usize>().unwrap_or(usize::MAX);
+        if !crate::wire_fields::output_extents_well_shaped(v, rank) {
+            return Err(SectionDecline::BadFieldValue { field: "output_extents", got: v.clone() });
+        }
     }
     Ok(fields)
 }
@@ -744,7 +764,14 @@ pub fn parse_capabilities_block(block: &[u8]) -> Result<Vec<(String, String)>, S
 /// Read + validate a Provenance section block (§6.9-0001). Forbids `audited_status` (a derived
 /// Guarantees field, §6.8-0001/-0008 — it MUST NOT live in Provenance).
 pub fn parse_provenance_block(block: &[u8]) -> Result<Vec<(String, String)>, SectionDecline> {
-    parse_section_block(block, 7, "provenance", &PROVENANCE_FIELDS, &[], &["audited_status"])
+    let fields = parse_section_block(block, 7, "provenance", &PROVENANCE_FIELDS, &[], &["audited_status"])?;
+    // §6.9-0009 (board 677 item 887 "a"): `revision_base` is the four-field array, never a bare string.
+    if let Some((_, v)) = fields.iter().find(|(k, _)| k == "revision_base") {
+        if crate::bundle_envelope::RevisionBase::parse(v).is_none() {
+            return Err(SectionDecline::BadFieldValue { field: "revision_base", got: v.clone() });
+        }
+    }
+    Ok(fields)
 }
 
 // ---------------------------------------------------------------------------
@@ -813,6 +840,12 @@ pub fn parse_guarantees_block(block: &[u8]) -> Result<Vec<(String, String)>, Sec
             return Err(SectionDecline::BadFieldValue { field: "entry_exit_visibility", got: v.clone() });
         }
     }
+    // §6.8-0015: the optional `accumulation_k` is an ascending array of `<S>/<A>{k=<real>}`.
+    if let Some((_, v)) = fields.iter().find(|(k, _)| k == "accumulation_k") {
+        if crate::wire_fields::parse_accumulation_k(v).is_err() {
+            return Err(SectionDecline::BadFieldValue { field: "accumulation_k", got: v.clone() });
+        }
+    }
     Ok(fields)
 }
 
@@ -835,6 +868,8 @@ pub enum RecordDecline {
     RevisionHashMismatch { identity: String, provenance: String },
     /// The Provenance `cost_provenance` differs from the Guarantees one (§6.9-0006).
     CostProvenanceMismatch { guarantees: String, provenance: String },
+    /// An accumulator-keyed cell (§6.8-0012) whose Guarantees carries no `accumulation_k` (§6.8-0015).
+    AccumulationKMissing { accept_predicate: String },
 }
 
 fn field<'a>(fields: &'a [(String, String)], key: &str) -> &'a str {
@@ -910,6 +945,10 @@ pub fn check_record_consistency(doc: &[u8]) -> Result<(), RecordDecline> {
         return Err(RecordDecline::AcceptPredicateMismatch { identity: a.into(), capabilities: b.into() });
     }
     check_determinism_class(&guarantees, &capabilities)?;
+    // §6.8-0015: `accumulation_k` absent on an accumulator-keyed cell is a typed decline.
+    if crate::wire_fields::accumulator_keyed_by_key(a) && !guarantees.iter().any(|(k, _)| k == "accumulation_k") {
+        return Err(RecordDecline::AccumulationKMissing { accept_predicate: a.to_string() });
+    }
     let (a, b) = (field(&identity, "revision_hash"), field(&provenance, "revision_hash"));
     if a != b {
         return Err(RecordDecline::RevisionHashMismatch { identity: a.into(), provenance: b.into() });
@@ -974,6 +1013,55 @@ impl DeclaredAccuracyTier {
     pub fn is_bounded(&self) -> bool {
         self.max_ulp.is_some() || self.max_relative.is_some() || self.max_absolute.is_some()
     }
+}
+
+/// Why a Guarantees accuracy-tier entry is not a tier (§6.8-0002, board 677 item 889 "a").
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TierDecline {
+    /// Not of the form `<target>{<quantity>[,<quantity>...]}`.
+    MalformedEntry,
+    /// The braces carry no quantity (`cuda:sm89{}`): an entry with none of the three is not a tier.
+    NoQuantity,
+    /// A quantity name outside `{max_ulp, max_relative, max_absolute}`.
+    UnknownQuantity(String),
+    /// A quantity written twice, or out of the pinned order `max_ulp`, `max_relative`, `max_absolute`.
+    OutOfOrderOrDuplicate(String),
+    /// A quantity value that is not its pinned form: `max_ulp` is a canonical decimal (§6.11-0001), the
+    /// other two a real (§6.11-0010). An empty value, `abc` and `007` are each this.
+    BadQuantityValue(String),
+}
+
+/// Parse one `per_backend_ulp_tiers` element, `<target>{max_ulp=<n>,max_relative=<real>,max_absolute=<real>}`
+/// with each quantity optional but at least one present, in that order, at most once (§6.8-0002). An
+/// entry with no quantity is **rejected**, never read as an absent tier.
+pub fn parse_tier_entry(entry: &str) -> Result<(String, DeclaredAccuracyTier), TierDecline> {
+    let open = entry.find('{').ok_or(TierDecline::MalformedEntry)?;
+    let body = entry[open + 1..].strip_suffix('}').ok_or(TierDecline::MalformedEntry)?;
+    let target = &entry[..open];
+    if target.is_empty() || body.contains('{') || body.contains('}') {
+        return Err(TierDecline::MalformedEntry);
+    }
+    if body.is_empty() {
+        return Err(TierDecline::NoQuantity);
+    }
+    const ORDER: [&str; 3] = ["max_ulp", "max_relative", "max_absolute"];
+    let mut tier = DeclaredAccuracyTier::default();
+    let mut last = None::<usize>;
+    for q in body.split(',') {
+        let (name, value) = q.split_once('=').ok_or(TierDecline::MalformedEntry)?;
+        let idx = ORDER.iter().position(|n| *n == name).ok_or_else(|| TierDecline::UnknownQuantity(name.to_string()))?;
+        if last.is_some_and(|l| idx <= l) {
+            return Err(TierDecline::OutOfOrderOrDuplicate(name.to_string()));
+        }
+        last = Some(idx);
+        let bad = || TierDecline::BadQuantityValue(name.to_string());
+        match idx {
+            0 => tier.max_ulp = Some(parse_canonical_u64(value).and_then(|n| u32::try_from(n).ok()).ok_or_else(bad)?),
+            1 => tier.max_relative = Some(Real::parse(value).ok_or_else(bad)?),
+            _ => tier.max_absolute = Some(Real::parse(value).ok_or_else(bad)?),
+        }
+    }
+    Ok((target.to_string(), tier))
 }
 
 /// The `audited_status` value set. §6.8-0010 forbids producing a value neither
@@ -1163,7 +1251,7 @@ fn well_formed_body() -> Vec<u8> {
         "identity",
         &[
             ("contract_kind", Value::Str("kiss-contract".into())),
-            ("contract_version", Value::Str("5".into())),
+            ("contract_version", Value::Str("6".into())),
         ],
     )
 }
@@ -1175,7 +1263,7 @@ pub fn well_formed_document() -> Vec<u8> {
     let body = well_formed_body();
     Document {
         contract_kind: "kiss-contract".into(),
-        contract_version: "5".into(),
+        contract_version: "6".into(),
         body,
     }
     .encode()
@@ -1193,7 +1281,7 @@ pub fn well_formed_document() -> Vec<u8> {
 pub const APPENDIX_C_IDENTITY_GOLDEN: &str = "\
 [section:1:identity]
 contract_kind = kiss-contract
-contract_version = 5
+contract_version = 6
 kernel_name = add_f32_strided_sm89
 revision_hash = 4:deadbeef
 accept_predicate = sk8|ew2|f32|cuda:sm89|ix32|grid|r2|co/00/v4/d16/f/f32;st/00/v1/d16/f/f32;co/00/v4/d16/f/f32|-
@@ -1208,7 +1296,7 @@ pub fn appendix_c_identity_block() -> Vec<u8> {
         "identity",
         &[
             ("contract_kind", Value::Str("kiss-contract".into())),
-            ("contract_version", Value::Str("5".into())),
+            ("contract_version", Value::Str("6".into())),
             ("kernel_name", Value::Str("add_f32_strided_sm89".into())),
             ("revision_hash", Value::Blob(vec![0xde, 0xad, 0xbe, 0xef])),
             ("accept_predicate", Value::Str("sk8|ew2|f32|cuda:sm89|ix32|grid|r2|co/00/v4/d16/f/f32;st/00/v1/d16/f/f32;co/00/v4/d16/f/f32|-".into())),
@@ -1394,7 +1482,7 @@ pub fn appendix_c_provenance_block() -> Vec<u8> {
         "provenance",
         &[
             ("kernel_source", Value::Str("authored".into())),
-            ("revision_base", Value::Str("r0".into())),
+            ("revision_base", Value::Str("[r0, r0, r0, r0]".into())),
             ("revision_hash", Value::Blob(vec![0xde, 0xad, 0xbe, 0xef])),
             ("cost_provenance", Value::Str("measured".into())),
             ("negotiation_metadata", Value::Str("0:".into())),
@@ -1427,7 +1515,7 @@ pub fn appendix_c_body() -> Vec<u8> {
 pub fn appendix_c_golden_document() -> Vec<u8> {
     Document {
         contract_kind: "kiss-contract".into(),
-        contract_version: "5".into(),
+        contract_version: "6".into(),
         body: appendix_c_body(),
     }
     .encode()
@@ -1574,7 +1662,7 @@ pub fn malformed_contract_vectors() -> Vec<NegativeVector> {
     let owned_body = well_formed_body();
     let body = &owned_body[..];
     let kind = "kiss-contract";
-    let version = "5";
+    let version = "6";
     let len_owned = format!("len={}", body.len());
     let crc_owned = format!("crc32={:08x}", crc32_ieee(body));
     let (len_f, crc_f) = (len_owned.as_str(), crc_owned.as_str());
@@ -1681,7 +1769,7 @@ pub fn malformed_contract_vectors() -> Vec<NegativeVector> {
         name: "headingless body (framing valid, no first section heading)",
         doc: Document {
             contract_kind: "kiss-contract".into(),
-            contract_version: "5".into(),
+            contract_version: "6".into(),
             body: headless_body,
         }
         .encode(),

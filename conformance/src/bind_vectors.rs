@@ -10,18 +10,19 @@ use crate::dispatch_expr::LaunchScalars;
 pub type BindVector = (&'static str, &'static str, i64, &'static str);
 
 /// The pinned cases. `ws_bytes` is in the vocabulary and assigned by none of these environments.
-pub const BIND_VECTORS: [BindVector; 11] = [
-    ("bound_n1", "ceil_div(n, 4) * 4", 1, "ok"),
-    ("bound_n12", "ceil_div(n, 4) * 4", 12, "ok"),
-    ("bound_n4096", "ceil_div(n, 4) * 4", 4096, "ok"),
-    ("unbound_symbol", "n + ws_bytes", 12, "unbound_symbol"),
-    ("negative_extent", "n - 6", 5, "extent_out_of_range"),
-    ("product_overflow", "9223372036854775807 * n", 2, "affine_overflow"),
-    ("min_over_minus_one", "(0 - 9223372036854775807 - 1) / (0 - 1)", 2, "affine_overflow"),
-    ("overflow_before_unbound", "(9223372036854775807 + n) + ws_bytes", 2, "affine_overflow"),
-    ("unbound_before_overflow", "ws_bytes + (9223372036854775807 + n)", 2, "unbound_symbol"),
-    ("bound_zero_divisor", "8 / (n - 5)", 5, "division_by_zero"),
-    ("bound_negative_ceil_divisor", "ceil_div(8, n - 7)", 5, "ceil_div_divisor"),
+pub const BIND_VECTORS: [BindVector; 12] = [
+    ("bound_n1", "ceil_div(n,4)*4", 1, "ok"),
+    ("bound_n12", "ceil_div(n,4)*4", 12, "ok"),
+    ("bound_n4096", "ceil_div(n,4)*4", 4096, "ok"),
+    ("unbound_symbol", "n+ws_bytes", 12, "unbound_symbol"),
+    ("negative_extent", "n-6", 5, "extent_out_of_range"),
+    ("product_overflow", "9223372036854775807*n", 2, "affine_overflow"),
+    ("min_over_minus_one", "(0-9223372036854775807-1)/(0-1)", 2, "build_time"),
+    ("constant_ceil_div_overflow", "ceil_div(1,9223372036854775807+1)", 2, "build_time"),
+    ("overflow_before_unbound", "(9223372036854775807+n)+ws_bytes", 2, "affine_overflow"),
+    ("unbound_before_overflow", "ws_bytes+(9223372036854775807+n)", 2, "unbound_symbol"),
+    ("bound_zero_divisor", "8/(n-5)", 5, "division_by_zero"),
+    ("bound_negative_ceil_divisor", "ceil_div(8,n-7)", 5, "ceil_div_divisor"),
 ];
 
 /// The bound environment of a case: rank 2, `n` as stated, one operand of extents `[3,4]` and

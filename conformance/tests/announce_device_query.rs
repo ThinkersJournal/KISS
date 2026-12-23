@@ -118,8 +118,15 @@ fn test_announce_device_record_claims_are_consistent() {
 // Backs[enforced]: KISS-ANNOUNCE-6.6-0008
 #[test]
 fn test_announce_device_accuracy_record() {
-    let r = with(|d| d.accuracy[0].math_fidelity = 3);
-    assert_eq!(decode_response(&r), Err(AnnounceDecline::BadMathFidelity { got: 3 }));
+    let r = with(|d| d.accuracy[0].math_fidelity = 4);
+    assert_eq!(decode_response(&r), Err(AnnounceDecline::BadMathFidelity { got: 4 }));
+    // ordinal 3 (`contraction-permitted`, §6.17-0010) is a member: a third record keyed after the others is accepted
+    let r = with(|d| {
+        let mut a = d.accuracy[1].clone();
+        a.math_fidelity = 3;
+        d.accuracy.push(a);
+    });
+    assert!(decode_response(&r).is_ok(), "fidelity 3 is in the set");
     // the key (op, math_fidelity, dtype) is unique and ascending: a repeated key is a second spelling
     let r = with(|d| d.accuracy.push(d.accuracy[1].clone()));
     assert_eq!(decode_response(&r), Err(AnnounceDecline::AccuracyNotCanonical));

@@ -444,7 +444,7 @@ foundational vocabularies mean the ops and the contract format frames the docume
   ULP/tolerance, order-invariant/nondeterministic}` (KISS-OPS §6.0-0001), imported verbatim;
   selects which round-trip tier is claimable per op (§6.6).
 - **MathFidelity attribute** — the KISS-Ops compute-fidelity enum `{bit-stable,
-  reduced-mantissa-permitted}` (KISS-OPS §6.17), imported verbatim; surfaced in the produced
+  reduced-mantissa-permitted, contraction-permitted}` (KISS-OPS §6.17), imported verbatim; surfaced in the produced
   contract's Guarantees section, never re-forked.
 - **artifact** — the built, callable kernel binary/object (the first element of a provision
   response `{artifact, contract}`); **owned by KISS-Synth/Provision / produced by KISS-Emit**.
@@ -482,7 +482,7 @@ foundational vocabularies mean the ops and the contract format frames the docume
   category consults (KISS-OPS §6.13-0009 / §6.11-0012 / §6.19), the single
   canonical **determinism/fidelity enum** `{exact-byte, ULP/tolerance,
   order-invariant/nondeterministic}` (KISS-OPS §6.0-0001), and the **MathFidelity** attribute
-  `{bit-stable, reduced-mantissa-permitted}` (KISS-OPS §6.17) are **imported verbatim, never
+  `{bit-stable, reduced-mantissa-permitted, contraction-permitted}` (KISS-OPS §6.17) are **imported verbatim, never
   re-forked**. KISS-Consume re-defines no op and no op meaning.
 - **KISS-Classify** (by version) — DAG edge labeled **STRUCTURAL**, **upstream** dependency:
   the produced contract's Identity `accept_predicate` is a KISS-Classify **`structure_key`**

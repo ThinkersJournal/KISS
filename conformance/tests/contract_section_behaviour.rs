@@ -87,7 +87,7 @@ fn document_with_semantics(with: &str) -> Vec<u8> {
     let start = body.find("[section:2:semantics]\n").expect("semantics heading");
     let end = body.find("[section:3:interface]\n").expect("interface heading");
     let body = format!("{}{with}{}", &body[..start], &body[end..]).into_bytes();
-    Document { contract_kind: "kiss-contract".into(), contract_version: "5".into(), body }.encode()
+    Document { contract_kind: "kiss-contract".into(), contract_version: "6".into(), body }.encode()
 }
 
 fn full_read_fault(semantics: &str) -> Option<(&'static str, &'static str)> {
@@ -143,7 +143,7 @@ fn dispatch(lines: &[&str]) -> Result<DispatchModel, DispatchDecline> {
 fn test_contract_dispatch_field_schema() {
     const DOMAIN: &str = "invocation_domain = extents0[0]";
     const SIZING: &str = "workgroup_sizing = 256";
-    const GRID: &str = "count_to_grid = ceil_div(n, 256)";
+    const GRID: &str = "count_to_grid = ceil_div(n,256)";
     const SENTINEL: &str = "dispatch_model = geometry-agnostic";
 
     let declared = dispatch(&[DOMAIN, SIZING, GRID]).expect("KISS-CONTRACT-6.6-0001: three fields read");
@@ -197,7 +197,7 @@ fn document_with_provenance_cost(value: &str) -> Vec<u8> {
         &format!("cost_provenance = {value}\n"),
     );
     let body = format!("{}{tail}", &body[..start]).into_bytes();
-    Document { contract_kind: "kiss-contract".into(), contract_version: "5".into(), body }.encode()
+    Document { contract_kind: "kiss-contract".into(), contract_version: "6".into(), body }.encode()
 }
 
 // Backs[stated]: KISS-CONTRACT-6.8-0007

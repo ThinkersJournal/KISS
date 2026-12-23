@@ -3,6 +3,20 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.39.0 — **BREAKING**: contract_version 6, wire fields accumulation_k and output_extents, MathFidelity contraction-permitted
+
+- **BREAKING, `contract_version` 5 to 6.** The golden contract corpus (`conformance/corpus/contract_vectors.json`) is regenerated; the version byte and every CRC move.
+- **Frame errors (KISS-CONTRACT-6.11-0011):** a `len=007` header, a body overrun and a body over the 2^24 cap each end the bundle as a frame error; earlier siblings are kept.
+- **Constant overflow is a build-time fault (6.12-0005):** an expression whose constant operands overflow is declined at build time; one that names a symbol declines at bind time as `affine_overflow`. The `min_over_minus_one` vector now expects `build_time`; a `constant_ceil_div_overflow` vector is added.
+- **Tier entries (6.8-0002):** an entry with none of `max_ulp`, `max_relative`, `max_absolute` is not a tier and declines with a typed decline; the three forms are pinned.
+- **Canonical expression text (6.6-0006):** decimal literals without leading zeros, no whitespace, one expression per axis.
+- **`revision_base` is a four-element array** `[ops, grammar, semver, generator_commit]` (6.9-0009), validated by the provenance reader.
+- **New optional Guarantees field `accumulation_k` (6.8-0015)** and **Interface field `output_extents` (6.5-0021, shape check 6.4-0011)**, each pinned last in its section; an accumulator-keyed cell with no `accumulation_k` declines. Accepted and declined vectors for each.
+- **New MathFidelity value `contraction-permitted`** (KISS-OPS-6.17-0013): ordinal 3, Classify `<mp>` code `fc`, Announce accuracy-record set `{1, 2, 3}`, Contract spelling without a width. Accepted and declined vectors.
+- **Classify:** 6.7-0014 is a MUST (a reader with no arm for a token's version declines it); a rank-1 reduction keyed `rlast` declines (6.6-0009), with a vector.
+- **Not in this change:** the representation of the six non-input scalar-source leaves is unchanged.
+- Verified by `conformance/tests/contract_wire_fields.rs`, `conformance/tests/contract_tier_entry.rs`, `conformance/tests/bundle_isolation.rs`, `conformance/tests/contract_math_fidelity_width.rs` and the regenerated corpora under `conformance/corpus`.
+
 ## 0.38.1 — union batch 5, dtype `s1z4m11` (additive)
 
 - **One dtype token, closed set 38 to 39 (35 usable, 4 reserved):** `s1z4m11` (KISS-CLASSIFY-6.1-0024), a signed 16-bit integer with magnitude up to 2047 (range -2047 to 2047), appended after `u2` so no existing ordinal moves. The clause states width, signedness and range only; its in-memory encoding is not stated. Named for the Unpopped union row U118 (the element type of one matrix-multiply kind; it is not `i16`). Additive: no existing token, key or vector changes; `conformance/corpus/dtype_manifest.json`, `conformance/corpus/opattrs_field_types.json` and `conformance/corpus/structure_key_vectors.json` gain the one row.

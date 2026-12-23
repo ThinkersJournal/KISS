@@ -1450,8 +1450,8 @@ form (§6.7-0011).
   the empty set → `-`; the full set `(1<<rank)-1` → `rall`; the lone innermost axis
   `1<<(rank-1)` → `rlast` (with `rall` winning where they coincide, at rank 1); and
   every other in-range set → its `x<hh>` bitmask. A reduced-axis bit at index ≥ `rank`
-  names a non-existent axis and is out of range (rejected under §6.7-0005 / §6.7-0009),
-  not a reduced-set spelling at all — so the `x<hh>` sentinel-overload decline and the
+  names a non-existent axis and is out of range (rejected under §6.7-0009; §6.7-0005 does not
+  reject an out-of-range mask, it fixes the field's spellings), not a reduced-set spelling at all — so the `x<hh>` sentinel-overload decline and the
   out-of-range decline are kept distinct. At rank 0 the same axis splits the two
   **sentinels**: `rall` names the full set of zero axes, which *is* the empty set — a
   real set spelled wrong, declined as a sentinel overload exactly as `x00` is; `rlast`
@@ -1464,7 +1464,10 @@ form (§6.7-0011).
   given a reduced-axis hint that names an axis at or beyond the iteration rank MUST
   likewise decline with a typed decline rather than emit a token: the bit it would
   have to set is out of range, and the token it would emit is one a reader MUST reject
-  (§6.7-0005, §6.7-0009). *Test:*
+  (§6.7-0009). **At rank 1 `rlast` is itself non-canonical:** the lone innermost axis is the full
+  set and `rall` owns it, so a reader MUST decline `rlast` at rank 1 with the same
+  sentinel-overload decline as `x01` there (*Draft change, CireSnave 2026-12-17, board 677 item 894
+  "A" and "B"*). *Test:*
   `a1_reduction_rank1_all_axes`.
 - **KISS-CLASSIFY-6.6-0010** — A **dense-contraction cell** is defined as a cell
   whose `cell_class` is `ctr` (§6.5-0006). The `contraction` field MUST be present
@@ -1754,7 +1757,7 @@ optional final field (present only for a dense-contraction `ctr` cell) is
 `c<m><n><k>/<kdiv>[/b<class>]/<wdt>/<acc>/<out>/<mp>`: a geometry group (the M/N/K size
 codes `{t, s, m, l}`, the K-divisibility code, and a conditionally-present batch
 size-class `b<class>`) followed by a precision group (the weight / accumulator / output
-dtype tokens and the math-precision code `<mp>` ∈ `{st, rm}`).
+dtype tokens and the math-precision code `<mp>` ∈ `{st, rm, fc}`).
 
 - **KISS-CLASSIFY-6.7-0001** — A `structure_key` token MUST consist of exactly nine
   `|`-separated fields for a non-contraction cell, or exactly ten fields (the tenth
@@ -1812,8 +1815,8 @@ dtype tokens and the math-precision code `<mp>` ∈ `{st, rm}`).
   l}`) emitted **iff the caller declared at least one batch axis** (§6.6-0023) — a non-batched cell omits it entirely; the
   weight, accumulator, and output dtype tokens `<wdt>`/`<acc>`/`<out>`, each from the
   closed §6.1 set (`<wdt>` is the dtype of the caller-designated **weight operand**,
-  §6.6-0019, not the operand at any fixed position); and the math-precision code `<mp>` ∈ `{st, rm}` (`st` = bit-stable,
-  `rm` = reduced-mantissa-permitted, resolving to the KISS-Ops MathFidelity value of
+  §6.6-0019, not the operand at any fixed position); and the math-precision code `<mp>` ∈ `{st, rm, fc}` (`st` = bit-stable,
+  `rm` = reduced-mantissa-permitted, `fc` = contraction-permitted, resolving to the KISS-Ops MathFidelity value of
   KISS-OPS §6.17 per `(primary_dtype, target)` — on an `f32` primary at `cuda:sm80+`,
   `rm` is TF32, §6.17-0006). `<mp>` codes MUST NOT begin with `b` (reserved for the
   batch coordinate), so the geometry and precision groups never collide in spelling. The
@@ -1825,7 +1828,7 @@ dtype tokens and the math-precision code `<mp>` ∈ `{st, rm}`).
   token, `<mp>` code, size-class code or `b<class>` begins with either, so their presence is
   unambiguous from their final positions alone. A reader MUST reject a malformed precision group (a dtype
   outside the closed set — in `<sdt>` as in the others, a reserved dtype being the distinct
-  recognized-but-unusable decline of §6.1-0001 — an `<mp>` not in `{st, rm}`, or a wrong
+  recognized-but-unusable decline of §6.1-0001 — an `<mp>` not in `{st, rm, fc}`, or a wrong
   part-count) with a typed decline (§6.7-0009). The `<acc>` coordinate is the identity/lookup surface of the
   same accumulator dtype the contract declares as `accumulation_type` (KISS-CONTRACT
   §6.8-0011). **Warning (implementers).** A caller that declares no accumulator gets `<acc>` =
@@ -1917,43 +1920,28 @@ dtype tokens and the math-precision code `<mp>` ∈ `{st, rm}`).
   regen diff is exactly the cells whose accumulator/precision actually deviates. The rule is
   assented byte-for-byte by the four token-deriving parties (KISS, Fuel, kiss-ref,
   `unpopped-vocab`). *Test:* `test_classify_noncontraction_acc_mp_field`.
-- **KISS-CLASSIFY-6.7-0014** — **Old-version decoder-arm retention is bounded, not
-  indefinite.** An implementation **MAY** retain a bounded `sk3` decoder arm through
-  the `sk4` series — decoding a persisted `sk3`-prefixed token under the sk3
-  vocabulary — but it **MUST NOT** accept an `sk3`-prefixed token at `sk5` or later:
-  the arm's retirement is **scheduled** to the `sk5` event, an event every party
-  already tracks, not merely permitted at some unfixed future point. A consumer
-  **MUST NOT** rely on cross-implementation `sk3` acceptance — because the arm is a
-  MAY, whether any given build decodes a persisted `sk3` token is
-  implementation-dependent, so a persisted `sk3` token **MUST** be re-derived, not
-  assumed decodable. This clause fixes the migration-window policy the sk4 schema
-  event named but left open (an unbounded `MUST be bounded` is a permanent arm by
-  default — the outcome the boundedness requirement exists to prevent). The arm's
-  soundness **depends on** the exact version-prefix matching of §6.7-0002/§6.7-0015:
-  `c64` decodes as pair-`f64` under sk3 and pair-`f32` under sk4 (§6.1-0012), so a
-  reader that loosened the version match would silently decode a cross-vocabulary
-  token under the wrong dtype semantics. The KISS **reference** codec ships **no**
-  `sk3` arm; it therefore declines every non-`sk8` version, naming the cause per
-  §6.7-0015. **At `sk5` the same policy applied one step on:** `sk3` is no longer
-  decodable at all (the arm's scheduled retirement), a bounded `sk4` arm MAY have been
-  retained through the `sk5` series, and it MUST NOT be accepted at `sk6` or later.
-  A persisted `sk4` token MUST be re-derived, not assumed decodable: the `cell_class`
-  field's vocabulary changed (the twenty-four op-family codes are gone), so no
-  `sk4` token is meaningful under `sk5` or `sk6` bytes. **At `sk6` the policy applies once
-  more:** `sk4` is not decodable (its scheduled retirement), a bounded `sk5` arm MAY be
-  retained through the `sk6` series, and it MUST NOT be accepted at `sk7` or later. A persisted
-  `sk5` token MUST be re-derived, not assumed decodable: a quantized `ctr` cell keyed under
-  `sk5` carries no scale-dtype coordinate, so which `sk6` cell it denotes is not recoverable
-  from the token (the `f8e8m0` and the `f16` scale were one `sk5` cell). **At `sk7` the policy applies
-  once more:** `sk5` is not decodable (its scheduled retirement), a bounded `sk6` arm MAY be retained through
-  the `sk7` series, and it MUST NOT be accepted at `sk8` or later. A persisted `sk6` token is re-derived
-  by changing its prefix alone, since the only `sk7` change widens a bound and moves no field, but a reader
-  MUST NOT assume that: it re-derives. **At `sk8` the policy applies once more:** `sk6` is not decodable (its
-  scheduled retirement), a bounded `sk7` arm MAY be retained through the `sk8` series, and it MUST NOT be
-  accepted at `sk9` or later. A persisted `sk7` token MUST be re-derived, never decoded by changing its
-  prefix: every `sk7` sub-key lacks the dtype component and every quantized `ctr` cell lacks the block length,
-  so which `sk8` cell it denotes is not recoverable from the token. *Test:*
+- **KISS-CLASSIFY-6.7-0014** — **A persisted token of a schema version the reader does not decode is
+  declined, never decoded under another version.** A reader that retains no decoder arm for a
+  well-formed token's schema version **MUST** decline it with the typed *unsupported-schema-version*
+  verdict of §6.7-0015, naming the version, and **MUST NOT** decode it under the current vocabulary
+  (the soundness of any retained arm depends on the exact version-prefix matching of
+  §6.7-0002/§6.7-0015: `c64` decodes as pair-`f64` under `sk3` and pair-`f32` under `sk4`, §6.1-0012).
+  The KISS **reference** codec ships **no** old-version arm; it declines every non-`sk8` version,
+  so a persisted `sk3` token is declined, not decoded (*Draft change, CireSnave 2026-12-17, board 677
+  item 895 "a"; the consumer and retirement sentences moved to the note below*). *Test:*
   `test_classify_no_sk3_decoder_arm`.
+
+> **Note (informative, not a clause).** An implementation may retain a bounded decoder arm for the
+> previous schema version through one series and then retire it at the next schema event; whether any
+> given build decodes a persisted old token is implementation-dependent, so a consumer re-derives a
+> persisted token and does not assume it is decodable across implementations. The retirement history
+> (`sk3` gone at `sk5`, `sk4` at `sk6`, `sk5` at `sk7`, `sk6` at `sk8`, a bounded `sk7` arm permitted
+> through the `sk8` series and none accepted at `sk9`) is recorded here for readers of older tokens;
+> each persisted token of an earlier version is re-derived, never decoded by changing its prefix,
+> because the field vocabularies differ between versions (`sk4` to `sk5`: the `cell_class` codes;
+> `sk5` to `sk6`: no scale-dtype coordinate on a quantized `ctr` cell; `sk7` to `sk8`: no dtype
+> component on a sub-key and no block length on a quantized `ctr` cell).
+
 - **KISS-CLASSIFY-6.7-0015** — **A well-formed token at an unaccepted schema version
   is a distinct, recognized decline — not a malformed-token decline.** On the
   §6.1-0001 recognized-vs-unknown model (a reserved dtype is *recognized but not

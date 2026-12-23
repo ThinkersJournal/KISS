@@ -457,7 +457,8 @@ named language family; this note records only *why* the criterion exists.
   ULP/tolerance, order-invariant/nondeterministic}` (KISS-OPS §6.0-0001), imported
   verbatim (§6.0-0003). Selects which round-trip tier is claimable per op (§6.7).
 - **MathFidelity attribute** — the KISS-Ops compute-fidelity enum `{bit-stable,
-  reduced-mantissa-permitted}` (KISS-OPS §6.17), imported verbatim (§6.0-0002),
+  reduced-mantissa-permitted,
+  contraction-permitted}` (KISS-OPS §6.17), imported verbatim (§6.0-0002),
   orthogonal to the determinism class and **not** a dtype (§6.0-0004); declared in the
   emitted kernel's contract Guarantees.
 - **Structural / op-DAG equality** — the tier-1 round-trip comparator (§6.7-0001,
@@ -529,7 +530,7 @@ named language family; this note records only *why* the criterion exists.
   tier-1 comparator (§6.7-0007) are owned by KISS-Ops; and the single canonical
   **determinism/fidelity enum** `{exact-byte, ULP/tolerance,
   order-invariant/nondeterministic}` (KISS-OPS §6.0-0001) and the **MathFidelity**
-  attribute `{bit-stable, reduced-mantissa-permitted}` (KISS-OPS §6.17) are imported
+  attribute `{bit-stable, reduced-mantissa-permitted, contraction-permitted}` (KISS-OPS §6.17) are imported
   **verbatim**. KISS-Emit re-defines none of them and defines no op meaning.
 - **KISS-Classify** (by version) — DAG edge labeled **STRUCTURAL**, **upstream**
   dependency: the second half of the normative input is a KISS-Classify `structure_key`
@@ -604,7 +605,8 @@ selects the correct comparator. See umbrella §3 for the full statement.
   comparator and MUST NOT apply tolerance or order-invariant comparison. *Test:*
   `test_emit_determinism_class_exact_byte`.
 - **KISS-EMIT-6.0-0002** — The MathFidelity compute-fidelity attribute `{bit-stable,
-  reduced-mantissa-permitted}` an emitted kernel declares MUST be imported **verbatim**
+  reduced-mantissa-permitted,
+  contraction-permitted}` an emitted kernel declares MUST be imported **verbatim**
   from KISS-Ops (KISS-OPS §6.17); KISS-Emit MUST NOT re-spell or fork it. *Test:*
   `test_emit_mathprecision_imported_verbatim`.
 - **KISS-EMIT-6.0-0003** — The single canonical determinism/fidelity enum `{exact-byte,

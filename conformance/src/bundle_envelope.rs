@@ -53,6 +53,38 @@ impl RevisionBase {
     }
 }
 
+impl RevisionBase {
+    /// The wire value (§6.9-0009, CireSnave 2026-12-17, board 677 item 887 "a"): an array per §6.11-0001
+    /// of the four fields in the fixed order `[kiss_ops_spec_version, recipe_grammar_version,
+    /// kiss_ref_semver, generator_commit]`, e.g. `[r0, r0, r0, r0]`.
+    #[must_use]
+    pub fn render(&self) -> String {
+        format!(
+            "[{}, {}, {}, {}]",
+            self.kiss_ops_spec_version, self.recipe_grammar_version, self.kiss_ref_semver, self.generator_commit
+        )
+    }
+
+    /// Parse the wire value of [`render`](Self::render). Exactly four elements, each non-empty and free
+    /// of `,`, `[`, `]`, LF and surrounding space; anything else (three elements, five, an empty
+    /// element, a bare string such as `r0`) is `None`.
+    #[must_use]
+    pub fn parse(s: &str) -> Option<RevisionBase> {
+        let inner = s.strip_prefix('[')?.strip_suffix(']')?;
+        let parts: Vec<&str> = inner.split(", ").collect();
+        let ok = |p: &&str| !p.is_empty() && !p.contains(|c: char| matches!(c, ',' | '[' | ']' | '\n') || c.is_whitespace());
+        if parts.len() != 4 || !parts.iter().all(ok) {
+            return None;
+        }
+        Some(RevisionBase {
+            kiss_ops_spec_version: parts[0].into(),
+            recipe_grammar_version: parts[1].into(),
+            kiss_ref_semver: parts[2].into(),
+            generator_commit: parts[3].into(),
+        })
+    }
+}
+
 /// The shared `derivation_lineage` lineage tag (§6.9-0009), drawn from a
 /// **closed** three-token set. The same token domain classifies both the per-cell
 /// provenance and the bundle-level envelope — an implementation MUST NOT fork it

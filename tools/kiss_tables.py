@@ -306,14 +306,14 @@ def check_determinism_import_sites(spec_dir):
 
 
 # The canonical compute-fidelity (MathFidelity) enum owned by KISS-OPS-6.17-0001.
-MATHFIDELITY_MEMBERS = {"bit-stable", "reduced-mantissa-permitted"}
+MATHFIDELITY_MEMBERS = {"bit-stable", "reduced-mantissa-permitted", "contraction-permitted"}
 
 
 def check_mathfidelity_enum(spec_dir):
     """Every `{...}` form containing `bit-stable`, anywhere in the suite, MUST carry
     exactly the two canonical members — Contract/Consume/Emit/Synth import this enum
     "verbatim, never re-forked", so a downstream copy that renames or adds a value is
-    a re-fork this catches. The owner also declares the count word `two-member`."""
+    a re-fork this catches. The owner also declares the count word `three-member`."""
     out = []
     owner_seen = False
     for stem in SPECS:

@@ -25,7 +25,8 @@ pub enum BindDecline {
     UnboundSymbol(String),
     /// `extent_out_of_range` (§6.12-0004): the final value is negative or outside a declared range.
     ExtentOutOfRange(i64),
-    /// `affine_overflow` (§6.12-0005): a `+`, `-` or `*` left the signed 64-bit range.
+    /// `affine_overflow` (§6.12-0005): a `+`, `-` or `*` whose operands name a launch-scalar symbol left
+    /// the signed 64-bit range. An overflow of two constants is a build-time fault, not this.
     AffineOverflow,
     /// `division_by_zero` (§6.12-0007): a `/` whose divisor, computed from the bound environment, is zero.
     DivisionByZero,
@@ -59,7 +60,7 @@ impl BindDecline {
 fn classify(d: Decline) -> BindDecline {
     match d {
         Decline::UnknownSymbol(s) => BindDecline::UnboundSymbol(s),
-        Decline::Overflow => BindDecline::AffineOverflow,
+        Decline::Overflow { bound: true } => BindDecline::AffineOverflow,
         Decline::DivisionByZero { bound: true } => BindDecline::DivisionByZero,
         Decline::CeilDivDivisor { bound: true, value } => BindDecline::CeilDivDivisor(value),
         other => BindDecline::BuildTime(other),

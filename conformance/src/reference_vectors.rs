@@ -394,6 +394,13 @@ pub fn positive_vectors() -> Vec<PositiveVector> {
             token: "sk8|ctr|f32|cuda:sm90|ix32|grid|r2|co/00/v4/d16/f/f32;co/00/v4/d16/f/f32;co/00/v4/d16/f/f32|-|ctll/d16/f32/f32/f32/st",
         },
         PositiveVector {
+            name: "contraction_permitted_fc",
+            clause: "KISS-CLASSIFY-6.7-0006",
+            note: "full-precision f32 gem that may fuse a multiply-add, mp=fc (KISS-OPS-6.17-0013; distinct from SIMT st and TF32 rm by <mp>)",
+            key: key("ctr", "f32", "cuda:sm90", WorkClass::Grid, 2, vec![co4(), co4(), co4()], Reduce::None, Some(ctr(SizeClass::Tiny, SizeClass::Large, SizeClass::Large, None, "f32", "f32", "f32", MathFidelity::ContractionPermitted))),
+            token: "sk8|ctr|f32|cuda:sm90|ix32|grid|r2|co/00/v4/d16/f/f32;co/00/v4/d16/f/f32;co/00/v4/d16/f/f32|-|ctll/d16/f32/f32/f32/fc",
+        },
+        PositiveVector {
             name: "tf32",
             clause: "KISS-CLASSIFY-6.7-0006",
             note: "TF32, reduced-mantissa mp=rm (same shape as simt_f32, distinct token)",
@@ -864,6 +871,13 @@ pub fn decline_vectors() -> Vec<DeclineVector> {
             token: "sk8|ctr|f32|cuda:sm89|ix32|grid|r2|co/00/v4/d16/f/f32;co/00/v4/d16/f/f32;co/00/v4/d16/f/f32|-|ctll/d16/f32/f32/f32/zz".to_string(),
             expected: KeyDecline::BadContractionField,
         },
+        DeclineVector {
+            name: "contraction_uppercase_precision_code",
+            clause: "KISS-CLASSIFY-6.7-0009",
+            note: "the gem precision group spells the contraction code `FC` in capitals: codes are lowercase, exactly `st`, `rm` or `fc`",
+            token: "sk8|ctr|f32|cuda:sm89|ix32|grid|r2|co/00/v4/d16/f/f32;co/00/v4/d16/f/f32;co/00/v4/d16/f/f32|-|ctll/d16/f32/f32/f32/FC".to_string(),
+            expected: KeyDecline::BadContractionField,
+        },
         // §6.6-0009 / §6.7-0005 (#160): a reduce `x<hh>` whose reduced set has a canonical
         // `-`/`rall`/`rlast` encoding for its rank overloads a sentinel — decline distinctly.
         DeclineVector {
@@ -885,6 +899,13 @@ pub fn decline_vectors() -> Vec<DeclineVector> {
             clause: "KISS-CLASSIFY-6.7-0005",
             note: "x01 at rank 1 is both all-axes and lone-trailing (they coincide) — MUST be rall (§6.6-0009 tie-break)",
             token: "sk8|rdc|f32|cuda:sm89|ix32|warp|r1|co/00/v1/d8/f/f32;co/00/v1/da/f/f32|x01".to_string(),
+            expected: KeyDecline::NonCanonicalReduceField,
+        },
+        DeclineVector {
+            name: "noncanonical_reduce_rlast_rank1",
+            clause: "KISS-CLASSIFY-6.6-0009",
+            note: "rlast at rank 1: the lone innermost axis is the full set, which rall owns (§6.6-0009 tie-break), so rlast is a sentinel overload (board 677 item 894 A)",
+            token: "sk8|rdc|f32|cuda:sm89|ix32|warp|r1|co/00/v1/d8/f/f32;co/00/v1/da/f/f32|rlast".to_string(),
             expected: KeyDecline::NonCanonicalReduceField,
         },
         DeclineVector {
