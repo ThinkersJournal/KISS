@@ -75,7 +75,7 @@ fn test_contract_document_header_line() {
     body.extend_from_slice(&semantics_block());
     let doc = Document {
         contract_kind: "kiss-contract".into(),
-        contract_version: "6".into(),
+        contract_version: "7".into(),
         body: body.clone(),
     }
     .encode();
@@ -216,7 +216,7 @@ fn test_contract_reject_malformed_header() {
     body.extend_from_slice(&semantics_block());
     let bad_kind = Document {
         contract_kind: "kiss-kontract".into(),
-        contract_version: "6".into(),
+        contract_version: "7".into(),
         body,
     }
     .encode();
