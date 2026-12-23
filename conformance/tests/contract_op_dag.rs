@@ -34,7 +34,7 @@ fn declines_with(tags: &[&str]) {
 #[test]
 fn control_op_dag_accept_documents_read_cleanly() {
     let accepts = accept_vectors();
-    assert_eq!(accepts.len(), 10);
+    assert_eq!(accepts.len(), 14);
     for v in &accepts {
         assert_eq!(
             read_full_document(&v.doc),
@@ -49,7 +49,7 @@ fn control_op_dag_accept_documents_read_cleanly() {
 #[test]
 fn test_op_dag_decline_vectors_decline_with_the_stated_tag() {
     let declines = decline_vectors();
-    assert_eq!(declines.len(), 29);
+    assert_eq!(declines.len(), 31);
     for v in &declines {
         assert_eq!(
             read_full_document(&v.doc),
@@ -147,4 +147,40 @@ fn test_contract_semantics_kind_matches_lift() {
         .find(|v| v.name.starts_with("declared-op-tag"))
         .expect("exempt vector");
     assert_eq!(read_full_document(&exempt.doc), Ok(()));
+}
+
+// Backs[enforced]: KISS-OPS-6.12-0002 [exact-bits, contract-text-keeps-bits] — in an op_dag a `const` Source carries its dtype and bit pattern as upper-case hex of exactly the dtype width, so a NaN payload, a signalling NaN and a signed zero read back unchanged; a lower-case, over-long or unprefixed spelling declines
+#[test]
+fn test_contract_const_bits_exact_in_op_dag() {
+    let want = [
+        ("const-exact-bits-f32-quiet-nan-payload", "dtype=f32, bits=0x7FC00001"),
+        ("const-exact-bits-f32-signalling-nan", "dtype=f32, bits=0x7F800001"),
+        ("const-exact-bits-f32-negative-zero", "dtype=f32, bits=0x80000000"),
+        ("const-exact-bits-f64-nan-payload", "dtype=f64, bits=0x7FF8000000000001"),
+    ];
+    let accepts = accept_vectors();
+    for (name, attrs) in want {
+        let v = accepts.iter().find(|v| v.name == name).unwrap_or_else(|| panic!("accept vector {name} is missing"));
+        assert_eq!(read_full_document(&v.doc), Ok(()), "{name}");
+        let text = String::from_utf8(v.doc.clone()).unwrap();
+        let dag = text.lines().find_map(|l| l.strip_prefix("op_dag = ")).expect("the document has an op_dag");
+        let nodes = parse_op_dag(dag).unwrap();
+        assert_eq!(
+            nodes[0],
+            kiss_conformance::op_dag::DagNode::Source { tag: "const".into(), attrs: attrs.into() },
+            "{name}: the reader keeps the bits as written"
+        );
+        // The same pattern in lower case is a different spelling and declines (the control that the accept
+        // above is not a reader that accepts every spelling). A pattern with no letter has no lower case.
+        let hex = attrs.split("0x").nth(1).unwrap();
+        if hex.to_lowercase() != hex {
+            let lower = dag.replace(hex, &hex.to_lowercase());
+            assert_ne!(lower, dag, "{name}: the lower-case mutation applied");
+            assert!(parse_op_dag(&lower).and_then(|n| check_op_dag(&n)).is_err(), "{name}: lower case declines");
+        }
+    }
+    for name in ["malformed Source: const bits longer than the dtype width", "malformed Source: const bits without the 0x prefix"] {
+        let v = decline_vectors().into_iter().find(|v| v.name == name).unwrap_or_else(|| panic!("decline vector {name} is missing"));
+        assert_eq!(read_full_document(&v.doc), Err(FullDecline { section: v.section, tag: v.expect }), "{name}");
+    }
 }

@@ -153,6 +153,26 @@ fn accept_shape_vectors() -> Vec<AcceptVector> {
             doc(TAG, "[]", "matmul", CTR),
         ),
     ]
+    .into_iter()
+    .chain(const_bits_vectors())
+    .collect()
+}
+
+/// KISS-OPS-6.12-0002: a `const` leaf carries the exact dtype bit pattern, so a NaN payload, a signalling
+/// NaN and a signed zero are legal spellings that a reader accepts as written (never canonicalized).
+fn const_bits_vectors() -> Vec<AcceptVector> {
+    [
+        ("const-exact-bits-f32-quiet-nan-payload", "f32", "7FC00001"),
+        ("const-exact-bits-f32-signalling-nan", "f32", "7F800001"),
+        ("const-exact-bits-f32-negative-zero", "f32", "80000000"),
+        ("const-exact-bits-f64-nan-payload", "f64", "7FF8000000000001"),
+    ]
+    .into_iter()
+    .map(|(name, dtype, hex)| {
+        let node = format!("Source{{const; dtype={dtype}, bits=0x{hex}}}");
+        v(name, doc(IR, &dag(&[&node, &neg("0")]), "neg", EW2))
+    })
+    .collect()
 }
 
 /// One fault each. `section` is where the reader declines; `expect` is its stable tag.
@@ -236,6 +256,14 @@ fn decline_sources(out: &mut Declines) {
         (
             "const bits not zero-padded to the dtype width",
             "Source{const; dtype=f32, bits=0x3F80}",
+        ),
+        (
+            "const bits longer than the dtype width",
+            "Source{const; dtype=f32, bits=0x3F80000000}",
+        ),
+        (
+            "const bits without the 0x prefix",
+            "Source{const; dtype=f32, bits=3F800000}",
         ),
         (
             "const with an unknown dtype token",
