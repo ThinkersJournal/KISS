@@ -577,7 +577,7 @@ outer length-prefix (§6.1-0005).
   typed decline, any contract whose `contract_kind` is not exactly that token. *Test:*
   `test_contract_kind_recognized_token`.
 - **KISS-CONTRACT-6.1-0008** — The `contract_version` of **this** schema is the exact decimal
-  token `6`, and a contract conforming to this schema version MUST carry exactly that token
+  token `7`, and a contract conforming to this schema version MUST carry exactly that token
   (UTF-8, byte-exact). This clause states the **schema's own identity**; it does **not** confine
   a reader to a single version. **Which versions a reader accepts is governed by §6.1-0003** — a
   reader rejects, with a typed decline, a `contract_version` **it does not support** — and by
@@ -746,7 +746,7 @@ cell class, or changing which structural fact a class requires, is a contract-sc
 
 - **KISS-CONTRACT-6.4-0001** — The Semantics section MUST be **present and mandatory** in
   every contract and MUST carry the ordered field schema `{semantics_kind, op_dag,
-  human_annotation?}`, serialized in that order (§6.11-0005): a `semantics_kind` of exactly
+  lift_residue?, human_annotation?}`, serialized in that order (§6.11-0005): a `semantics_kind` of exactly
   `machine-checkable-IR` or `declared-op-tag`, then an `op_dag`, then an **optional**
   `human_annotation` field pinned **last**. When present, `human_annotation` is a
   non-normative, free-text field outside the exact-byte schema scope of §6.0-0001, which
@@ -865,6 +865,20 @@ cell class, or changing which structural fact a class requires, is a contract-sc
   stated `-` is **undetermined**, never inconsistent. An implementation MUST NOT accept a contract whose Interface output
   shape is inconsistent with its Semantics op's shape rule. *Test:*
   `test_contract_output_shape_consistency`.
+
+- **KISS-CONTRACT-6.4-0012** — A Semantics whose `semantics_kind` is `declared-op-tag` MUST carry the
+  field `lift_residue`, placed after `op_dag` and before `human_annotation`; a Semantics of any other
+  kind MUST NOT carry it. Its value is an array, `[]` when nothing was left un-lifted, otherwise
+  entries `Residue{<region>; <category>; <ops_version>}` separated by `, `, where `<region>` is the
+  array of the node numbers of one maximal connected component of un-lifted nodes (KISS-CONSUME
+  §6.3-0008), each a canonical decimal 32-bit number (§6.11-0001), **strictly ascending**;
+  `<category>` is `unrecognized-but-expressible` or `inexpressible-residue` (KISS-CONSUME §6.3-0004);
+  and `<ops_version>` is the KISS-Ops revision token the determination was made under (KISS-CONSUME
+  §6.3-0005), non-empty and free of whitespace and of `,;[]{}`. Entries MUST be ordered strictly
+  ascending by the first node number of their region, and no node number MAY appear twice. A reader
+  MUST decline a value that breaks any of these. A node number is a position in the input vector's own
+  node table (KISS-CONSUME §6.3-0009); the contract does not bind a residue entry to that vector. The
+  value is inside the exact-byte scope (§6.0-0001). *Test:* `test_contract_lift_residue_field`.
 
 ### 6.5 Interface section (ABI)
 
@@ -1938,6 +1952,7 @@ restated as a free-standing KISS-Contract clause.
 | KISS-CONTRACT-6.4-0009 | `test_contract_op_dag_node_schema` |
 | KISS-CONTRACT-6.4-0010 | `test_contract_semantics_resolution_outcomes` |
 | KISS-CONTRACT-6.4-0011 | `test_contract_output_shape_consistency` |
+| KISS-CONTRACT-6.4-0012 | `test_contract_lift_residue_field` |
 | KISS-CONTRACT-6.5-0001 | `test_contract_interface_field_schema` |
 | KISS-CONTRACT-6.5-0002 | `test_contract_positional_signature_complete` |
 | KISS-CONTRACT-6.5-0003 | `test_contract_interface_references_identity_target` |
@@ -2163,7 +2178,7 @@ field, in field-schema order (§6.3-0001); `revision_hash` is the opaque-blob te
 ```
 [section:1:identity]
 contract_kind = kiss-contract
-contract_version = 6
+contract_version = 7
 kernel_name = add_f32_strided_sm89
 revision_hash = 4:deadbeef
 accept_predicate = sk8|ew2|f32|cuda:sm89|ix32|grid|r2|co/00/v4/d16/f/f32;st/00/v1/d16/f/f32;co/00/v4/d16/f/f32|-

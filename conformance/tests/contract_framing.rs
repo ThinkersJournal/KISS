@@ -197,7 +197,7 @@ fn test_contract_document_inner_length_and_crc() {
     let body = appendix_c_body();
     let good = Document {
         contract_kind: "kiss-contract".into(),
-        contract_version: "6".into(),
+        contract_version: "7".into(),
         body: body.clone(),
     }
     .encode();
@@ -290,7 +290,7 @@ fn test_contract_kind_recognized_token() {
     );
 
     // The reader accepts EXACTLY the token the spec names.
-    let good = document(accepted, "6");
+    let good = document(accepted, "7");
     let hdr = read_document(&good).expect("KISS-CONTRACT-6.1-0007: the spec-declared kind must be accepted");
     assert_eq!(
         hdr.contract_kind, accepted,
@@ -324,12 +324,12 @@ fn test_contract_version_value_pinned() {
     let contract = read_spec("contract.md");
     let block = norm(clause_block(&contract, "KISS-CONTRACT-6.1-0008"));
     let pinned = backtick_after(&block, "the exact decimal token ");
-    assert_eq!(pinned, "6", "KISS-CONTRACT-6.1-0008: the §6.1-0008 pinned version drifted from `6`");
+    assert_eq!(pinned, "7", "KISS-CONTRACT-6.1-0008: the §6.1-0008 pinned version drifted from `7`");
 
     // Exactly the pinned token is accepted.
     let hdr = read_document(&document("kiss-contract", pinned))
         .expect("KISS-CONTRACT-6.1-0008: version `4` must be accepted");
-    assert_eq!(hdr.contract_version, "6", "KISS-CONTRACT-6.1-0008: reader accepted a non-`6` version");
+    assert_eq!(hdr.contract_version, "7", "KISS-CONTRACT-6.1-0008: reader accepted a non-`7` version");
 
     // Numeric-equal-but-byte-different spellings are declined UnknownVersion — a
     // numeric parser would wrongly accept `04` / `4.0` / `+4`.
@@ -373,7 +373,7 @@ fn test_contract_self_delimiting_document() {
     let body = appendix_c_body();
     let doc = Document {
         contract_kind: "kiss-contract".into(),
-        contract_version: "6".into(),
+        contract_version: "7".into(),
         body: body.clone(),
     }
     .encode();

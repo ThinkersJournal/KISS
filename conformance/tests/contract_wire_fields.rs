@@ -80,7 +80,7 @@ fn test_contract_accumulation_k_required_on_accumulator_cell() {
     let rdc = "sk8|rdc|f32|cuda:sm89|ix32|warp|r2|co/00/v1/d8/f/f32;co/02/v1/da/f/f32|rlast";
     assert_eq!(body.matches(ew2).count(), 2, "control: the golden names its key in Identity and Capabilities");
     let swapped = body.replace(ew2, rdc);
-    let doc = |b: String| Document { contract_kind: "kiss-contract".into(), contract_version: "6".into(), body: b.into_bytes() }.encode();
+    let doc = |b: String| Document { contract_kind: "kiss-contract".into(), contract_version: "7".into(), body: b.into_bytes() }.encode();
     let without = doc(swapped.clone());
     let marker = "[section:7:provenance]";
     assert_eq!(swapped.matches(marker).count(), 1);

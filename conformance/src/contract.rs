@@ -314,7 +314,7 @@ pub enum ContractDecline {
     MalformedHeader,
     /// The `contract_kind` is not the recognized token `kiss-contract` (§6.1-0007).
     UnknownKind { got: String },
-    /// The `contract_version` is not `6` (§6.1-0008).
+    /// The `contract_version` is not `7` (§6.1-0008).
     UnknownVersion { got: String },
     /// The declared body length does not equal the actual body byte count
     /// (§6.11-0003). Carries the declared length as a `u64` — it is never used to
@@ -408,7 +408,7 @@ pub fn read_document(doc: &[u8]) -> Result<ContractHeader, ContractDecline> {
     }
     // (4) Supported version (§6.1-0008).
     let version = parts[2];
-    if version != "6" {
+    if version != "7" {
         return Err(ContractDecline::UnknownVersion { got: version.to_string() });
     }
     // (5) `len=<N>` — body byte count in canonical decimal (§6.11-0001).
@@ -803,11 +803,21 @@ pub const GUARANTEES_FIELDS: [&str; 8] = [
 /// The Semantics section's required fields (§6.4-0001), in the pinned §6.11-0005 order.
 pub const SEMANTICS_FIELDS: [&str; 2] = ["semantics_kind", "op_dag"];
 /// The Semantics section's optional trailing field (§6.4-0001), pinned last.
-pub const SEMANTICS_OPTIONAL_FIELDS: [&str; 1] = ["human_annotation"];
+pub const SEMANTICS_OPTIONAL_FIELDS: [&str; 2] = ["lift_residue", "human_annotation"];
 
 /// Read + validate a Semantics section block (§6.4-0001): `{semantics_kind, op_dag, human_annotation?}`.
 pub fn parse_semantics_block(block: &[u8]) -> Result<Vec<(String, String)>, SectionDecline> {
-    parse_section_block(block, 2, "semantics", &SEMANTICS_FIELDS, &SEMANTICS_OPTIONAL_FIELDS, &[])
+    let fields = parse_section_block(block, 2, "semantics", &SEMANTICS_FIELDS, &SEMANTICS_OPTIONAL_FIELDS, &[])?;
+    // §6.4-0012: `lift_residue` is present iff `semantics_kind = declared-op-tag`, and reads as residue entries.
+    let tagged = field(&fields, "semantics_kind") == "declared-op-tag";
+    match fields.iter().find(|(k, _)| k == "lift_residue") {
+        Some((_, v)) if !tagged || crate::lift_residue::parse_lift_residue(v).is_err() => {
+            return Err(SectionDecline::BadFieldValue { field: "lift_residue", got: v.clone() });
+        }
+        None if tagged => return Err(SectionDecline::MissingField("lift_residue".into())),
+        _ => {}
+    }
+    Ok(fields)
 }
 
 /// Read + validate an Identity section block (§6.3-0001).
@@ -1251,7 +1261,7 @@ fn well_formed_body() -> Vec<u8> {
         "identity",
         &[
             ("contract_kind", Value::Str("kiss-contract".into())),
-            ("contract_version", Value::Str("6".into())),
+            ("contract_version", Value::Str("7".into())),
         ],
     )
 }
@@ -1263,7 +1273,7 @@ pub fn well_formed_document() -> Vec<u8> {
     let body = well_formed_body();
     Document {
         contract_kind: "kiss-contract".into(),
-        contract_version: "6".into(),
+        contract_version: "7".into(),
         body,
     }
     .encode()
@@ -1281,7 +1291,7 @@ pub fn well_formed_document() -> Vec<u8> {
 pub const APPENDIX_C_IDENTITY_GOLDEN: &str = "\
 [section:1:identity]
 contract_kind = kiss-contract
-contract_version = 6
+contract_version = 7
 kernel_name = add_f32_strided_sm89
 revision_hash = 4:deadbeef
 accept_predicate = sk8|ew2|f32|cuda:sm89|ix32|grid|r2|co/00/v4/d16/f/f32;st/00/v1/d16/f/f32;co/00/v4/d16/f/f32|-
@@ -1296,7 +1306,7 @@ pub fn appendix_c_identity_block() -> Vec<u8> {
         "identity",
         &[
             ("contract_kind", Value::Str("kiss-contract".into())),
-            ("contract_version", Value::Str("6".into())),
+            ("contract_version", Value::Str("7".into())),
             ("kernel_name", Value::Str("add_f32_strided_sm89".into())),
             ("revision_hash", Value::Blob(vec![0xde, 0xad, 0xbe, 0xef])),
             ("accept_predicate", Value::Str("sk8|ew2|f32|cuda:sm89|ix32|grid|r2|co/00/v4/d16/f/f32;st/00/v1/d16/f/f32;co/00/v4/d16/f/f32|-".into())),
@@ -1515,7 +1525,7 @@ pub fn appendix_c_body() -> Vec<u8> {
 pub fn appendix_c_golden_document() -> Vec<u8> {
     Document {
         contract_kind: "kiss-contract".into(),
-        contract_version: "6".into(),
+        contract_version: "7".into(),
         body: appendix_c_body(),
     }
     .encode()
@@ -1662,7 +1672,7 @@ pub fn malformed_contract_vectors() -> Vec<NegativeVector> {
     let owned_body = well_formed_body();
     let body = &owned_body[..];
     let kind = "kiss-contract";
-    let version = "6";
+    let version = "7";
     let len_owned = format!("len={}", body.len());
     let crc_owned = format!("crc32={:08x}", crc32_ieee(body));
     let (len_f, crc_f) = (len_owned.as_str(), crc_owned.as_str());
@@ -1769,7 +1779,7 @@ pub fn malformed_contract_vectors() -> Vec<NegativeVector> {
         name: "headingless body (framing valid, no first section heading)",
         doc: Document {
             contract_kind: "kiss-contract".into(),
-            contract_version: "6".into(),
+            contract_version: "7".into(),
             body: headless_body,
         }
         .encode(),
