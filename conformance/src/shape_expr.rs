@@ -397,6 +397,49 @@ fn read_shape_child(blob: &[u8], pos: usize, depth: usize) -> Result<(ShapeExpr,
     Ok((child, start + len))
 }
 
+/// `Tuple` (0x0D): u8 count, then count × u16-LE length-prefixed child ShapeExprs (§6.20-0013).
+fn decode_tuple_at(blob: &[u8], pos: usize, depth: usize) -> Result<(ShapeExpr, usize), ShapeExprError> {
+    if depth >= MAX_NEST {
+        return Err(ShapeExprError::TooDeep);
+    }
+    need(blob, pos, 2)?;
+    let count = blob[pos + 1] as usize;
+    let mut items = Vec::with_capacity(count);
+    let mut p = pos + 2;
+    for _ in 0..count {
+        let (child, next) = read_shape_child(blob, p, depth + 1)?;
+        items.push(child);
+        p = next;
+    }
+    Ok((ShapeExpr::Tuple(items), p))
+}
+
+/// `Select` (0x0E): u8 op, prefixed DimExpr, 8-byte i64 LE constant, prefixed then, prefixed else
+/// (§6.20-0014).
+fn decode_select_at(blob: &[u8], pos: usize, depth: usize) -> Result<(ShapeExpr, usize), ShapeExprError> {
+    if depth >= MAX_NEST {
+        return Err(ShapeExprError::TooDeep);
+    }
+    need(blob, pos, 2)?;
+    let op = CmpOp::from_byte(blob[pos + 1]).ok_or(ShapeExprError::BadCompareOp { op: blob[pos + 1] })?;
+    let (value, p1) = read_child(blob, pos + 2)?;
+    need(blob, p1, 8)?;
+    let mut a = [0u8; 8];
+    a.copy_from_slice(&blob[p1..p1 + 8]);
+    let (then, p2) = read_shape_child(blob, p1 + 8, depth + 1)?;
+    let (els, p3) = read_shape_child(blob, p2, depth + 1)?;
+    Ok((
+        ShapeExpr::Select {
+            op,
+            value: Box::new(value),
+            constant: i64::from_le_bytes(a),
+            then: Box::new(then),
+            els: Box::new(els),
+        },
+        p3,
+    ))
+}
+
 fn decode_shape_at(blob: &[u8], pos: usize, depth: usize) -> Result<(ShapeExpr, usize), ShapeExprError> {
     let tag = *blob
         .get(pos)
@@ -428,47 +471,8 @@ fn decode_shape_at(blob: &[u8], pos: usize, depth: usize) -> Result<(ShapeExpr, 
             }
             Ok((ShapeExpr::Dims(dims), p))
         }
-        // 0x0D, u8 count, then count × u16-LE length-prefixed child ShapeExprs (§6.20-0013).
-        TAG_TUPLE => {
-            if depth >= MAX_NEST {
-                return Err(ShapeExprError::TooDeep);
-            }
-            need(blob, pos, 2)?;
-            let count = blob[pos + 1] as usize;
-            let mut items = Vec::with_capacity(count);
-            let mut p = pos + 2;
-            for _ in 0..count {
-                let (child, next) = read_shape_child(blob, p, depth + 1)?;
-                items.push(child);
-                p = next;
-            }
-            Ok((ShapeExpr::Tuple(items), p))
-        }
-        // 0x0E, u8 op, prefixed DimExpr, 8-byte i64 LE constant, prefixed then, prefixed else
-        // (§6.20-0014).
-        TAG_SELECT => {
-            if depth >= MAX_NEST {
-                return Err(ShapeExprError::TooDeep);
-            }
-            need(blob, pos, 2)?;
-            let op = CmpOp::from_byte(blob[pos + 1]).ok_or(ShapeExprError::BadCompareOp { op: blob[pos + 1] })?;
-            let (value, p1) = read_child(blob, pos + 2)?;
-            need(blob, p1, 8)?;
-            let mut a = [0u8; 8];
-            a.copy_from_slice(&blob[p1..p1 + 8]);
-            let (then, p2) = read_shape_child(blob, p1 + 8, depth + 1)?;
-            let (els, p3) = read_shape_child(blob, p2, depth + 1)?;
-            Ok((
-                ShapeExpr::Select {
-                    op,
-                    value: Box::new(value),
-                    constant: i64::from_le_bytes(a),
-                    then: Box::new(then),
-                    els: Box::new(els),
-                },
-                p3,
-            ))
-        }
+        TAG_TUPLE => decode_tuple_at(blob, pos, depth),
+        TAG_SELECT => decode_select_at(blob, pos, depth),
         other => Err(ShapeExprError::ReservedTag { tag: other }),
     }
 }

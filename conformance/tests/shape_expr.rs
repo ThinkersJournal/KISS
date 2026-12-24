@@ -291,10 +291,23 @@ fn test_shape_expr_tuple_extension() {
 // TEETH: an op that swaps lt and gt, a constant read unsigned, a branch evaluated that was not chosen, or a gap that picks a branch.
 #[test]
 fn test_shape_expr_select_extension() {
-    let ext0 = || Box::new(Dim::Extent { operand: 0, axis: 0 });
-    let same0 = || Box::new(ShapeExpr::SameAs { operand: 0 });
-    let one = || Box::new(ShapeExpr::Dims(vec![Dim::Const(1)]));
+    let (gt1, eq0) = select_goldens();
+    select_eval(&gt1, &eq0);
+    select_declines(&gt1);
+}
 
+fn sel_ext0() -> Box<Dim> {
+    Box::new(Dim::Extent { operand: 0, axis: 0 })
+}
+fn sel_same0() -> Box<ShapeExpr> {
+    Box::new(ShapeExpr::SameAs { operand: 0 })
+}
+fn sel_one() -> Box<ShapeExpr> {
+    Box::new(ShapeExpr::Dims(vec![Dim::Const(1)]))
+}
+
+fn select_goldens() -> (ShapeExpr, ShapeExpr) {
+    let (ext0, same0, one) = (sel_ext0, sel_same0, sel_one);
     // Goldens.
     let gt1 = ShapeExpr::Select { op: CmpOp::Gt, value: ext0(), constant: 1, then: same0(), els: one() };
     assert_golden("KISS-OPS-6.20-0014", "select_gt_1", &gt1.encode(),
@@ -311,7 +324,11 @@ fn test_shape_expr_select_extension() {
     for t in [&gt1, &eq0, &neg] {
         assert_eq!(&decode_shape(&t.encode()).unwrap(), t);
     }
+    (gt1, eq0)
+}
 
+fn select_eval(gt1: &ShapeExpr, eq0: &ShapeExpr) {
+    let (ext0, same0) = (sel_ext0, sel_same0);
     // All six operators at the boundary (value 3 against constant 3, 2 and 4).
     let ops = vec![vec![3i64, 9], vec![7i64]];
     let pick = |op: CmpOp, c: i64| {
@@ -338,11 +355,16 @@ fn test_shape_expr_select_extension() {
     };
     assert_eq!(eval_shape(&neg_val, &ops, &[]).unwrap(), ShapeValue::Concrete(vec![3, 9]));
     // The common case: "extent is zero" picks the first shape.
-    assert_eq!(eval_shape(&eq0, &[vec![0i64, 5]], &[]).unwrap(), ShapeValue::Concrete(vec![1]));
-    assert_eq!(eval_shape(&eq0, &[vec![2i64, 5]], &[]).unwrap(), ShapeValue::Concrete(vec![2, 5]));
+    assert_eq!(eval_shape(eq0, &[vec![0i64, 5]], &[]).unwrap(), ShapeValue::Concrete(vec![1]));
+    assert_eq!(eval_shape(eq0, &[vec![2i64, 5]], &[]).unwrap(), ShapeValue::Concrete(vec![2, 5]));
 
+    select_branches(gt1);
+}
+
+fn select_branches(gt1: &ShapeExpr) {
+    let (ext0, same0) = (sel_ext0, sel_same0);
     // Gap in the compared expression: a gap, neither branch chosen.
-    assert_eq!(eval_shape(&gt1, &[vec![SYMBOLIC, 5]], &[]).unwrap(), ShapeValue::Gap);
+    assert_eq!(eval_shape(gt1, &[vec![SYMBOLIC, 5]], &[]).unwrap(), ShapeValue::Gap);
     // Only the chosen branch is evaluated: a decline or gap in the other is not reached.
     let lazy = ShapeExpr::Select {
         op: CmpOp::Gt, value: ext0(), constant: 1,
@@ -359,7 +381,9 @@ fn test_shape_expr_select_extension() {
     assert_eq!(eval_shape(&mixed, &[vec![1i64]], &[]).unwrap(),
                ShapeValue::Tuple(vec![ShapeValue::Concrete(vec![1])]));
     assert_eq!(eval_shape(&mixed, &[vec![2i64]], &[]).unwrap(), ShapeValue::Concrete(vec![2]));
+}
 
+fn select_declines(gt1: &ShapeExpr) {
     // Declines, never a panic: a bad op byte, a short blob at each field, trailing bytes, a bad
     // child, and a Select nested past the cap.
     let ok = gt1.encode();
