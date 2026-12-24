@@ -16,7 +16,7 @@ fn member(tail: &str) -> Vec<u8> {
     body.extend_from_slice(tail.as_bytes());
     Document {
         contract_kind: "kiss-contract".into(),
-        contract_version: "6".into(),
+        contract_version: "7".into(),
         body,
     }
     .encode()
@@ -96,7 +96,7 @@ fn test_contract_bundle_headingless_member_isolated() {
     // A well-framed member whose body does NOT start with the first pinned heading.
     let headingless = Document {
         contract_kind: "kiss-contract".into(),
-        contract_version: "6".into(),
+        contract_version: "7".into(),
         body: b"garbage-with-no-heading\n".to_vec(),
     }
     .encode();
@@ -145,7 +145,7 @@ fn test_contract_bundle_frame_break_preserves_prefix() {
 #[test]
 fn test_contract_bundle_frame_errors_end_the_bundle() {
     let a = member("op_identity = add\n");
-    let header = |len: &str| format!("KISC kiss-contract 6 len={len} crc32=00000000\n").into_bytes();
+    let header = |len: &str| format!("KISC kiss-contract 7 len={len} crc32=00000000\n").into_bytes();
     // Control: the same stream with a well-formed last member reads clean, so each case below is the
     // frame and nothing else.
     let mut ok = a.clone();

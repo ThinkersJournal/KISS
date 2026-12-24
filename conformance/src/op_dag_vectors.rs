@@ -38,6 +38,10 @@ fn doc(kind: &str, op_dag: &str, op_identity: &str, accept: &str) -> Vec<u8> {
     let mut sem = fields_of(&blocks[1]);
     set(&mut sem, "semantics_kind", kind);
     set(&mut sem, "op_dag", op_dag);
+    if kind == TAG {
+        // §6.4-0012: a `declared-op-tag` Semantics carries `lift_residue` (here: nothing recorded).
+        sem.insert(2, ("lift_residue".to_string(), "[]".to_string()));
+    }
     blocks[1] = render(1, &sem);
     let mut caps = fields_of(&blocks[4]);
     set(&mut caps, "accept_predicate", accept);

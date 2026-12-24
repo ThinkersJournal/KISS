@@ -631,7 +631,8 @@
 # KISS#167 (board 673 B plus C): harness 567 -> 569; KISS-GRAMMAR-6.8-0015 and KISS-CLASSIFY-6.8-0019 are new clauses, each backed by its test in tests/wire_identity_injectivity.rs. TOOL-DERIVED: `--ratchet --base-ref origin/main`. lint, untested and proven unmoved.
 # KISS-CLASSIFY-6.1-0012 (tests/classify_complex_layout.rs) backed, 6.0-0001 definitional: harness 569 -> 570, untested 394 -> 392.
 # KISS-CLASSIFY-6.3-0004, 6.3-0009, 6.3-0010 (tests/classify_operand_records.rs; the quant record and symbolic_extent are modelled in derive.rs): harness 570 -> 573, untested 392 -> 389.
-harness	578
+# KISS-CONTRACT-6.4-0012 and KISS-CONSUME-6.3-0009 (tests/contract_lift_residue.rs, the Semantics `lift_residue` field and residue regions by node number): harness 578 -> 580. TOOL-DERIVED: `--ratchet --base-ref origin/main`. lint, untested and proven unmoved.
+harness	580
 lint	46
 untested	389
 proven	25

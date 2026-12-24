@@ -87,7 +87,7 @@ fn document_with_semantics(with: &str) -> Vec<u8> {
     let start = body.find("[section:2:semantics]\n").expect("semantics heading");
     let end = body.find("[section:3:interface]\n").expect("interface heading");
     let body = format!("{}{with}{}", &body[..start], &body[end..]).into_bytes();
-    Document { contract_kind: "kiss-contract".into(), contract_version: "6".into(), body }.encode()
+    Document { contract_kind: "kiss-contract".into(), contract_version: "7".into(), body }.encode()
 }
 
 fn full_read_fault(semantics: &str) -> Option<(&'static str, &'static str)> {
@@ -197,7 +197,7 @@ fn document_with_provenance_cost(value: &str) -> Vec<u8> {
         &format!("cost_provenance = {value}\n"),
     );
     let body = format!("{}{tail}", &body[..start]).into_bytes();
-    Document { contract_kind: "kiss-contract".into(), contract_version: "6".into(), body }.encode()
+    Document { contract_kind: "kiss-contract".into(), contract_version: "7".into(), body }.encode()
 }
 
 // Backs[stated]: KISS-CONTRACT-6.8-0007
