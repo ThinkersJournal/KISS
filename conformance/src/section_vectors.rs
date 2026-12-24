@@ -341,7 +341,7 @@ pub(crate) fn render(index: usize, fields: &Fields) -> Vec<u8> {
 
 pub(crate) fn assemble(blocks: &[Vec<u8>]) -> Vec<u8> {
     let body: Vec<u8> = blocks.iter().flatten().copied().collect();
-    Document { contract_kind: "kiss-contract".into(), contract_version: "7".into(), body }.encode()
+    Document { contract_kind: "kiss-contract".into(), contract_version: "8".into(), body }.encode()
 }
 
 pub(crate) fn set(fields: &mut Fields, key: &str, value: &str) {
