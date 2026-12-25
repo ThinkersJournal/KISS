@@ -3,6 +3,10 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.40.1 — spec: ShapeExpr `Tuple` and `Select`, experimental extensions (additive)
+
+Adds two experimental-range shape-expression constructors, registered through the umbrella extension registry (owner Unpopped, board 740). `Tuple([ShapeExpr, …])` (tag `0x0D`, KISS-OPS-6.20-0013) is an ordered list of shapes, nesting to at most eight `Tuple`/`Select` levels; a gap anywhere inside makes the whole value a gap. `Select(op, value, constant, then, else)` (tag `0x0E`, KISS-OPS-6.20-0014) is the first shape when `value op constant` holds and the second otherwise: one op byte (0 equal, 1 not equal, 2 less than, 3 less than or equal, 4 greater than, 5 greater than or equal), the compared `DimExpr`, an inline signed 8-byte constant, then the two shapes; only the chosen branch is evaluated and a gap in the compared expression is a gap. Both decline malformed blobs with a typed decline. No structure key encodes a shape expression and no existing byte changes. The reference evaluator `conformance/src/shape_expr.rs` gains both, with goldens and declines in `conformance/tests/shape_expr.rs`. Promotion past experimental needs two independent implementations that pass; the reference and kiss-ref count as one.
+
 ## 0.40.0 — **BREAKING**: Semantics `lift_residue` field and residue regions identified by node number
 
 - **BREAKING, `contract_version` 6 to 7.** The Semantics field set changes and the golden contract corpus is regenerated.** A `declared-op-tag` Semantics now carries the field `lift_residue` after `op_dag` (KISS-CONTRACT-6.4-0012): `[]` when nothing was left un-lifted, otherwise `Residue{<region>; <category>; <ops_version>}` entries; any other kind carries none.
