@@ -34,6 +34,10 @@
 //! reserved, §6.19-0006), fixed-width little-endian fields (§6.19-0007), and
 //! definite `u16`-LE length-prefixed children (§6.19-0010), so a shape-bearing
 //! blob is byte-deterministic and hashable.
+//!
+//! Two more experimental-range whole-shape constructors, registered through the same
+//! umbrella §6.4 registry, are `Tuple([ShapeExpr, …])` (`0x0D`, §6.20-0013) and
+//! `Select(op, DimExpr, constant, then, else)` (`0x0E`, §6.20-0014).
 
 // ---- §6.20-0005 tag space (one byte; 0 reserved per §6.19-0006) ---------------
 
@@ -49,6 +53,12 @@ pub const TAG_MAX: u8 = 0x0C; // DimExpr: the larger of two sizes, the zero clam
 pub const TAG_REDUCE: u8 = 0x09; // reserved (no consumer; extension-registry, umbrella §6.4)
 pub const TAG_WITH_DIM: u8 = 0x0A; // ShapeExpr, experimental extension (§6.20-0009, umbrella §6.4)
 pub const TAG_DIMS: u8 = 0x0B; // ShapeExpr, experimental extension (§6.20-0010, umbrella §6.4)
+pub const TAG_TUPLE: u8 = 0x0D; // ShapeExpr, experimental extension (§6.20-0013, umbrella §6.4)
+pub const TAG_SELECT: u8 = 0x0E; // ShapeExpr, experimental extension (§6.20-0014, umbrella §6.4)
+
+/// The nesting cap for `Tuple`/`Select` nodes (§6.20-0013): a blob nesting more than
+/// this many of them, counted together, declines typed ([`ShapeExprError::TooDeep`]).
+pub const MAX_NEST: usize = 8;
 
 /// The sentinel extent for a symbolic / data-dependent axis length. An expression
 /// over it resolves to a surfaced [`DimValue::Gap`] / [`ShapeValue::Gap`] — never a
@@ -98,6 +108,52 @@ pub enum ShapeExpr {
     /// ordered `DimExpr`s (`N = 0` = the rank-0 scalar shape). Functional spelling
     /// `dims([dim, …])` (§6.20-0010).
     Dims(Vec<Dim>),
+    /// EXPERIMENTAL (umbrella §6.4; tag `0x0D`). An ordered list of `N >= 0` shapes,
+    /// each itself a `ShapeExpr` (so it nests). Functional spelling
+    /// `tuple([shape, …])` (§6.20-0013).
+    Tuple(Vec<ShapeExpr>),
+    /// EXPERIMENTAL (umbrella §6.4; tag `0x0E`). The `then` shape when
+    /// `value <op> constant` holds, else the `els` shape. Functional spelling
+    /// `select(op, value, constant, then, els)` (§6.20-0014).
+    Select { op: CmpOp, value: Box<Dim>, constant: i64, then: Box<ShapeExpr>, els: Box<ShapeExpr> },
+}
+
+/// The comparison of a `Select` (§6.20-0014): one operator with a one-byte selector.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CmpOp {
+    Eq = 0,
+    Ne = 1,
+    Lt = 2,
+    Le = 3,
+    Gt = 4,
+    Ge = 5,
+}
+
+impl CmpOp {
+    /// The op byte of `Select` (§6.20-0014); any other byte is a typed decline.
+    pub fn from_byte(b: u8) -> Option<CmpOp> {
+        Some(match b {
+            0 => CmpOp::Eq,
+            1 => CmpOp::Ne,
+            2 => CmpOp::Lt,
+            3 => CmpOp::Le,
+            4 => CmpOp::Gt,
+            5 => CmpOp::Ge,
+            _ => return None,
+        })
+    }
+
+    /// Whether `value <op> constant` holds, comparing as signed `i64`.
+    pub fn holds(self, value: i64, constant: i64) -> bool {
+        match self {
+            CmpOp::Eq => value == constant,
+            CmpOp::Ne => value != constant,
+            CmpOp::Lt => value < constant,
+            CmpOp::Le => value <= constant,
+            CmpOp::Gt => value > constant,
+            CmpOp::Ge => value >= constant,
+        }
+    }
 }
 
 // ---- evaluation outcomes -----------------------------------------------------
@@ -114,6 +170,10 @@ pub enum DimValue {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ShapeValue {
     Concrete(Vec<i64>),
+    /// The value of a `Tuple` (§6.20-0013): its elements in order, each concrete or itself
+    /// a tuple. A gap anywhere inside makes the whole value [`ShapeValue::Gap`], so a
+    /// `Tuple` value never contains one.
+    Tuple(Vec<ShapeValue>),
     Gap,
 }
 
@@ -140,6 +200,10 @@ pub enum ShapeExprError {
     ParamOutOfRange { field: u8, params: usize },
     /// A `÷` by zero (§6.20-0003).
     DivideByZero,
+    /// A `Select` op byte outside `0..=5` (§6.20-0014).
+    BadCompareOp { op: u8 },
+    /// More than [`MAX_NEST`] `Tuple`/`Select` nodes nested (§6.20-0013).
+    TooDeep,
 }
 
 // ---- serialization (§6.20-0005) ----------------------------------------------
@@ -170,8 +234,32 @@ impl ShapeExpr {
                 }
                 v
             }
+            // 0x0D, u8 count, then count × (u16-LE length-prefixed child ShapeExpr
+            // blob) (§6.20-0013). An encoder MUST NOT emit more than MAX_NEST levels.
+            ShapeExpr::Tuple(items) => {
+                let mut v = vec![TAG_TUPLE, items.len() as u8];
+                for it in items {
+                    push_prefixed(&mut v, &it.encode());
+                }
+                v
+            }
+            // 0x0E, u8 op, u16-LE-prefixed DimExpr, i64-LE constant (inline, 8 bytes),
+            // then u16-LE-prefixed then-shape and else-shape (§6.20-0014).
+            ShapeExpr::Select { op, value, constant, then, els } => {
+                let mut v = vec![TAG_SELECT, *op as u8];
+                push_prefixed(&mut v, &value.encode());
+                v.extend_from_slice(&constant.to_le_bytes());
+                push_prefixed(&mut v, &then.encode());
+                push_prefixed(&mut v, &els.encode());
+                v
+            }
         }
     }
+}
+
+fn push_prefixed(v: &mut Vec<u8>, child: &[u8]) {
+    v.extend_from_slice(&(child.len() as u16).to_le_bytes());
+    v.extend_from_slice(child);
 }
 
 impl Dim {
@@ -283,14 +371,76 @@ fn need(blob: &[u8], pos: usize, n: usize) -> Result<(), ShapeExprError> {
 /// `Reduce` (0x09) and `DimExpr`-only tags decline typed. A well-formed blob
 /// round-trips: `decode_shape(&s.encode()) == Ok(s)`.
 pub fn decode_shape(blob: &[u8]) -> Result<ShapeExpr, ShapeExprError> {
-    let (s, consumed) = decode_shape_at(blob, 0)?;
+    let (s, consumed) = decode_shape_at(blob, 0, 0)?;
     if consumed != blob.len() {
         return Err(ShapeExprError::TrailingBytes { extra: blob.len() - consumed });
     }
     Ok(s)
 }
 
-fn decode_shape_at(blob: &[u8], pos: usize) -> Result<(ShapeExpr, usize), ShapeExprError> {
+/// A `u16`-LE length-prefixed child `ShapeExpr` at `pos`; `depth` counts the enclosing
+/// `Tuple`/`Select` nodes (§6.20-0013).
+fn read_shape_child(blob: &[u8], pos: usize, depth: usize) -> Result<(ShapeExpr, usize), ShapeExprError> {
+    if blob.len() < pos + 2 {
+        return Err(ShapeExprError::TruncatedBlob { need: 2, got: blob.len().saturating_sub(pos) });
+    }
+    let len = u16::from_le_bytes([blob[pos], blob[pos + 1]]) as usize;
+    let start = pos + 2;
+    if blob.len() < start + len {
+        return Err(ShapeExprError::TruncatedBlob { need: len, got: blob.len().saturating_sub(start) });
+    }
+    let slice = &blob[start..start + len];
+    let (child, used) = decode_shape_at(slice, 0, depth)?;
+    if used != slice.len() {
+        return Err(ShapeExprError::TrailingBytes { extra: slice.len() - used });
+    }
+    Ok((child, start + len))
+}
+
+/// `Tuple` (0x0D): u8 count, then count × u16-LE length-prefixed child ShapeExprs (§6.20-0013).
+fn decode_tuple_at(blob: &[u8], pos: usize, depth: usize) -> Result<(ShapeExpr, usize), ShapeExprError> {
+    if depth >= MAX_NEST {
+        return Err(ShapeExprError::TooDeep);
+    }
+    need(blob, pos, 2)?;
+    let count = blob[pos + 1] as usize;
+    let mut items = Vec::with_capacity(count);
+    let mut p = pos + 2;
+    for _ in 0..count {
+        let (child, next) = read_shape_child(blob, p, depth + 1)?;
+        items.push(child);
+        p = next;
+    }
+    Ok((ShapeExpr::Tuple(items), p))
+}
+
+/// `Select` (0x0E): u8 op, prefixed DimExpr, 8-byte i64 LE constant, prefixed then, prefixed else
+/// (§6.20-0014).
+fn decode_select_at(blob: &[u8], pos: usize, depth: usize) -> Result<(ShapeExpr, usize), ShapeExprError> {
+    if depth >= MAX_NEST {
+        return Err(ShapeExprError::TooDeep);
+    }
+    need(blob, pos, 2)?;
+    let op = CmpOp::from_byte(blob[pos + 1]).ok_or(ShapeExprError::BadCompareOp { op: blob[pos + 1] })?;
+    let (value, p1) = read_child(blob, pos + 2)?;
+    need(blob, p1, 8)?;
+    let mut a = [0u8; 8];
+    a.copy_from_slice(&blob[p1..p1 + 8]);
+    let (then, p2) = read_shape_child(blob, p1 + 8, depth + 1)?;
+    let (els, p3) = read_shape_child(blob, p2, depth + 1)?;
+    Ok((
+        ShapeExpr::Select {
+            op,
+            value: Box::new(value),
+            constant: i64::from_le_bytes(a),
+            then: Box::new(then),
+            els: Box::new(els),
+        },
+        p3,
+    ))
+}
+
+fn decode_shape_at(blob: &[u8], pos: usize, depth: usize) -> Result<(ShapeExpr, usize), ShapeExprError> {
     let tag = *blob
         .get(pos)
         .ok_or(ShapeExprError::TruncatedBlob { need: pos + 1, got: blob.len() })?;
@@ -321,6 +471,8 @@ fn decode_shape_at(blob: &[u8], pos: usize) -> Result<(ShapeExpr, usize), ShapeE
             }
             Ok((ShapeExpr::Dims(dims), p))
         }
+        TAG_TUPLE => decode_tuple_at(blob, pos, depth),
+        TAG_SELECT => decode_select_at(blob, pos, depth),
         other => Err(ShapeExprError::ReservedTag { tag: other }),
     }
 }
@@ -446,6 +598,32 @@ pub fn eval_shape(s: &ShapeExpr, operands: &[Vec<i64>], params: &[i64]) -> Resul
             }
             if gap { Ok(ShapeValue::Gap) } else { Ok(ShapeValue::Concrete(out)) }
         }
+        // §6.20-0013 `tuple`: the elements in order. A Gap anywhere inside surfaces the
+        // whole value as a Gap (§6.20-0004); every element is evaluated, so a decline in
+        // any element is a decline of the tuple.
+        ShapeExpr::Tuple(items) => {
+            let mut out = Vec::with_capacity(items.len());
+            let mut gap = false;
+            for it in items {
+                match eval_shape(it, operands, params)? {
+                    ShapeValue::Gap => gap = true,
+                    v => out.push(v),
+                }
+            }
+            if gap { Ok(ShapeValue::Gap) } else { Ok(ShapeValue::Tuple(out)) }
+        }
+        // §6.20-0014 `select`: only the chosen branch is evaluated. A Gap in the compared
+        // expression is a Gap for the whole value, neither branch chosen.
+        ShapeExpr::Select { op, value, constant, then, els } => match eval_dim(value, operands, params)? {
+            DimValue::Gap => Ok(ShapeValue::Gap),
+            DimValue::Concrete(v) => {
+                if op.holds(v, *constant) {
+                    eval_shape(then, operands, params)
+                } else {
+                    eval_shape(els, operands, params)
+                }
+            }
+        },
     }
 }
 
@@ -517,7 +695,8 @@ pub enum ShapeVerdict {
 pub fn shape_verdict(declared: &[i64], computed: &ShapeValue) -> ShapeVerdict {
     match computed {
         ShapeValue::Concrete(c) if declared == c.as_slice() => ShapeVerdict::Consistent,
-        ShapeValue::Concrete(_) => ShapeVerdict::Inconsistent,
+        // A tuple is not a single declared shape (§6.20-0013).
+        ShapeValue::Concrete(_) | ShapeValue::Tuple(_) => ShapeVerdict::Inconsistent,
         ShapeValue::Gap => ShapeVerdict::Undetermined,
     }
 }

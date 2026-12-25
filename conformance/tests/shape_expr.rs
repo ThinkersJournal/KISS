@@ -217,6 +217,209 @@ fn test_shape_expr_dims_extension() {
     ]), &sym, &[]).unwrap(), ShapeValue::Gap);
 }
 
+// ---- §6.20-0013 Tuple — experimental extension (umbrella §6.4, board 740) -----
+
+// Backs[enforced]: KISS-OPS-6.20-0013 — `tuple([shape, …])` is tag 0x0D, a u8 count, then count × u16-LE length-prefixed child ShapeExprs; it nests to at most 8 Tuple/Select levels (a ninth is a typed decline); a gap anywhere inside makes the whole value a gap; a short count, trailing bytes and a bad child are typed declines
+// TEETH: a count that ignores a short blob, a depth cap that is off by one, or a gap that leaves a half-built tuple.
+#[test]
+fn test_shape_expr_tuple_extension() {
+    // Goldens: the empty tuple, a flat two-shape tuple, and a nested one.
+    let empty = ShapeExpr::Tuple(vec![]);
+    assert_golden("KISS-OPS-6.20-0013", "tuple_empty", &empty.encode(), "0D 00");
+    let flat = ShapeExpr::Tuple(vec![ShapeExpr::SameAs { operand: 0 }, ShapeExpr::SameAs { operand: 1 }]);
+    assert_golden("KISS-OPS-6.20-0013", "tuple_two_same_as", &flat.encode(), "0D 02 02 00 01 00 02 00 01 01");
+    let nested = ShapeExpr::Tuple(vec![
+        ShapeExpr::Dims(vec![Dim::Const(2)]),
+        ShapeExpr::Tuple(vec![ShapeExpr::SameAs { operand: 0 }]),
+    ]);
+    assert_golden("KISS-OPS-6.20-0013", "tuple_nested",
+        &nested.encode(),
+        "0D 02 0D 00 0B 01 09 00 03 02 00 00 00 00 00 00 00 06 00 0D 01 02 00 01 00");
+    for t in [&empty, &flat, &nested] {
+        assert_eq!(&decode_shape(&t.encode()).unwrap(), t);
+    }
+
+    // Eval: a tuple of shapes, a nested one, and the empty tuple (distinct from the rank-0 scalar).
+    let ops = vec![vec![4i64, 8], vec![3i64]];
+    assert_eq!(eval_shape(&flat, &ops, &[]).unwrap(),
+               ShapeValue::Tuple(vec![ShapeValue::Concrete(vec![4, 8]), ShapeValue::Concrete(vec![3])]));
+    assert_eq!(eval_shape(&nested, &ops, &[]).unwrap(),
+               ShapeValue::Tuple(vec![
+                   ShapeValue::Concrete(vec![2]),
+                   ShapeValue::Tuple(vec![ShapeValue::Concrete(vec![4, 8])]),
+               ]));
+    assert_eq!(eval_shape(&empty, &ops, &[]).unwrap(), ShapeValue::Tuple(vec![]));
+    assert_ne!(eval_shape(&empty, &ops, &[]).unwrap(), eval_shape(&ShapeExpr::Dims(vec![]), &ops, &[]).unwrap());
+    // A tuple is not a single declared shape.
+    assert_eq!(shape_verdict(&[4, 8], &eval_shape(&flat, &ops, &[]).unwrap()), ShapeVerdict::Inconsistent);
+
+    // Gap: a symbolic extent in any element, however deep, is a gap for the whole value.
+    let sym = vec![vec![4i64, SYMBOLIC], vec![3i64]];
+    assert_eq!(eval_shape(&flat, &sym, &[]).unwrap(), ShapeValue::Gap);
+    assert_eq!(eval_shape(&nested, &sym, &[]).unwrap(), ShapeValue::Gap);
+
+    // Declines, never a panic: a count promising more children than the blob has, a child cut
+    // short, trailing bytes, and a bad child.
+    assert_eq!(decode_shape(&[0x0D, 0x02, 0x02, 0x00, 0x01, 0x00]),
+               Err(ShapeExprError::TruncatedBlob { need: 2, got: 0 }));
+    assert_eq!(decode_shape(&[0x0D, 0x01, 0x02, 0x00, 0x01]),
+               Err(ShapeExprError::TruncatedBlob { need: 2, got: 1 }));
+    assert_eq!(decode_shape(&[0x0D, 0x01, 0x02, 0x00, 0x01, 0x00, 0x00]),
+               Err(ShapeExprError::TrailingBytes { extra: 1 }));
+    assert_eq!(decode_shape(&[0x0D, 0x01, 0x02, 0x00, 0x00, 0x00]), Err(ShapeExprError::ZeroTag));
+    assert_eq!(decode_shape(&[0x0D, 0x01, 0x01, 0x00, 0x01]),
+               Err(ShapeExprError::TruncatedBlob { need: 2, got: 1 }));
+    // A child that is not a ShapeExpr (a DimExpr-only tag, the reserved Reduce) declines.
+    assert_eq!(decode_shape(&[0x0D, 0x01, 0x03, 0x00, 0x03, 0x00, 0x00]),
+               Err(ShapeExprError::ReservedTag { tag: 0x03 }));
+    assert_eq!(decode_shape(&[0x0D, 0x01, 0x02, 0x00, 0x09, 0x00]),
+               Err(ShapeExprError::ReservedTag { tag: 0x09 }));
+
+    // Depth cap: eight nested Tuple levels decode; a ninth declines.
+    let mut t = ShapeExpr::SameAs { operand: 0 };
+    for _ in 0..MAX_NEST {
+        t = ShapeExpr::Tuple(vec![t]);
+    }
+    assert_eq!(decode_shape(&t.encode()).unwrap(), t, "depth 8 decodes");
+    let too_deep = ShapeExpr::Tuple(vec![t]);
+    assert_eq!(decode_shape(&too_deep.encode()), Err(ShapeExprError::TooDeep), "depth 9 declines");
+}
+
+// ---- §6.20-0014 Select — experimental extension (umbrella §6.4, board 740) ----
+
+// Backs[enforced]: KISS-OPS-6.20-0014 — `select` is tag 0x0E, a u8 op byte (0 eq, 1 ne, 2 lt, 3 le, 4 gt, 5 ge; any other is a typed decline), the compared DimExpr u16-LE length-prefixed, an inline 8-byte i64 LE constant, then the then-shape and the else-shape each u16-LE length-prefixed; it yields the first shape when `value <op> constant` holds (signed i64) and the second otherwise, evaluating only the chosen branch; a gap in the compared expression is a gap for the whole value
+// TEETH: an op that swaps lt and gt, a constant read unsigned, a branch evaluated that was not chosen, or a gap that picks a branch.
+#[test]
+fn test_shape_expr_select_extension() {
+    let (gt1, eq0) = select_goldens();
+    select_eval(&gt1, &eq0);
+    select_declines(&gt1);
+}
+
+fn sel_ext0() -> Box<Dim> {
+    Box::new(Dim::Extent { operand: 0, axis: 0 })
+}
+fn sel_same0() -> Box<ShapeExpr> {
+    Box::new(ShapeExpr::SameAs { operand: 0 })
+}
+fn sel_one() -> Box<ShapeExpr> {
+    Box::new(ShapeExpr::Dims(vec![Dim::Const(1)]))
+}
+
+fn select_goldens() -> (ShapeExpr, ShapeExpr) {
+    let (ext0, same0, one) = (sel_ext0, sel_same0, sel_one);
+    // Goldens.
+    let gt1 = ShapeExpr::Select { op: CmpOp::Gt, value: ext0(), constant: 1, then: same0(), els: one() };
+    assert_golden("KISS-OPS-6.20-0014", "select_gt_1", &gt1.encode(),
+        "0E 04 03 00 02 00 00 01 00 00 00 00 00 00 00 02 00 01 00 0D 00 0B 01 09 00 03 01 00 00 00 00 00 00 00");
+    let eq0 = ShapeExpr::Select { op: CmpOp::Eq, value: ext0(), constant: 0, then: one(), els: same0() };
+    assert_golden("KISS-OPS-6.20-0014", "select_eq_0", &eq0.encode(),
+        "0E 00 03 00 02 00 00 00 00 00 00 00 00 00 00 0D 00 0B 01 09 00 03 01 00 00 00 00 00 00 00 02 00 01 00");
+    let neg = ShapeExpr::Select {
+        op: CmpOp::Ge, value: ext0(), constant: -1,
+        then: same0(), els: Box::new(ShapeExpr::SameAs { operand: 1 }),
+    };
+    assert_golden("KISS-OPS-6.20-0014", "select_ge_minus_1", &neg.encode(),
+        "0E 05 03 00 02 00 00 FF FF FF FF FF FF FF FF 02 00 01 00 02 00 01 01");
+    for t in [&gt1, &eq0, &neg] {
+        assert_eq!(&decode_shape(&t.encode()).unwrap(), t);
+    }
+    (gt1, eq0)
+}
+
+fn select_eval(gt1: &ShapeExpr, eq0: &ShapeExpr) {
+    let (ext0, same0) = (sel_ext0, sel_same0);
+    // All six operators at the boundary (value 3 against constant 3, 2 and 4).
+    let ops = vec![vec![3i64, 9], vec![7i64]];
+    let pick = |op: CmpOp, c: i64| {
+        let s = ShapeExpr::Select {
+            op, value: ext0(), constant: c,
+            then: Box::new(ShapeExpr::SameAs { operand: 0 }), els: Box::new(ShapeExpr::SameAs { operand: 1 }),
+        };
+        eval_shape(&s, &ops, &[]).unwrap() == ShapeValue::Concrete(vec![3, 9])
+    };
+    for (op, c, want) in [
+        (CmpOp::Eq, 3, true), (CmpOp::Eq, 2, false),
+        (CmpOp::Ne, 3, false), (CmpOp::Ne, 2, true),
+        (CmpOp::Lt, 4, true), (CmpOp::Lt, 3, false), (CmpOp::Lt, 2, false),
+        (CmpOp::Le, 3, true), (CmpOp::Le, 2, false), (CmpOp::Le, 4, true),
+        (CmpOp::Gt, 2, true), (CmpOp::Gt, 3, false), (CmpOp::Gt, 4, false),
+        (CmpOp::Ge, 3, true), (CmpOp::Ge, 4, false), (CmpOp::Ge, 2, true),
+    ] {
+        assert_eq!(pick(op, c), want, "{op:?} {c}");
+    }
+    // The value is compared signed: -2 is less than 1.
+    let neg_val = ShapeExpr::Select {
+        op: CmpOp::Lt, value: Box::new(Dim::Const(-2)), constant: 1,
+        then: same0(), els: Box::new(ShapeExpr::SameAs { operand: 1 }),
+    };
+    assert_eq!(eval_shape(&neg_val, &ops, &[]).unwrap(), ShapeValue::Concrete(vec![3, 9]));
+    // The common case: "extent is zero" picks the first shape.
+    assert_eq!(eval_shape(eq0, &[vec![0i64, 5]], &[]).unwrap(), ShapeValue::Concrete(vec![1]));
+    assert_eq!(eval_shape(eq0, &[vec![2i64, 5]], &[]).unwrap(), ShapeValue::Concrete(vec![2, 5]));
+
+    select_branches(gt1);
+}
+
+fn select_branches(gt1: &ShapeExpr) {
+    let (ext0, same0) = (sel_ext0, sel_same0);
+    // Gap in the compared expression: a gap, neither branch chosen.
+    assert_eq!(eval_shape(gt1, &[vec![SYMBOLIC, 5]], &[]).unwrap(), ShapeValue::Gap);
+    // Only the chosen branch is evaluated: a decline or gap in the other is not reached.
+    let lazy = ShapeExpr::Select {
+        op: CmpOp::Gt, value: ext0(), constant: 1,
+        then: same0(), els: Box::new(ShapeExpr::SameAs { operand: 9 }),
+    };
+    assert_eq!(eval_shape(&lazy, &[vec![4i64, 5]], &[]).unwrap(), ShapeValue::Concrete(vec![4, 5]));
+    assert_eq!(eval_shape(&lazy, &[vec![0i64, 5]], &[]),
+               Err(ShapeExprError::OperandOutOfRange { operand: 9, operands: 1 }));
+    // The branches may be different kinds and ranks (a tuple against a plain shape).
+    let mixed = ShapeExpr::Select {
+        op: CmpOp::Eq, value: ext0(), constant: 1,
+        then: Box::new(ShapeExpr::Tuple(vec![ShapeExpr::SameAs { operand: 0 }])), els: same0(),
+    };
+    assert_eq!(eval_shape(&mixed, &[vec![1i64]], &[]).unwrap(),
+               ShapeValue::Tuple(vec![ShapeValue::Concrete(vec![1])]));
+    assert_eq!(eval_shape(&mixed, &[vec![2i64]], &[]).unwrap(), ShapeValue::Concrete(vec![2]));
+}
+
+fn select_declines(gt1: &ShapeExpr) {
+    // Declines, never a panic: a bad op byte, a short blob at each field, trailing bytes, a bad
+    // child, and a Select nested past the cap.
+    let ok = gt1.encode();
+    let mut bad_op = ok.clone();
+    bad_op[1] = 6;
+    assert_eq!(decode_shape(&bad_op), Err(ShapeExprError::BadCompareOp { op: 6 }));
+    assert_eq!(decode_shape(&[0x0E]), Err(ShapeExprError::TruncatedBlob { need: 2, got: 1 }));
+    for cut in [2usize, 4, 9, 12, 16, 18] {
+        assert!(decode_shape(&ok[..cut]).is_err(), "cut at {cut} must decline");
+    }
+    let mut trailing = ok.clone();
+    trailing.push(0);
+    assert_eq!(decode_shape(&trailing), Err(ShapeExprError::TrailingBytes { extra: 1 }));
+    let mut bad_child = ok.clone();
+    bad_child[4] = 0x09; // the compared DimExpr's tag becomes the reserved Reduce
+    assert_eq!(decode_shape(&bad_child), Err(ShapeExprError::ReservedTag { tag: 0x09 }));
+    let mut t = ShapeExpr::SameAs { operand: 0 };
+    for _ in 0..MAX_NEST {
+        t = ShapeExpr::Select { op: CmpOp::Eq, value: Box::new(Dim::Const(0)), constant: 0, then: Box::new(t), els: Box::new(ShapeExpr::SameAs { operand: 0 }) };
+    }
+    assert_eq!(decode_shape(&t.encode()).unwrap(), t, "depth 8 decodes");
+    let too_deep = ShapeExpr::Select { op: CmpOp::Eq, value: Box::new(Dim::Const(0)), constant: 0, then: Box::new(t), els: Box::new(ShapeExpr::SameAs { operand: 0 }) };
+    assert_eq!(decode_shape(&too_deep.encode()), Err(ShapeExprError::TooDeep), "depth 9 declines");
+    // Tuple and Select count together toward the cap.
+    let mut mix = ShapeExpr::SameAs { operand: 0 };
+    for i in 0..MAX_NEST {
+        mix = if i % 2 == 0 {
+            ShapeExpr::Tuple(vec![mix])
+        } else {
+            ShapeExpr::Select { op: CmpOp::Eq, value: Box::new(Dim::Const(0)), constant: 0, then: Box::new(mix), els: Box::new(ShapeExpr::SameAs { operand: 0 }) }
+        };
+    }
+    assert_eq!(decode_shape(&mix.encode()).unwrap(), mix, "eight mixed levels decode");
+    assert_eq!(decode_shape(&ShapeExpr::Tuple(vec![mix]).encode()), Err(ShapeExprError::TooDeep));
+}
+
 // ---- §6.20-0002 the closed vocabulary, evaluated -----------------------------
 
 // Backs[enforced]: KISS-OPS-6.20-0002 [leaf-constructors]
@@ -279,7 +482,7 @@ fn test_shape_expr_no_tag_outside_vocabulary() {
     // A reader refuses a first byte it has no constructor for; a listed tag gets
     // past the tag check (here it then runs out of bytes).
     const DIM_TAGS: [u8; 8] = [0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x0C];
-    const SHAPE_TAGS: [u8; 3] = [0x01, 0x0A, 0x0B];
+    const SHAPE_TAGS: [u8; 5] = [0x01, 0x0A, 0x0B, 0x0D, 0x0E];
     let refused = |e: Option<ShapeExprError>, tag: u8| match e {
         Some(ShapeExprError::ZeroTag) => tag == 0,
         Some(ShapeExprError::ReservedTag { tag: t }) => t == tag,

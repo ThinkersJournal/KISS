@@ -632,7 +632,8 @@
 # KISS-CLASSIFY-6.1-0012 (tests/classify_complex_layout.rs) backed, 6.0-0001 definitional: harness 569 -> 570, untested 394 -> 392.
 # KISS-CLASSIFY-6.3-0004, 6.3-0009, 6.3-0010 (tests/classify_operand_records.rs; the quant record and symbolic_extent are modelled in derive.rs): harness 570 -> 573, untested 392 -> 389.
 # KISS-CONTRACT-6.4-0012 and KISS-CONSUME-6.3-0009 (tests/contract_lift_residue.rs, the Semantics `lift_residue` field and residue regions by node number): harness 578 -> 580. TOOL-DERIVED: `--ratchet --base-ref origin/main`. lint, untested and proven unmoved.
-harness	580
+# KISS-OPS-6.20-0013, 6.20-0014 (tests/shape_expr.rs, Tuple and Select): harness 580 -> 582.
+harness	582
 lint	46
 untested	389
 proven	25
