@@ -577,7 +577,7 @@ outer length-prefix (§6.1-0005).
   typed decline, any contract whose `contract_kind` is not exactly that token. *Test:*
   `test_contract_kind_recognized_token`.
 - **KISS-CONTRACT-6.1-0008** — The `contract_version` of **this** schema is the exact decimal
-  token `7`, and a contract conforming to this schema version MUST carry exactly that token
+  token `8`, and a contract conforming to this schema version MUST carry exactly that token
   (UTF-8, byte-exact). This clause states the **schema's own identity**; it does **not** confine
   a reader to a single version. **Which versions a reader accepts is governed by §6.1-0003** — a
   reader rejects, with a typed decline, a `contract_version` **it does not support** — and by
@@ -1259,7 +1259,7 @@ the runtime launch scalars in the single pinned order of §6.5-0004a.
 - **KISS-CONTRACT-6.8-0001** — The Guarantees section MUST carry exactly the fields
   `{reference_function, per_backend_ulp_tiers, determinism_class, math_fidelity,
   accumulation_type, bit_stability, audited_status, cost_provenance}`, serialized in that
-  order (§6.11-0005), plus the one optional trailing field of §6.8-0014; an
+  order (§6.11-0005), plus the optional trailing fields of §6.8-0014, §6.8-0015 and §6.8-0016; an
   implementation MUST NOT omit any of the required fields, and MUST NOT scatter these facts across
   other sections. The `audited_status` field is a **derived** trust field whose single
   normative home is this Guarantees section (§6.8-0008/-0009/-0010); it MUST NOT be carried in
@@ -1445,6 +1445,30 @@ the runtime launch scalars in the single pinned order of §6.5-0004a.
   makes §6.8-0012's "MUST be declared in the Guarantees" falsifiable. This is breaking for such
   contracts (*Draft change, CireSnave 2026-12-17, board 677 item 890 "b"*). *Test:*
   `test_contract_accumulation_k_field`.
+
+- **KISS-CONTRACT-6.8-0016** — The Guarantees section carries at most one **optional** field
+  `numerics_assumptions`, pinned **last**, after `accumulation_k` (§6.8-0015, §6.11-0005). It
+  states what a kernel **relies on** about its numerics, so that a consumer is not left to read a
+  fast-math or flush-to-zero build as full IEEE 754-2019. Its value is an array (§6.11-0001) whose
+  elements are tokens from the closed set `finite-inputs`, `flush-subnormals`, written in that
+  order, **strictly ascending, no repeat**; for example `[finite-inputs, flush-subnormals]`. The
+  field is **absent** when the kernel relies on neither, and **absent is the only spelling of
+  "neither"**: `[]` is a typed decline, as are an unknown token, a repeat and an out-of-order
+  array. A consumer MUST read an absent field as full IEEE 754-2019 behavior.
+  **`finite-inputs`** is a promise by the **caller**: no operand holds a NaN or an infinity. The
+  emitter MAY omit the code that handles them, and MUST NOT thereby change the result for any
+  input that meets the promise; the result for an input that breaks it is **unspecified**.
+  The NaN and infinity rules of KISS-Ops (§6.2-0003, §6.2-0009, §6.7-0002) bind a kernel only
+  **inside its declared domain**, and a consumer MUST NOT invoke a kernel that declares
+  `finite-inputs` on an input outside it. The promise covers the **inputs**, not the
+  intermediates: when a finite input overflows to an infinity inside the operation, the kernel
+  MUST still produce the IEEE 754-2019 result. **`flush-subnormals`** states that the kernel
+  flushes subnormal inputs or results to zero; it is **incompatible with** the `bit-stable`
+  `math_fidelity` (KISS-OPS §6.17-0002) and a Guarantees section carrying both is a typed
+  decline, while `finite-inputs` is compatible with `bit-stable`, because it narrows the domain
+  and changes no finite result. The field is **not** part of the `structure_key` (§6.6-0002). It
+  is breaking for a reader that rejects an unknown Guarantees field (*Draft change, CireSnave
+  2026-12-23, board 733*). *Test:* `test_contract_numerics_assumptions_field`.
 
 ### 6.9 Provenance section
 
@@ -2007,6 +2031,7 @@ restated as a free-standing KISS-Contract clause.
 | KISS-CONTRACT-6.8-0013 | `test_contract_bit_stability_scope` |
 | KISS-CONTRACT-6.8-0014 | `test_contract_entry_exit_visibility_field` |
 | KISS-CONTRACT-6.8-0015 | `test_contract_accumulation_k_field` |
+| KISS-CONTRACT-6.8-0016 | `test_contract_numerics_assumptions_field` |
 | KISS-CONTRACT-6.9-0001 | `test_contract_provenance_field_schema` |
 | KISS-CONTRACT-6.9-0002 | `test_contract_provenance_source` |
 | KISS-CONTRACT-6.9-0003 | `test_contract_provenance_revision_matches_identity` |
@@ -2178,7 +2203,7 @@ field, in field-schema order (§6.3-0001); `revision_hash` is the opaque-blob te
 ```
 [section:1:identity]
 contract_kind = kiss-contract
-contract_version = 7
+contract_version = 8
 kernel_name = add_f32_strided_sm89
 revision_hash = 4:deadbeef
 accept_predicate = sk8|ew2|f32|cuda:sm89|ix32|grid|r2|co/00/v4/d16/f/f32;st/00/v1/d16/f/f32;co/00/v4/d16/f/f32|-

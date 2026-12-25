@@ -93,6 +93,59 @@ pub fn accumulator_keyed_by_key(accept_predicate: &str) -> bool {
 }
 
 // ---------------------------------------------------------------------------
+// Guarantees `numerics_assumptions` (§6.8-0016)
+// ---------------------------------------------------------------------------
+
+/// The closed token set of `numerics_assumptions`, in the one canonical (ascending) order.
+pub const NUMERICS_ASSUMPTION_TOKENS: [&str; 2] = ["finite-inputs", "flush-subnormals"];
+
+/// A typed decline of the `numerics_assumptions` value.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NumericsDecline {
+    /// Not `[...]`, or an empty array (absence is the only way to state "none").
+    NotAnArray,
+    /// An element outside the closed set.
+    UnknownToken(String),
+    /// The same token twice.
+    Duplicate(String),
+    /// Tokens not in the canonical order.
+    NotAscending(String),
+    /// `flush-subnormals` together with a `bit-stable` `math_fidelity` (§6.17-0002 restated).
+    FlushWithBitStable,
+}
+
+/// Parse the Guarantees `numerics_assumptions` value (§6.8-0016): `[<token>, ...]`, tokens from
+/// [`NUMERICS_ASSUMPTION_TOKENS`], strictly ascending in that order, no repeat. `math_fidelity` is the
+/// section's `math_fidelity` value, for the one cross-rule.
+pub fn parse_numerics_assumptions(value: &str, math_fidelity: &str) -> Result<Vec<&'static str>, NumericsDecline> {
+    let inner = value.strip_prefix('[').and_then(|v| v.strip_suffix(']')).ok_or(NumericsDecline::NotAnArray)?;
+    if inner.is_empty() {
+        return Err(NumericsDecline::NotAnArray);
+    }
+    let mut out: Vec<&'static str> = Vec::new();
+    for el in inner.split(", ") {
+        let tok = NUMERICS_ASSUMPTION_TOKENS
+            .iter()
+            .copied()
+            .find(|t| *t == el)
+            .ok_or_else(|| NumericsDecline::UnknownToken(el.to_string()))?;
+        if let Some(prev) = out.last() {
+            if *prev == tok {
+                return Err(NumericsDecline::Duplicate(tok.to_string()));
+            }
+            if *prev > tok {
+                return Err(NumericsDecline::NotAscending(tok.to_string()));
+            }
+        }
+        out.push(tok);
+    }
+    if out.contains(&"flush-subnormals") && math_fidelity == "bit-stable" {
+        return Err(NumericsDecline::FlushWithBitStable);
+    }
+    Ok(out)
+}
+
+// ---------------------------------------------------------------------------
 // Interface `output_extents` (§6.4-0011, §6.5-0021)
 // ---------------------------------------------------------------------------
 
