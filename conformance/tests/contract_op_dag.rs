@@ -149,7 +149,7 @@ fn test_contract_semantics_kind_matches_lift() {
     assert_eq!(read_full_document(&exempt.doc), Ok(()));
 }
 
-// Backs[enforced]: KISS-OPS-6.12-0002 [exact-bits, contract-text-keeps-bits] — in an op_dag a `const` Source carries its dtype and bit pattern as upper-case hex of exactly the dtype width, so a NaN payload, a signalling NaN and a signed zero read back unchanged; a lower-case, over-long or unprefixed spelling declines
+// Backs[enforced]: KISS-OPS-6.12-0002 [exact-bits, reader-returns-dtype] — in an op_dag a `const` Source carries its dtype and bit pattern as upper-case hex of exactly the dtype width, so a NaN payload, a signalling NaN and a signed zero read back unchanged; a lower-case, over-long or unprefixed spelling declines
 #[test]
 fn test_contract_const_bits_exact_in_op_dag() {
     let want = [
