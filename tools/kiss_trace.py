@@ -1465,6 +1465,13 @@ def _utf8_child_env():
     return env
 
 
+def retired_clause_ids(spec_dir):
+    """Burned IDs across every sidecar (KISS-CONFORM-6.2-0003)."""
+    import kiss_sidecar  # lazy: kiss_sidecar imports this module
+    return {cid for stem in SPECS if os.path.isfile(kiss_sidecar.sidecar_path(stem, spec_dir))
+            for cid in kiss_sidecar.retired_ids(stem, spec_dir)}
+
+
 def discover_lint_coverage(tools_dir):
     """The clauses each document lint declares it enforces: {clause_id: (tool, note)}.
 
@@ -2526,8 +2533,10 @@ def main():
         print("-" * 68)
         print(f"  DANGLING CITATION: {len(dangling)} clause ID(s) cited by a test do "
               f"not exist in spec/:")
+        burned = retired_clause_ids(spec_dir)
         for cid in sorted(dangling)[:8]:
-            print(f"          - {cid} cited by {', '.join(dangling[cid])}")
+            note = " [RETIRED, burned: 6.2-0003]" if cid in burned else ""
+            print(f"          - {cid}{note} cited by {', '.join(dangling[cid])}")
 
     if args.report:
         print("-" * 68)
