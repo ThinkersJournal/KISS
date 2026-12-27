@@ -314,7 +314,7 @@ pub enum ContractDecline {
     MalformedHeader,
     /// The `contract_kind` is not the recognized token `kiss-contract` (§6.1-0007).
     UnknownKind { got: String },
-    /// The `contract_version` is not `7` (§6.1-0008).
+    /// The `contract_version` is not `8` (§6.1-0008).
     UnknownVersion { got: String },
     /// The declared body length does not equal the actual body byte count
     /// (§6.11-0003). Carries the declared length as a `u64` — it is never used to
@@ -408,7 +408,7 @@ pub fn read_document(doc: &[u8]) -> Result<ContractHeader, ContractDecline> {
     }
     // (4) Supported version (§6.1-0008).
     let version = parts[2];
-    if version != "7" {
+    if version != "8" {
         return Err(ContractDecline::UnknownVersion { got: version.to_string() });
     }
     // (5) `len=<N>` — body byte count in canonical decimal (§6.11-0001).
@@ -697,8 +697,9 @@ pub const CAPABILITIES_FIELDS: [&str; 8] = [
 /// The Capabilities section's optional trailing field (§6.7-0007), pinned after `cost`.
 pub const CAPABILITIES_OPTIONAL_FIELDS: [&str; 1] = ["requires_co_resident_launch"];
 /// The Guarantees section's optional trailing fields, pinned after `cost_provenance`:
-/// `entry_exit_visibility` (§6.8-0014), then `accumulation_k` (§6.8-0015).
-pub const GUARANTEES_OPTIONAL_FIELDS: [&str; 2] = ["entry_exit_visibility", "accumulation_k"];
+/// `entry_exit_visibility` (§6.8-0014), then `accumulation_k` (§6.8-0015), then `numerics_assumptions`
+/// (§6.8-0016).
+pub const GUARANTEES_OPTIONAL_FIELDS: [&str; 3] = ["entry_exit_visibility", "accumulation_k", "numerics_assumptions"];
 /// The canonical KISS-Ops determinism enum, as Capabilities spells it (§6.7-0004).
 pub const DETERMINISM_CLASS_TOKENS: [&str; 3] =
     ["exact-byte", "ULP/tolerance", "order-invariant/nondeterministic"];
@@ -854,6 +855,12 @@ pub fn parse_guarantees_block(block: &[u8]) -> Result<Vec<(String, String)>, Sec
     if let Some((_, v)) = fields.iter().find(|(k, _)| k == "accumulation_k") {
         if crate::wire_fields::parse_accumulation_k(v).is_err() {
             return Err(SectionDecline::BadFieldValue { field: "accumulation_k", got: v.clone() });
+        }
+    }
+    // §6.8-0016: the optional `numerics_assumptions` is a closed-set ascending array.
+    if let Some((_, v)) = fields.iter().find(|(k, _)| k == "numerics_assumptions") {
+        if crate::wire_fields::parse_numerics_assumptions(v, field(&fields, "math_fidelity")).is_err() {
+            return Err(SectionDecline::BadFieldValue { field: "numerics_assumptions", got: v.clone() });
         }
     }
     Ok(fields)
@@ -1261,7 +1268,7 @@ fn well_formed_body() -> Vec<u8> {
         "identity",
         &[
             ("contract_kind", Value::Str("kiss-contract".into())),
-            ("contract_version", Value::Str("7".into())),
+            ("contract_version", Value::Str("8".into())),
         ],
     )
 }
@@ -1273,7 +1280,7 @@ pub fn well_formed_document() -> Vec<u8> {
     let body = well_formed_body();
     Document {
         contract_kind: "kiss-contract".into(),
-        contract_version: "7".into(),
+        contract_version: "8".into(),
         body,
     }
     .encode()
@@ -1291,7 +1298,7 @@ pub fn well_formed_document() -> Vec<u8> {
 pub const APPENDIX_C_IDENTITY_GOLDEN: &str = "\
 [section:1:identity]
 contract_kind = kiss-contract
-contract_version = 7
+contract_version = 8
 kernel_name = add_f32_strided_sm89
 revision_hash = 4:deadbeef
 accept_predicate = sk8|ew2|f32|cuda:sm89|ix32|grid|r2|co/00/v4/d16/f/f32;st/00/v1/d16/f/f32;co/00/v4/d16/f/f32|-
@@ -1306,7 +1313,7 @@ pub fn appendix_c_identity_block() -> Vec<u8> {
         "identity",
         &[
             ("contract_kind", Value::Str("kiss-contract".into())),
-            ("contract_version", Value::Str("7".into())),
+            ("contract_version", Value::Str("8".into())),
             ("kernel_name", Value::Str("add_f32_strided_sm89".into())),
             ("revision_hash", Value::Blob(vec![0xde, 0xad, 0xbe, 0xef])),
             ("accept_predicate", Value::Str("sk8|ew2|f32|cuda:sm89|ix32|grid|r2|co/00/v4/d16/f/f32;st/00/v1/d16/f/f32;co/00/v4/d16/f/f32|-".into())),
@@ -1525,7 +1532,7 @@ pub fn appendix_c_body() -> Vec<u8> {
 pub fn appendix_c_golden_document() -> Vec<u8> {
     Document {
         contract_kind: "kiss-contract".into(),
-        contract_version: "7".into(),
+        contract_version: "8".into(),
         body: appendix_c_body(),
     }
     .encode()
@@ -1672,7 +1679,7 @@ pub fn malformed_contract_vectors() -> Vec<NegativeVector> {
     let owned_body = well_formed_body();
     let body = &owned_body[..];
     let kind = "kiss-contract";
-    let version = "7";
+    let version = "8";
     let len_owned = format!("len={}", body.len());
     let crc_owned = format!("crc32={:08x}", crc32_ieee(body));
     let (len_f, crc_f) = (len_owned.as_str(), crc_owned.as_str());
@@ -1779,7 +1786,7 @@ pub fn malformed_contract_vectors() -> Vec<NegativeVector> {
         name: "headingless body (framing valid, no first section heading)",
         doc: Document {
             contract_kind: "kiss-contract".into(),
-            contract_version: "7".into(),
+            contract_version: "8".into(),
             body: headless_body,
         }
         .encode(),
