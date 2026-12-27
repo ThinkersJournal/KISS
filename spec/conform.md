@@ -1652,8 +1652,10 @@ version)`; the reference **crate** carries an ordinary semver that moves on any 
   `test_conform_reference_impl_no_exemption`.
 - **KISS-CONFORM-8-0008** — Deprecation MUST itself be tested: the suite MUST assert a
   **retire-by-floor** minimum schema version implementors may still rely on for the tested
-  sub-standard, and the immutable frozen suite for a superseded version MUST remain runnable and
-  archived for the stated support window. *Test:* `test_conform_retire_by_floor`.
+  sub-standard, and the immutable frozen suite for a superseded version MUST remain runnable for a
+  support window of **twelve months**, counted from the release of the version that supersedes it, and
+  MUST be kept as an archive after that window, where it need no longer be runnable. *Draft change:
+  before it the clause named a "stated support window" that no document stated.* *Test:* `test_conform_retire_by_floor`.
 - **KISS-CONFORM-8-0009** — KISS-Conform MUST NOT be promoted Draft→Frozen until it **self-applies**
   its own freeze gate: its own suite exists and passes with complete bidirectional traceability,
   and an AUDIT role **independent of KISS-Conform's authoring editor** signs the transition (the
