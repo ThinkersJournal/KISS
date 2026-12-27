@@ -1468,7 +1468,7 @@ the runtime launch scalars in the single pinned order of §6.5-0004a.
   decline, while `finite-inputs` is compatible with `bit-stable`, because it narrows the domain
   and changes no finite result. The field is **not** part of the `structure_key` (§6.6-0002). It
   is breaking for a reader that rejects an unknown Guarantees field (*Draft change, CireSnave
-  2026-12-23, board 733*). *Test:* `test_contract_numerics_assumptions_field`.
+  2026-12-23*). *Test:* `test_contract_numerics_assumptions_field`.
 
 ### 6.9 Provenance section
 
