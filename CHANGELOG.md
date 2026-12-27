@@ -3,6 +3,15 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.41.0 — **BREAKING**: Guarantees `numerics_assumptions` field (finite-inputs, flush-subnormals)
+
+- **BREAKING, `contract_version` 7 to 8.** The golden contract corpus (`conformance/corpus/contract_vectors.json`) is regenerated; the version byte and every CRC move.
+- **New optional Guarantees field `numerics_assumptions` (KISS-CONTRACT-6.8-0016)**, pinned last after `accumulation_k`: an array from the closed set `finite-inputs`, `flush-subnormals`, strictly ascending, no repeat; `[]` declines; absent means full IEEE 754-2019 behavior.
+- **`finite-inputs`** is a caller promise of no NaN or infinity input. The emitter may drop the code that handles them but may not change any result for an input that meets the promise; the result for an input that breaks it is unspecified.
+- **Two plain-reading sentences:** the NaN and infinity rules of KISS-Ops (6.2-0003, 6.2-0009, 6.7-0002) bind a kernel only inside its declared domain, and a consumer must not invoke it outside; a kernel declaring `finite-inputs` still produces the IEEE result when a finite input overflows to an infinity mid-operation.
+- **`flush-subnormals` with a `bit-stable` `math_fidelity` is a typed decline** (restates KISS-OPS-6.17-0002); `finite-inputs` is accepted with `bit-stable`. KISS-OPS-6.17-0002's last sentence now points at the field.
+- Reader `parse_numerics_assumptions` in `conformance/src/wire_fields.rs`; test `test_contract_numerics_assumptions_field`; one accepted and one declined section vector.
+
 ## 0.40.1 — spec: ShapeExpr `Tuple` and `Select`, experimental extensions (additive)
 
 Adds two experimental-range shape-expression constructors, registered through the umbrella extension registry (owner Unpopped, board 740). `Tuple([ShapeExpr, …])` (tag `0x0D`, KISS-OPS-6.20-0013) is an ordered list of shapes, nesting to at most eight `Tuple`/`Select` levels; a gap anywhere inside makes the whole value a gap. `Select(op, value, constant, then, else)` (tag `0x0E`, KISS-OPS-6.20-0014) is the first shape when `value op constant` holds and the second otherwise: one op byte (0 equal, 1 not equal, 2 less than, 3 less than or equal, 4 greater than, 5 greater than or equal), the compared `DimExpr`, an inline signed 8-byte constant, then the two shapes; only the chosen branch is evaluated and a gap in the compared expression is a gap. Both decline malformed blobs with a typed decline. No structure key encodes a shape expression and no existing byte changes. The reference evaluator `conformance/src/shape_expr.rs` gains both, with goldens and declines in `conformance/tests/shape_expr.rs`. Promotion past experimental needs two independent implementations that pass; the reference and kiss-ref count as one.

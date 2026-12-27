@@ -73,7 +73,7 @@ class SidecarDrift(unittest.TestCase):
         """consume states no schema string, so it is UNSET; contract states `5`, so it is not."""
         self.assertEqual(s.unset_count(self.doc), 1)
         _, contract = s.load("contract")
-        self.assertEqual(contract["wire_abi_schema_version"], "7")
+        self.assertEqual(contract["wire_abi_schema_version"], "8")
         self.assertEqual(s.unset_count(contract), 0)
 
     def test_absent_determinism_class_is_valid(self):
