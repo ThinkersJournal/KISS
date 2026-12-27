@@ -1420,7 +1420,8 @@ the runtime launch scalars in the single pinned order of §6.5-0004a.
   `bit-unstable`). *Test:* `test_contract_bit_stability_scope`.
 
 - **KISS-CONTRACT-6.8-0014** — The Guarantees section MAY carry one **optional** field
-  `entry_exit_visibility`, pinned **last**, after `cost_provenance` (§6.11-0005). Its value is
+  `entry_exit_visibility`, pinned after `cost_provenance` and before the later optional fields
+  (§6.11-0005). Its value is
   exactly one of the two tokens `caller-ordered` and `visible-at-exit`; an **absent** field means
   `caller-ordered`. At **entry** every kernel assumes its input buffers are complete and visible to
   it, which the caller ensures by ordering the launch after their producers. `caller-ordered` states
@@ -1431,7 +1432,7 @@ the runtime launch scalars in the single pinned order of §6.5-0004a.
   nothing about how a kernel orders its own memory, §6.5-0020). A reader MUST decline, with a typed
   decline, any other value. *Test:* `test_contract_entry_exit_visibility_field`.
 - **KISS-CONTRACT-6.8-0015** — The Guarantees section carries at most one **optional** field
-  `accumulation_k`, pinned **last**, after `entry_exit_visibility` (§6.8-0014, §6.11-0005). It
+  `accumulation_k`, pinned after `entry_exit_visibility` (§6.8-0014, §6.11-0005). It
   declares the per-cell constant `k(S,A)` that §6.8-0012 requires, so that the tolerance band is a
   stated value and not a figure only the provider knows. Its value is an array (§6.11-0001) of
   elements `<S>/<A>{k=<real>}`, where `<S>` is the compute dtype and `<A>` the `accumulation_type`
@@ -1454,7 +1455,8 @@ the runtime launch scalars in the single pinned order of §6.5-0004a.
   order, **strictly ascending, no repeat**; for example `[finite-inputs, flush-subnormals]`. The
   field is **absent** when the kernel relies on neither, and **absent is the only spelling of
   "neither"**: `[]` is a typed decline, as are an unknown token, a repeat and an out-of-order
-  array. A consumer MUST read an absent field as full IEEE 754-2019 behavior.
+  array. A consumer MUST read an absent field as neither assumption: full
+  IEEE 754-2019 behavior for non-finite and subnormal values.
   **`finite-inputs`** is a promise by the **caller**: no operand holds a NaN or an infinity. The
   emitter MAY omit the code that handles them, and MUST NOT thereby change the result for any
   input that meets the promise; the result for an input that breaks it is **unspecified**.
@@ -1466,7 +1468,7 @@ the runtime launch scalars in the single pinned order of §6.5-0004a.
   flushes subnormal inputs or results to zero; it is **incompatible with** the `bit-stable`
   `math_fidelity` (KISS-OPS §6.17-0002) and a Guarantees section carrying both is a typed
   decline, while `finite-inputs` is compatible with `bit-stable`, because it narrows the domain
-  and changes no finite result. The field is **not** part of the `structure_key` (§6.6-0002). It
+  and changes no finite result. The field is **not** part of the `structure_key` (§6.3-0002). It
   is breaking for a reader that rejects an unknown Guarantees field (*Draft change, CireSnave
   2026-12-23*). *Test:* `test_contract_numerics_assumptions_field`.
 
