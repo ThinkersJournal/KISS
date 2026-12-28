@@ -153,7 +153,8 @@ def compute(op, dtype, inputs):
         return nan_bytes(dtype)
     if math.isinf(result):
         return inf_bytes(dtype, int(result < 0))
-    assert result in (0.0, 1.0, -1.0), f"unrounded special result {result!r}"
+    if result not in (0.0, 1.0, -1.0):
+        raise ValueError(f"unrounded special result {result!r}")
     return struct.pack(FORMATS[dtype][2], result)
 
 
