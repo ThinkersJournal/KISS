@@ -436,11 +436,15 @@ fn ln_bigfloat<const N: usize>(a: &BigFloat<N>) -> Evaluated<N> {
 pub const LGAMMA_MIN_ARG: f64 = 1.0 / 1_073_741_824.0;
 /// See [`LGAMMA_MIN_ARG`].
 pub const LGAMMA_MAX_ARG: f64 = 1_073_741_824.0;
+/// Most negative non-integer argument `Lgamma` accepts; the recurrence takes `48 - x` factors.
+pub const LGAMMA_MIN_NEG_ARG: f64 = -1024.0;
 /// The argument is shifted up to `y >= LGAMMA_Y0` before Stirling's series is summed.
 const LGAMMA_Y0: i64 = 48;
 
-/// `lgamma(x) = ln Γ(x)` for `x` in `[LGAMMA_MIN_ARG, LGAMMA_MAX_ARG]`: POSITIVE arguments only (the
-/// reflection through `sin(πx)` needed for negative `x` has its own error proof and is not here).
+/// `lgamma(x) = ln |Γ(x)|` for `x` in `[LGAMMA_MIN_ARG, LGAMMA_MAX_ARG]`, or a NON-INTEGER `x` in
+/// `[LGAMMA_MIN_NEG_ARG, -LGAMMA_MIN_ARG]`. A negative `x` needs no reflection: the same recurrence
+/// shift applies, the product then has negative factors, and `ln |p|` is taken. `x + i` stays exact
+/// and never zero, so the error bookkeeping is the positive one.
 /// `lgamma(1)` and `lgamma(2)` are exactly `0` (the semantics front door); near them the result is tiny
 /// and `err_ulps` is large, so the Ziv driver escalates (and may stop at the table's accuracy, see below).
 ///
@@ -464,6 +468,12 @@ pub struct Lgamma {
     pub x: f64,
 }
 
+/// Is `x` in the [`Lgamma`] atom's domain?
+pub fn lgamma_in_domain(x: f64) -> bool {
+    (LGAMMA_MIN_ARG..=LGAMMA_MAX_ARG).contains(&x)
+        || ((LGAMMA_MIN_NEG_ARG..=-LGAMMA_MIN_ARG).contains(&x) && x.fract() != 0.0)
+}
+
 /// A Stirling coefficient as a `BigFloat<N>` (`N >= 4`: the 256-bit significand padded with zero limbs).
 fn stirling_coef<const N: usize>(k: usize) -> BigFloat<N> {
     let (neg, ebin, limbs) = consts::STIRLING[k - 1];
@@ -476,8 +486,8 @@ impl Atom for Lgamma {
     fn eval<const N: usize>(&self) -> Evaluated<N> {
         assert!(N >= 4, "Lgamma needs at least 256 bits (its coefficient table is 256 bits)");
         assert!(
-            self.x.is_finite() && (LGAMMA_MIN_ARG..=LGAMMA_MAX_ARG).contains(&self.x),
-            "Lgamma atom domain is 2^-30 <= x <= 2^30; got {}",
+            lgamma_in_domain(self.x),
+            "Lgamma atom domain is 2^-30 <= x <= 2^30, or non-integer -1024 <= x <= -2^-30; got {}",
             self.x
         );
         let mut ledger: Vec<(u128, i32)> = Vec::new(); // (count of ULPs, at 2^exponent)
@@ -552,7 +562,7 @@ impl Atom for Lgamma {
         let (val, e6) = if m == 0 {
             (g, 0)
         } else {
-            let lnp = ln_bigfloat(&p);
+            let lnp = ln_bigfloat(&p.abs()); // p < 0 after an odd number of negative factors
             ledger.push((lnp.err_ulps, lnp.val.exp2()));
             // p carries p_units relative units: |d ln p| <= 2 · p_units · 2^(1−P).
             ledger.push((p_units.saturating_mul(2), p.exp2() - p.ebin()));

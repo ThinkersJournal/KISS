@@ -14,6 +14,7 @@
 
 use crate::hp::{
     round_atom_to_f32, round_atom_to_f64, Atan, Cos, Erf, Exp, Lgamma, Log, Sin, ERF_MAX_ARG, LGAMMA_MAX_ARG, LGAMMA_MIN_ARG,
+    lgamma_in_domain,
 };
 
 /// `max_prop` — NaN-**propagating** maximum (`torch.maximum`). §6.15:
@@ -521,8 +522,8 @@ pub fn erf(x: f32) -> f32 {
 }
 
 /// `lgamma(x)` at f64, correctly rounded, for `x` in `[2^-30, 2^30]` EXCEPT the exact zeros `1` and `2`
-/// (which are `+0`); `None` elsewhere (negative arguments, the poles, `NaN`, infinities and the huge
-/// range have no oracle yet, and are not answered from libm).
+/// (which are `+0`); `None` elsewhere (negative arguments are [`lgamma_f64`]'s; the poles, `NaN`, infinities and
+/// the huge range have no atom, and are not answered from libm).
 pub fn lgamma_pos_f64(x: f64) -> Option<f64> {
     if x == 1.0 || x == 2.0 {
         return Some(0.0);
@@ -531,6 +532,24 @@ pub fn lgamma_pos_f64(x: f64) -> Option<f64> {
         return None;
     }
     Some(f64::from_bits(round_atom_to_f64(&Lgamma { x }).bits))
+}
+
+/// `lgamma(x) = ln |Γ(x)|` at f64: [`lgamma_pos_f64`] for `x > 0`, and also the non-integer `x` in
+/// `[-1024, -2^-30]`; `None` elsewhere (the negative poles have no atom; they are `+inf` by definition).
+pub fn lgamma_f64(x: f64) -> Option<f64> {
+    if x > 0.0 {
+        return lgamma_pos_f64(x);
+    }
+    lgamma_in_domain(x).then(|| f64::from_bits(round_atom_to_f64(&Lgamma { x }).bits))
+}
+
+/// `lgamma(x)` at f32 (see [`lgamma_f64`] for the domain).
+pub fn lgamma(x: f32) -> Option<f32> {
+    if x > 0.0 {
+        return lgamma_pos(x);
+    }
+    let xd = f64::from(x);
+    lgamma_in_domain(xd).then(|| f32::from_bits(round_atom_to_f32(&Lgamma { x: xd }).bits as u32))
 }
 
 /// `lgamma(x)` at f32 (see [`lgamma_pos_f64`] for the domain).
