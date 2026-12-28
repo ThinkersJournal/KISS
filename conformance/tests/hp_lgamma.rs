@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! R3.5b: the `lgamma` atom's `err_ulps` is SOUND for `x > 0`, and its value matches an independent reference.
+//! R3.5b: the `lgamma` atom's `err_ulps` is SOUND for `x > 0` and negative non-integers, and its value matches an independent reference.
 //!
 //! Same shape as `hp_erf.rs` (a bound check, not a tightness claim). The references are 256-bit RNE
 //! roundings of `ln Γ(x)` from SPOUGE's formula (`a = 170`, 420-digit decimal, `π` from Machin), which
@@ -27,6 +27,19 @@ const LGAMMA_CASES: &[Ref] = &[
     (48.0, false, 7, [0x88CD7F3B13135BED, 0x7E86B4F3968AFAE4, 0x00C724B8E671FF2A, 0xA29BC45956670433]),
     (100.0, false, 8, [0xB3912DA43CA3102D, 0x07BACDCF02233FA6, 0xBD52C1D4A29F939C, 0xD59DD86D5946F111]),
     (1000.0, false, 12, [0xB889C36D3E55B38D, 0x3C7F5C9ED669873A, 0x720CBD569530ACDC, 0xEFEB9490F096BBA1]),
+    // x < 0: references by the REFLECTION formula (mpmath, 1500 bits), not the atom's recurrence shift.
+    // -2.5 and -2.75 sit near zeros of lgamma (heavy cancellation).
+    (-0.001, false, 2, [0xDD1111089303F0C2, 0x3B7EB33586EC6AF6, 0x8190870F6E6EF8C2, 0x536FF291E7326B3A]),
+    (-0.5, false, 0, [0xA1FC4D1F876EB105, 0x3CD734E6A3094DBD, 0xB81518902648F332, 0x51E6976081BFC93A]),
+    (-1.0009765625, false, 2, [0xDDCB3EBE28751383, 0x8321E6FBECF7AF34, 0xA2F549127BECA778, 0xF9B80B21A01450B2]),
+    (-1.5, false, -1, [0xDC2C0A8C107C323F, 0x9F78901044CA1574, 0xF309316D074A0EA1, 0xF04257323DE15712]),
+    (-2.5, true, -5, [0xE65FCFAF6878AC47, 0x61B616DBE9C25D01, 0x54FFC2D7CFC693D0, 0xABBF41EB2896A603]),
+    (-2.75, false, -8, [0x930F3692867B1A56, 0x11B947F83A51A396, 0xD3467001839D4345, 0x7F73820AA3C0EA4E]),
+    (-3.5, true, 0, [0xA78D87F3252EC32F, 0xD1662252706287B3, 0x904943B5AC7FF985, 0x178A13C04CEA9937]),
+    (-10.5, true, 3, [0xF25B38682CBB4E36, 0x6D49D0EE55C522F2, 0x5F50EA490BDDF20C, 0x7F1BDE8BE57437E1]),
+    (-47.5, true, 7, [0x89974B1069391725, 0x4656A23FBFE43A02, 0x796162AFA36EE5EF, 0x5375B0A26EB21F61]),
+    (-100.25, true, 8, [0xB5B35173CBD9A299, 0x9B7D50A4D893A0EB, 0x0E0A1823EFC39C48, 0x7A363DFF85F2C870]),
+    (-1000.5, true, 12, [0xB8D3806971726970, 0xB69D7CE06485A25C, 0x4AEFA5E55AAF3D9B, 0xADE541BB9FD92285]),
 ];
 
 fn low_u128(d: &[u64; 4]) -> u128 {
@@ -93,6 +106,6 @@ fn lgamma_widths_agree_within_the_bounds() {
 // harness-internal: unit test of the hp high-precision float library the oracle is built on; verifies no clause
 #[test]
 #[should_panic(expected = "Lgamma atom domain")]
-fn lgamma_atom_refuses_a_negative_argument() {
-    let _ = Lgamma { x: -0.5 }.eval::<4>();
+fn lgamma_atom_refuses_a_negative_integer() {
+    let _ = Lgamma { x: -2.0 }.eval::<4>();
 }

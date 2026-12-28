@@ -66,6 +66,20 @@ const LGAMMA_REFERENCE: [(u64, u64, u64, u64); 12] = [
     (0x447A0000, 0x45B889C3, 0x408F400000000000, 0x40B711386DA7CAB6),
 ];
 
+/// As [`LGAMMA_REFERENCE`] for `x < 0`: the correctly rounded value of the REFLECTION formula
+/// `ln pi - ln |sin(pi x)| - lnGamma(1 - x)` (mpmath, 1500 bits), NOT `hp`'s recurrence shift.
+const LGAMMA_NEG_REFERENCE: [(u64, u64, u64, u64); 9] = [
+    (0xBA83126F, 0x40DD1111, 0xBF50624DD2F1A9FC, 0x401BA2222112607E),
+    (0xBF000000, 0x3FA1FC4D, 0xBFE0000000000000, 0x3FF43F89A3F0EDD6),
+    (0xBF802000, 0x40DDCB3F, 0xBFF0040000000000, 0x401BB967D7C50EA2),
+    (0xBFC00000, 0x3F5C2C0B, 0xBFF8000000000000, 0x3FEB858151820F86),
+    (0xC0600000, 0xBFA78D88, 0xC00C000000000000, 0xBFF4F1B0FE64A5D8),
+    (0xC1280000, 0xC1725B38, 0xC025000000000000, 0xC02E4B670D05976A),
+    (0xC23E0000, 0xC309974B, 0xC047C00000000000, 0xC06132E9620D2723),
+    (0xC2C88000, 0xC3B5B351, 0xC059100000000000, 0xC076B66A2E797B34),
+    (0xC47A2000, 0xC5B8D380, 0xC08F440000000000, 0xC0B71A700D2E2E4D),
+];
+
 fn load() -> corpus::Corpus {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/corpus/ops-transcendental-edges.json");
     corpus::load(&std::fs::read_to_string(path).expect("run `cargo run --bin kiss_mint -- --write`"))
@@ -107,7 +121,7 @@ fn erf_interior_cells_match_the_decimal_series() {
 #[test]
 fn lgamma_interior_cells_match_the_spouge_reference() {
     let cells = load().vectors;
-    for (x32, y32, x64, y64) in LGAMMA_REFERENCE {
+    for (x32, y32, x64, y64) in LGAMMA_REFERENCE.into_iter().chain(LGAMMA_NEG_REFERENCE) {
         for (dtype, x, y) in [("f32", x32, y32), ("f64", x64, y64)] {
             let c = cells
                 .iter()
