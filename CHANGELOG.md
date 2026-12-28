@@ -3,6 +3,10 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.41.2 — const exact-bits vectors (no byte of the Source kind moves)
+
+- **Vector pair for the exact-bits rule (KISS-OPS-6.12-0002):** the golden op_dag vectors gain four accepted `const` documents (a quiet NaN payload, a signalling NaN, a signed zero, an f64 NaN payload) and two declined spellings (bits longer than the dtype width, no `0x` prefix). No published byte of the Source node kind changes; the golden contract corpus is regenerated for the added vectors.
+
 ## 0.41.1 — spec, docs and tools: retired-suite window (8-0008), role-absence convention, ULP second engine, retired clause IDs
 
 - `CONTRIBUTING.md` gains convention 23: a claim that an implementation does not occupy a role names the role and instrument, gives a re-runnable query at a named commit with a positive control, says whether the absence is a decision or a limit, and says what would make it false. It adds no MUST. `ROADMAP.md` R3.7 records the trigger for revisiting a clause: a second claimant.
