@@ -57,6 +57,43 @@ class SidecarDrift(unittest.TestCase):
         with self.seeded(doc):
             self.assertTrue(any("keyword" in p for p in s.drift(STEM)))
 
+    def retire(self, keep_definition=False, keep_token=True, status="retired"):
+        """Seed a spec dir whose 4th clause is retired; return (clause_id, drift lines)."""
+        doc = json.loads(s.dumps(self.doc))
+        cid = doc["clauses"][3]["clause_id"]
+        doc["clauses"][3]["status"] = status
+        root = pathlib.Path(self.tmp.name)
+        (root / "sidecar").mkdir(exist_ok=True)
+        (root / "sidecar" / f"{STEM}.json").write_text(s.dumps(doc), encoding="utf-8", newline="")
+        text = (pathlib.Path(s.SPEC) / f"{STEM}.md").read_text(encoding="utf-8")
+        definition = f"- **{cid}** \u2014"
+        self.assertEqual(text.count(definition), 1)
+        if not keep_definition:
+            text = text.replace(definition, "- (retired)")
+        if not keep_token:
+            text = text.replace(cid, "a retired clause")
+        elif not keep_definition:
+            text += f"\n{cid} is retired.\n"
+        (root / f"{STEM}.md").write_text(text, encoding="utf-8", newline="\n")
+        return cid, s.drift(STEM, str(root))
+
+    def test_a_retired_clause_named_but_not_defined_is_clean(self):
+        cid, problems = self.retire()
+        self.assertEqual(problems, [])
+        self.assertEqual(s.retired_ids(STEM, self.tmp.name), {cid})
+
+    def test_a_retired_id_defined_again_is_a_failure(self):
+        cid, problems = self.retire(keep_definition=True)
+        self.assertTrue(any(cid in p and "never re-mapped" in p for p in problems))
+
+    def test_a_retired_id_no_longer_named_is_drift(self):
+        cid, problems = self.retire(keep_token=False)
+        self.assertTrue(any(cid in p and "no longer named" in p for p in problems))
+
+    def test_an_unknown_status_is_drift(self):
+        cid, problems = self.retire(status="withdrawn")
+        self.assertTrue(any(cid in p and "not `live` or `retired`" in p for p in problems))
+
     def test_non_deterministic_serialization_is_drift(self):
         with self.seeded(self.doc, raw=json.dumps(self.doc, indent=2) + "\n"):
             self.assertTrue(any("byte-deterministic" in p for p in s.drift(STEM)))

@@ -12,6 +12,11 @@ every sub-standard that HAS one. This tool does two things:
                     keyword) must equal the sidecar's. Any difference is DRIFT and exits 1. With no
                     STEM, every sidecar present is checked.
 
+Retiring a clause (KISS-CONFORM-6.2-0003): set its sidecar entry to `"status": "retired"`, remove its
+definition and its §9 matrix row from the prose, and keep its ID named in the prose (a retirement note), because 6.2-0004
+requires every sidecar ID to appear there. The ID is burned: defining it again is a failure, and a
+test that cites it fails the build as a cite of a retired ID.
+
 Two Appendix E fields are not derivable from prose; both were ruled 2026-10-15 (board 193 #462):
 `determinism_class` is OPTIONAL per clause (absent = n/a, so the tool never writes it), and
 `wire_abi_schema_version` is each sub-standard's own schema string where its §8 states one. Where
@@ -31,6 +36,7 @@ sys.path.insert(0, HERE)
 import kiss_trace as kt  # noqa: E402
 
 KEYWORD = re.compile(r"\b(MUST NOT|MUST|SHALL NOT|SHALL|SHOULD NOT|SHOULD|MAY NOT|MAY)\b")
+STATUS_ENUM = {"live", "retired"}
 # Appendix E's enumerant set; a NOT form maps onto the negated modal Appendix E lists.
 KEYWORD_ENUM = {"MUST": "MUST", "MUST NOT": "MUST NOT", "SHALL": "SHALL", "SHALL NOT": "SHALL",
                 "SHOULD": "SHOULD", "SHOULD NOT": "SHOULD", "MAY": "MAY", "MAY NOT": "MAY"}
@@ -68,7 +74,7 @@ def build(stem):
             "keyword": kw,
             "normative": (kw in NORMATIVE) if kw else None,
             "section": section,
-            "status": "live",                 # no prose convention marks a retired clause yet
+            "status": "live",                 # seeding reads definitions; retiring is a hand edit
         })
     return {
         "clauses": clauses,
@@ -93,6 +99,26 @@ def load(stem, spec_dir=None):
     return raw, json.loads(raw)
 
 
+def retired_ids(stem, spec_dir=None):
+    """The burned IDs this sub-standard's sidecar records (6.2-0003)."""
+    _, doc = load(stem, spec_dir)
+    return {c["clause_id"] for c in doc["clauses"] if c.get("status") == "retired"}
+
+
+def _status_problems(clauses, prose, tokens):
+    """The append-only half: a status is an enumerant, and a retired ID stays named and undefined."""
+    problems = []
+    for c in clauses:
+        cid, status = c["clause_id"], c.get("status")
+        if status not in STATUS_ENUM:
+            problems.append(f"{cid}: status {status!r} is not `live` or `retired`")
+        elif status == "retired" and cid in prose:
+            problems.append(f"{cid}: retired, but defined again in the prose (a burned ID is never re-mapped)")
+        elif status == "retired" and cid not in tokens:
+            problems.append(f"{cid}: retired, and no longer named in the prose (keep a retirement note)")
+    return problems
+
+
 def unset_count(doc):
     return 1 if doc.get("wire_abi_schema_version") in (None, NOT_STATED) else 0
 
@@ -114,11 +140,15 @@ def drift(stem, spec_dir=None):
             problems.append(f"{c['clause_id']}: determinism_class {c['determinism_class']!r} is not an "
                             f"enumerant (omit the field for n/a)")
     prose = dict(prose_clauses(stem, spec_dir))
+    with open(os.path.join(spec_dir or SPEC, stem + ".md"), encoding="utf-8") as f:
+        tokens = set(kt.RE_CLAUSE_ID.findall(f.read()))
+    problems += _status_problems(doc["clauses"], prose, tokens)
+    retired = {c["clause_id"] for c in doc["clauses"] if c.get("status") == "retired"}
     for cid in sorted(set(prose) - set(side)):
         problems.append(f"{cid}: in the prose, not in the sidecar (the sidecar is authoritative: add it there)")
-    for cid in sorted(set(side) - set(prose)):
+    for cid in sorted(set(side) - set(prose) - retired):
         problems.append(f"{cid}: in the sidecar, not in the prose (retire it in the sidecar, or restore the prose)")
-    for cid in sorted(set(side) & set(prose)):
+    for cid in sorted((set(side) & set(prose)) - retired):
         if side[cid] != prose[cid]:
             problems.append(f"{cid}: keyword sidecar={side[cid]!r} prose={prose[cid]!r}")
     return problems

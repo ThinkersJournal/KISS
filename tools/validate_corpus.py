@@ -3,11 +3,10 @@
 """validate_corpus.py — the dev-time-only oracle-vector validation gate.
 
 Reads a frozen bundle and independently re-derives every `provenance: "oracle"`
-cell, asserting bit equality. Exact-byte cells are recomputed in Python here (the
-3-source stack's trivial leg). The ULP/split transcendental legs — mpmath, MPFR
-(gmpy2) driven by CORE-MATH hard cases, and Lefevre-Muller anchors — are declared
-below and filled in Plan B; they are only reached for ULP/split cells, of which a
-Plan A bundle has none. NEVER shipped; ordinary devs never run this.
+cell, asserting bit equality. Exact-byte cells are recomputed here; ULP cells by the
+mpmath leg in corpus_ulp.py, imported only when a bundle has one, so an exact-byte
+bundle validates without mpmath. Exact-byte recompute covers `add` on f32 only.
+NEVER shipped; ordinary devs never run this.
 """
 import json, struct, sys
 
@@ -22,33 +21,32 @@ def f32_of(b):  # big-endian bytes -> python float
 def f32_bytes(x):
     return struct.pack(">f", x)
 
-class TranscendentalLeg:
-    """Plan B fills these; unreachable for a Plan A (exact-byte-only) bundle."""
-    def value(self, op, inputs):
-        raise NotImplementedError(f"transcendental leg for {op} lands in Plan B")
-
 def recompute_exact_byte(op, input_byte_lists):
     if op == "add":
         a = f32_of(input_byte_lists[0]); b = f32_of(input_byte_lists[1])
         return f32_bytes(a + b)
     raise NotImplementedError(f"exact-byte recompute for {op} not defined")
 
+def recompute(cell, inputs):
+    if cell["class"] == "exact-byte":
+        return recompute_exact_byte(cell["op"], inputs)
+    import corpus_ulp
+    if "region" in cell:
+        return corpus_ulp.evaluate_region(cell["region"], cell["dtype"], inputs)
+    return corpus_ulp.compute(cell["op"], cell["dtype"], inputs)
+
 def validate(path):
     data = json.loads(open(path, encoding="utf-8").read())
     fails = 0
     for cell in data["vectors"]:
-        op = cell["op"]
-        cls = cell["class"]
         inputs = [clean_bytes(i["bits"]) for i in cell["inputs"]]
         expected = clean_bytes(cell["expected"]["bits"])
-        if cls == "exact-byte":
-            got = recompute_exact_byte(op, inputs)
-        else:
-            got = TranscendentalLeg().value(op, inputs)  # Plan A: never taken
+        got = recompute(cell, inputs)
         if got != expected:
             fails += 1
+            what = cell.get("op", "region")
             sys.stderr.write(
-                f"MISMATCH tcId {cell['tcId']} {op}: expected {expected.hex()} got {got.hex()}\n")
+                f"MISMATCH tcId {cell['tcId']} {what}: expected {expected.hex()} got {got.hex()}\n")
     if fails:
         sys.stderr.write(f"{fails} cell(s) failed validation\n")
         return 1
