@@ -1081,6 +1081,24 @@ must not be possible. This is convention text only; a spec clause cannot mandate
 language types (#167 itself: *a clause that mandates a location rather than a property will be
 unimplementable somewhere*).
 
+**23. A claim that a role is absent carries the query, its positive control and the ref.**
+(KISS#155.) When you say what an implementation does not do ("it is not a reader", "it parses no
+dtype token"), give:
+
+- the **role**, in the umbrella §3.6 terms, and the **instrument** you claim it for (token grammar,
+  vocabulary or capability: they see different sets);
+- the **query** over published source, at a **named commit**, so that anyone can re-run it;
+- a **positive control**: the same method finding something that is present. Without it, "found
+  nothing" is an empty search result;
+- whether the absence is a **decision or a limit**;
+- **what would make it false**, including a change in a dependency. Where you can, make that a
+  check that fails when the role is entered: an exclusion goes false without any line of your own
+  changing.
+
+This is a convention for claims made in this repository, not a conformance requirement on anyone
+else. A clause is not written until a second party has made such a claim (ROADMAP R3.7;
+`docs/options-155-conformance-claim-names-roles.md`).
+
 If you propose normative text, follow the house style so it stays testable:
 
 - Use RFC 2119 / RFC 8174 keywords (MUST, SHOULD, MAY) with their exact meanings.

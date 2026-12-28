@@ -343,7 +343,7 @@ jobs:
       - name: Every tools/test_*.py contributes a collected test
         shell: bash
         run: |
-          python -m pip install --quiet pytest
+          python -m pip install --quiet pytest mpmath==1.4.1
           for f in tools/test_*.py; do
             if ! python -m pytest "$f" --collect-only -q >/dev/null 2>&1; then
               echo "::error::$f collects ZERO tests — 'pytest tools/' would report"\
@@ -353,7 +353,9 @@ jobs:
             fi
           done
       - name: Lint self-tests (tools/)
-        run: python -m pytest tools/ -q
+        run: |
+          python -m pip install --quiet mpmath==1.4.1  # corpus_ulp.py, the second engine
+          python -m pytest tools/ -q
 
   strict:
     # KISS-Conform §6.2 verbatim (the build fails on ANY untested normative MUST) plus
