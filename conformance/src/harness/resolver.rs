@@ -57,6 +57,25 @@ pub fn reduce_axis_abs_tol(data: &[f32], extents: [usize; 2], axis: usize) -> Ve
     }
 }
 
+/// `reduce_mean` over one axis of a rank-2 tensor, as its reference decomposition
+/// `div(reduce(sum, x, axis), extents[axis])`. The divisor is the reduced axis's
+/// extent, never the total element count.
+pub fn reduce_mean_axis_oracle(data: &[f32], extents: [usize; 2], axis: usize) -> Vec<f32> {
+    let count = extents[axis];
+    assert!(count > 0, "reduce_mean_axis_oracle: an empty axis has no defined mean");
+    let sums = reduce_axis_oracle(data, extents, axis, Monoid::Sum);
+    sums.into_iter().map(|s| s / count as f32).collect()
+}
+
+/// Per-output-cell absolute tolerance for [`reduce_mean_axis_oracle`]: each cell's
+/// two-order sum band (see [`reduce_axis_abs_tol`]) divided by the axis extent.
+pub fn reduce_mean_axis_abs_tol(data: &[f32], extents: [usize; 2], axis: usize) -> Vec<f32> {
+    let count = extents[axis];
+    assert!(count > 0, "reduce_mean_axis_abs_tol: an empty axis has no defined mean");
+    let bands = reduce_axis_abs_tol(data, extents, axis);
+    bands.into_iter().map(|t| t / count as f32).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -120,5 +139,16 @@ mod tests {
         assert_eq!(t.len(), 2);
         assert_eq!(t[0], 2.0 * crate::structural::reassoc_bound_f32(3, 6.0));
         assert_eq!(t[1], 2.0 * crate::structural::reassoc_bound_f32(3, 15.0));
+    }
+
+    // harness-internal: unit test of the harness tolerance resolver; verifies no clause
+    #[test]
+    fn mean_axis_divides_by_the_reduced_extent() {
+        let d = [1.0f32, -2.0, 4.0, 4.0, 5.0, 6.0]; // [2,3]
+        assert_eq!(reduce_mean_axis_oracle(&d, [2, 3], 1), vec![1.0, 5.0]);
+        assert_eq!(reduce_mean_axis_oracle(&d, [2, 3], 0), vec![2.5, 1.5, 5.0]);
+        let sum_band = reduce_axis_abs_tol(&d, [2, 3], 0);
+        let mean_band = reduce_mean_axis_abs_tol(&d, [2, 3], 0);
+        assert_eq!(mean_band, sum_band.iter().map(|t| t / 2.0).collect::<Vec<_>>());
     }
 }
