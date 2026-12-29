@@ -8,10 +8,13 @@
 //! exact-byte — legitimate reassociation between the two summation orders is accepted.
 
 mod common;
-use common::compile_and_load_reduce;
-use kiss_conformance::harness::abi::invoke_reduce;
-use kiss_conformance::harness::resolver::{reduce_mean_abs_tol, reduce_mean_oracle};
-use kiss_conformance::structural::compare_reduced_f32;
+use common::{compile_and_load_axis_reduce, compile_and_load_reduce};
+use kiss_conformance::harness::abi::{invoke_axis_reduce, invoke_reduce};
+use kiss_conformance::harness::differ::run_axis_reduce;
+use kiss_conformance::harness::resolver::{
+    reduce_mean_abs_tol, reduce_mean_axis_abs_tol, reduce_mean_axis_oracle, reduce_mean_oracle,
+};
+use kiss_conformance::structural::{compare_reduced_f32, Monoid};
 use kiss_conformance::DeterminismClass;
 
 // A deterministic corpus of reduction inputs: a few fixed vectors that keep the two
@@ -25,11 +28,39 @@ fn inputs() -> Vec<Vec<f32>> {
     ]
 }
 
+/// The same decomposition over axis 1 of a rank-2 tensor. Every shape has at least
+/// two rows, so dividing by the total element count differs from dividing by the
+/// reduced extent. Only axis 1 has C kernels. The comparator is the structural witness
+/// (`run_axis_reduce`), as for the flat mean below: comparator selection from an advertised
+/// class is exercised by `harness_reduce_axis_differential.rs`, not here.
+fn check_mean_over_an_axis() {
+    let a = compile_and_load_axis_reduce("mean_axis1_a").unwrap();
+    let b = compile_and_load_axis_reduce("mean_axis1_b").unwrap();
+    let wrong = compile_and_load_axis_reduce("mean_axis1_wrong").unwrap();
+    for (xs, [rows, cols]) in inputs().into_iter().zip([[2, 4], [2, 4], [4, 16], [5, 20]]) {
+        let (ein, eout) = ([rows as i64, cols as i64], [rows as i64, 1]);
+        let oracle = reduce_mean_axis_oracle(&xs, [rows, cols], 1);
+        let tol = reduce_mean_axis_abs_tol(&xs, [rows, cols], 1);
+        for kernel in [a, b] {
+            let got = invoke_axis_reduce(kernel, &xs, ein, eout);
+            let diverged = run_axis_reduce(&got, &oracle, Monoid::Sum, &tol);
+            assert!(diverged.is_empty(), "axis mean diverged at [{rows},{cols}]: {diverged:?}");
+        }
+        let got = invoke_axis_reduce(wrong, &xs, ein, eout);
+        assert!(
+            !run_axis_reduce(&got, &oracle, Monoid::Sum, &tol).is_empty(),
+            "a divide-by-total-count error was absorbed at [{rows},{cols}]"
+        );
+    }
+}
+
 #[test]
 fn test_conform_ops_decomposition_agreement() {
     let mean_a = kiss_conformance::runtime_gate_some!("msvc", compile_and_load_reduce("mean_a"));
     let mean_b = compile_and_load_reduce("mean_b").unwrap();
     let mean_wrong = compile_and_load_reduce("mean_wrong").unwrap();
+
+    check_mean_over_an_axis();
 
     for xs in inputs() {
         let oracle = reduce_mean_oracle(&xs);

@@ -3,6 +3,10 @@
 `kiss-conformance` (the reference crate and the spec it binds). Pre-1.0, a breaking change moves the
 second number.
 
+## 0.41.4 — additive (conformance harness)
+
+- **Conformance harness** (ROADMAP R5.12, one item): `reduce_mean` over axis 1 (only) of a rank-2 tensor is now differenced as `div(reduce(sum, x, axis), extents[axis])`, with two dissimilar C kernels accepted and a divide-by-total-count kernel caught. No spec, corpus or wire change.
+
 ## 0.41.3 — interior `lgamma` oracle vectors for negative non-integers (R3.5)
 
 `conformance/corpus/ops-transcendental-edges.json` gains 18 `lgamma` cells at x < 0 (nine points, f32 and f64: -0.001, -0.5, -1.0009765625, -1.5, -3.5, -10.5, -47.5, -100.25, -1000.5), appended after the positive ones so no earlier `tcId` moves. The `Lgamma` atom in `conformance/src/hp/atoms.rs` now takes non-integer x in [-1024, -2^-30]: no reflection through `sin(pi x)` is needed, because its existing recurrence shift gives `ln|Γ(x)| = lnΓ(x+m) - ln|x (x+1) … (x+m-1)|` with the same exactness and error bookkeeping. New `semantics::lgamma` and `semantics::lgamma_f64` answer both signs; `lgamma_pos*` are unchanged. Checked: `conformance/tests/hp_lgamma.rs` (the bound is sound at eleven negative points, against 256-bit references from the reflection formula in mpmath) and `conformance/tests/mint_transcendental_edges.rs` (all 18 cells pinned to the reflection formula). -2.5 and -2.75 are in the atom test but not in the corpus: they sit near zeros of `lgamma`, where CPython's `math.lgamma` is 74 and 355 ULP off, so a vector there would fail ordinary implementations at the 8 ULP floor. Lineage: one author, two methods. Still untested: x < -1024, x > 2^30, and accuracy near the negative zeros. `conformance/corpus/PINS.sha256` is re-pinned. `ROADMAP.md` R5.14 also records that two of its items were already covered by `tools/kiss_comparators.py` and `tools/kiss_tables.py`.
