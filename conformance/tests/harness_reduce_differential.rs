@@ -30,7 +30,9 @@ fn inputs() -> Vec<Vec<f32>> {
 
 /// The same decomposition over axis 1 of a rank-2 tensor. Every shape has at least
 /// two rows, so dividing by the total element count differs from dividing by the
-/// reduced extent.
+/// reduced extent. Only axis 1 has C kernels. The comparator is the structural witness
+/// (`run_axis_reduce`), as for the flat mean below: comparator selection from an advertised
+/// class is exercised by `harness_reduce_axis_differential.rs`, not here.
 fn check_mean_over_an_axis() {
     let a = compile_and_load_axis_reduce("mean_axis1_a").unwrap();
     let b = compile_and_load_axis_reduce("mean_axis1_b").unwrap();
